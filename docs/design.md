@@ -1,0 +1,230 @@
+# Fretboard Designer: Design & Architecture
+
+This is the living design document. Every iteration updates it. Decisions are recorded here together with their rationale.
+
+## 1. Goal
+
+Fretboard Designer is a browser application for designing fretboards. It targets nylon-string and steel-string guitars first, and later basses and any other instrument that is fretted, or fretless in the sense of "originally fretted, frets removed". It provides:
+
+- parameter entry with per-type presets; every value stays editable
+- switchable units (mm / inch)
+- a UI in English, prepared for German and other languages
+- a 2D and 3D preview
+- exports to CAD formats: DXF, STL (and STEP later)
+- G-code (`.nc`) generated directly for a **MASSO** CNC controller, for a two-sided machining job
+
+## 2. Tech stack
+
+| Concern       | Choice                                               | Why                                                                     |
+| ------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| UI            | React + TypeScript (strict)                          | Requested; strict TS catches unit and geometry mix-ups early            |
+| Build         | Vite                                                 | Requested; fast; simple static output for GitHub Pages                  |
+| State         | zustand                                              | Small, no boilerplate; easy to persist to localStorage / URL            |
+| i18n          | i18next + react-i18next                              | De-facto standard; JSON locale files; fallback to English               |
+| 3D            | three.js via @react-three/fiber + drei (iteration 3) | Declarative 3D in React; three's ecosystem                              |
+| Validation    | zod (iteration 1)                                    | One schema for types, defaults, URL/localStorage parsing and validation |
+| Unit tests    | Vitest + React Testing Library + jsdom               | Native to Vite                                                          |
+| E2E tests     | Playwright (Chromium)                                | Real browser incl. WebGL, file downloads, screenshots                   |
+| Lint / format | ESLint (typescript-eslint, react-hooks) + Prettier   |                                                                         |
+| CI / hosting  | GitHub Actions → GitHub Pages                        | Requested                                                               |
+
+## 3. Architecture
+
+```
+src/
+  core/        pure TypeScript: no React, no three.js; fully unit tested
+    params.ts  FretboardParams type + schema + cross-field validation
+    presets.ts instrument types (nylon, steel, …): a registry of default parameter sets
+    units.ts   mm <-> inch, formatting
+    geometry/  frets, outline, strings, surface (radius), slots
+    mesh/      triangle mesh of the board (shared by the 3D view and STL export)
+    export/    dxf.ts, stl.ts
+    cam/       tools, job/setups, operations, toolpath IR, MASSO post-processor, G-code simulator
+  state/       zustand store (params, unit, language, CAM job settings), persistence
+  i18n/        i18next setup, locales/*.json
+  ui/          React components
+tests/e2e/     Playwright specs
+```
+
+**Key principle: the UI never computes geometry.** Data flows in one direction:
+
+```
+params ──► core/geometry ──► 2D SVG view
+                        ├──► core/mesh ──► 3D view / STL
+                        ├──► core/export/dxf
+                        └──► core/cam ops ──► toolpath IR ──► MASSO post ──► .nc
+```
+
+As a result, almost all correctness can be verified with fast unit tests without a browser.
+
+## 4. Conventions
+
+### 4.1 Units
+
+- **All internal values are millimetres.** Conversion happens only at the UI boundary and in exports.
+- The UI shows 2 decimals for mm and 3 decimals for inches.
+- Exports carry their own unit: G-code uses `G21`/`G20`, DXF uses the `$INSUNITS` header.
+
+### 4.2 Coordinate system
+
+This convention is fixed and used everywhere: geometry, the 3D view, DXF/STL and the CAM work coordinate system (WCS).
+
+| Axis  | Meaning              | Origin                    | Positive direction          |
+| ----- | -------------------- | ------------------------- | --------------------------- |
+| **X** | width                | centerline                | towards the treble side     |
+| **Y** | length (along scale) | nut edge of the board     | towards body / soundhole    |
+| **Z** | height / thickness   | glue face (back of board) | towards the playing surface |
+
+### 4.3 Terminology
+
+- "Saddle" in the original requirements means the **nut** (German _Sattel_). The UI says "Nut", and the German translation will say "Sattel". "Radius at saddle" is therefore the radius at the nut.
+
+## 5. Parameters and presets
+
+| Parameter                         | Nylon guitar  | Steel-string guitar |
+| --------------------------------- | ------------- | ------------------- |
+| Scale length                      | 650           | 645                 |
+| Number of frets                   | 19            | 20                  |
+| Width at nut                      | 52            | 44                  |
+| Width at 12th fret                | 62            | 54                  |
+| Edge → bass string                | 4.5\*         | 4.5\*               |
+| Edge → treble string              | 4.5\*         | 4.5\*               |
+| Radius at nut                     | flat          | 406.5               |
+| Radius at 12th fret               | flat          | 406.5               |
+| Thickness (at the edges, see 6.4) | 5             | 5                   |
+| Fret slot width                   | 0.6           | 0.6\*               |
+| Fret slot depth                   | 2.5           | 2.5                 |
+| Blind binding                     | off\*         | off\*               |
+| Blind binding width               | 2.0\*         | 2.0\*               |
+| Extra length after last fret      | 15            | 15                  |
+| Fretless / optional fret lines    | off\* / off\* | off\* / off\*       |
+
+All values are in mm. Values marked `*` were not given in the requirements; they are proposed defaults.
+
+The presets are a **registry**. Adding a type (e.g. a 34" bass) means adding one entry. Selecting a preset overwrites all parameters with its defaults; after that, each value can be edited freely.
+
+## 6. Geometry
+
+### 6.1 Fret positions
+
+12-TET: `y_n = L − L / 2^(n/12)`, where `L` is the scale length and n = 1…N.
+
+Each fret is stored as a **line segment** (two endpoints), not only as a Y value. This keeps the door open for fanned / multiscale frets later.
+
+### 6.2 Outline / width
+
+The width tapers linearly through `(0, W_nut)` and `(L/2, W_12)`. It is extrapolated up to the board end `y_end = y_N + extraLength`. The half-width is `hw(y) = W(y)/2`.
+
+### 6.3 Strings
+
+The edge-to-string distances (bass and treble) are constant along the length, so the outer strings run parallel to the board edges. They are used for the preview and for validation, e.g. to check that the strings lie on the board.
+
+### 6.4 Radius and thickness
+
+- The radius `R(y)` is interpolated linearly between `R_nut` at `y = 0` and `R_12` at `y = L/2`, and extrapolated beyond. This gives a conical compound radius. `flat` means `R = ∞`.
+- **Thickness `T` is the edge thickness**: the material left at both edges of the board. It is constant along the whole length.
+- The sagitta at y is `s(y) = R(y) − √(R(y)² − hw(y)²)`; it is 0 for flat boards.
+- The top surface is `z(x, y) = T + s(y) − (R(y) − √(R(y)² − x²))`. This yields `z = T` at the edges (`x = ±hw(y)`) and `z = T + s(y)` on the centerline. The crown is therefore thicker than the edges, and it grows towards the body as the board widens.
+- Example: steel preset at the nut: `s = 406.5 − √(406.5² − 22²) ≈ 0.596 mm`, so the crown is about 5.6 mm.
+- The required blank thickness is `T + max s(y)` plus a facing allowance.
+
+### 6.5 Fret slots
+
+- Slots are centered on the fret line, with width `slotWidth`.
+- **The depth is measured from the local top surface**, so the slot bottom follows the radius.
+- With **blind binding**, a slot spans `|x| ≤ hw(y_n) − bindingWidth`. Otherwise it runs through both edges.
+
+### 6.6 Fretless
+
+By default a fretless board has no slots. Optionally it gets **fret lines**: shallow engraved or inlay slots of configurable width and depth at the fret positions.
+
+## 7. Exports
+
+- **DXF**: our own minimal writer (AutoCAD R12 / AC1009 entities). It is small, dependency-free and easy to test. It uses the layers `OUTLINE`, `SLOTS`, `CENTER`, `STRINGS` and `PINS`.
+- **STL**: binary, written from the same mesh the 3D view uses.
+- **STEP**: deferred. It would most likely use OpenCASCADE (replicad / opencascade.js) compiled to WebAssembly and loaded only when needed, because the download is 10–30 MB.
+
+## 8. CAM / G-code for MASSO
+
+### 8.1 Pipeline
+
+Operations produce a **neutral toolpath IR** (tool changes, rapid/linear/arc moves, spindle and comments). A **MASSO post-processor** turns the IR into G-code. Keeping these separate means the IR can be previewed in 3D and tested independently of G-code syntax.
+
+The post-processor emits a conservative G-code subset: `G20/G21 G90 G17 G54 G0 G1 G2 G3 M3 S… M5 M6 T… M30`, with `( … )` comments.
+
+### 8.2 Two-sided workflow
+
+1. **Setup BACK** (glue side up):
+   - Face the glue side flat.
+   - Drill the **index pin holes** through the board into the spoilboard. By default they sit on the centerline at fret slot positions (e.g. frets 1 and 12), so the fret tangs hide them later. The same holes register the board on the neck when gluing.
+2. **Flip** about the Y axis, i.e. the centerline (X is mirrored), and register on the pins.
+3. **Setup FRONT**, in this order:
+   - thickness / face to crown height `T + max s(y)` plus allowance
+   - radius surfacing (ball or bull-nose end mill, parallel passes along Y, stepover from the target scallop height)
+   - fret slots (small end mill, depth stepdowns following the surface, extra offset passes if the tool is narrower than the slot)
+   - outline profile (stepdowns, optional tabs)
+
+### 8.3 Verification
+
+The generated G-code is parsed and simulated in tests. These invariants are checked:
+
+- no cut below the target depth
+- slots end at the blind-binding limit
+- rapids only at safe Z
+- spindle on before cutting
+- only whitelisted codes are used
+
+In addition, golden-file snapshots are kept for each preset.
+
+## 9. Internationalisation
+
+- All UI text goes through i18next keys; English (`en.json`) is the source of truth.
+- Other locales may be partial and fall back to English.
+- A unit test ensures that no locale contains keys that are missing in English. Once German is complete (iteration 9), the test will also require full coverage.
+
+## 10. Testing strategy
+
+| Level      | Tool              | What                                                                                     |
+| ---------- | ----------------- | ---------------------------------------------------------------------------------------- |
+| Geometry   | Vitest            | Known fret positions, taper, sagitta / edge thickness, slot extents, validation          |
+| Properties | Vitest+fast-check | Invariants over random valid params (frets increasing, slots inside the board, …)        |
+| Mesh       | Vitest            | Watertight (each edge shared by exactly 2 triangles), orientation, volume vs. analytic   |
+| Exports    | Vitest            | DXF parsed back (layers, coordinates, units); STL header / triangle count / normals      |
+| CAM        | Vitest            | G-code parsed and simulated; invariants; golden files                                    |
+| Components | Vitest + RTL      | Forms, preset switching, unit toggle, language switch                                    |
+| End-to-end | Playwright        | Production build under the Pages base path; preview renders; downloads succeed and parse |
+
+## 11. Build, CI and deployment
+
+- `vite.config.ts` sets `base` from `BASE_PATH` (default `/fretboard-designer/`). The deploy workflow sets it to `/<repository-name>/`.
+- `.github/workflows/ci.yml` runs on pull requests and on pushes to non-main branches: format check, lint, typecheck, unit tests and Playwright.
+- `.github/workflows/deploy.yml` runs on pushes to `main`. It calls CI, then builds and deploys to GitHub Pages. In the repo settings, Pages → Source must be set to **GitHub Actions**.
+- Playwright runs against the production build (`vite preview`), so the base path is tested too.
+
+### Local commands
+
+```sh
+npm install
+npx playwright install chromium   # once
+npm run dev                        # dev server
+npm test                           # unit/component tests
+npm run test:e2e                   # Playwright
+npm run lint && npm run typecheck && npm run format:check
+npm run build && npm run preview
+```
+
+## 12. Iterations
+
+| #   | Scope                                                                                        | Status |
+| --- | -------------------------------------------------------------------------------------------- | ------ |
+| 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs | done   |
+| 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding       | next   |
+| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                      |        |
+| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                   |        |
+| 4   | DXF + STL export                                                                             |        |
+| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                   |        |
+| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck             |        |
+| 7   | Front: thicknessing + outline profile                                                        |        |
+| 8   | Radius surfacing                                                                             |        |
+| 9   | Fretless + fret lines, German translation, bass preset                                       |        |
+| 10  | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                          |        |

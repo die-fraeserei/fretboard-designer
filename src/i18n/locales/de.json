@@ -1,0 +1,10 @@
+{
+  "app": {
+    "title": "Griffbrett-Designer"
+  },
+  "language": {
+    "label": "Sprache",
+    "en": "English",
+    "de": "Deutsch"
+  }
+}

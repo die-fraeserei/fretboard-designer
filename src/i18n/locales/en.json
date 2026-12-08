@@ -1,0 +1,12 @@
+{
+  "app": {
+    "title": "Fretboard Designer",
+    "tagline": "Design fretboards for guitars, basses and other fretted (or fretless) instruments.",
+    "status": "Work in progress: iteration 0 (project scaffold)."
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "de": "Deutsch"
+  }
+}
