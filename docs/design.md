@@ -200,6 +200,8 @@ In addition, golden-file snapshots are kept for each preset.
 - `.github/workflows/ci.yml` runs on pull requests and on pushes to non-main branches: format check, lint, typecheck, unit tests and Playwright.
 - `.github/workflows/deploy.yml` runs on pushes to `main`. It calls CI, then builds and deploys to GitHub Pages. In the repo settings, Pages → Source must be set to **GitHub Actions**.
 - Playwright runs against the production build (`vite preview`), so the base path is tested too.
+- GitHub Actions are **pinned to full commit SHAs**, with a `# vX.Y.Z` comment, to protect against moved or compromised tags.
+- `.github/dependabot.yml` updates npm packages and Actions weekly. Its PR titles and commit messages start with `chore(deps)`. Minor and patch npm updates are grouped into one PR.
 
 ### Local commands
 
