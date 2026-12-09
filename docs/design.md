@@ -19,7 +19,7 @@ removed". It provides:
 ## 2. Tech stack
 
 | Concern       | Choice                                               | Why                                                                     |
-|---------------|------------------------------------------------------|-------------------------------------------------------------------------|
+| ------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
 | UI            | React + TypeScript (strict)                          | Requested; strict TS catches unit and geometry mix-ups early            |
 | Build         | Vite                                                 | Requested; fast; simple static output for GitHub Pages                  |
 | State         | zustand                                              | Small, no boilerplate; easy to persist to localStorage / URL            |
@@ -73,7 +73,7 @@ As a result, almost all correctness can be verified with fast unit tests without
 This convention is fixed and used everywhere: geometry, the 3D view, DXF/STL and the CAM work coordinate system (WCS).
 
 | Axis  | Meaning              | Origin                    | Positive direction          |
-|-------|----------------------|---------------------------|-----------------------------|
+| ----- | -------------------- | ------------------------- | --------------------------- |
 | **X** | width                | centerline                | towards the treble side     |
 | **Y** | length (along scale) | nut edge of the board     | towards body / soundhole    |
 | **Z** | height / thickness   | glue face (back of board) | towards the playing surface |
@@ -86,7 +86,7 @@ This convention is fixed and used everywhere: geometry, the 3D view, DXF/STL and
 ## 5. Parameters and presets
 
 | Parameter                         | Nylon guitar  | Steel-string guitar |
-|-----------------------------------|---------------|---------------------|
+| --------------------------------- | ------------- | ------------------- |
 | Scale length                      | 650           | 645                 |
 | Number of frets                   | 19            | 20                  |
 | Width at nut                      | 52            | 44                  |
@@ -171,7 +171,7 @@ interpolation values in mm. The rules are:
 ### 6.7 Module layout (iteration 1)
 
 | Module                     | Contents                                                                           |
-|----------------------------|------------------------------------------------------------------------------------|
+| -------------------------- | ---------------------------------------------------------------------------------- |
 | `core/params.ts`           | `FretboardParams`, zod schema (structure only), validation codes                   |
 | `core/presets.ts`          | preset registry, `paramsFromPreset(id, overrides)`                                 |
 | `core/validation.ts`       | `validateParams()`                                                                 |
@@ -213,17 +213,17 @@ The post-processor emits a conservative G-code subset: `G20/G21 G90 G17 G54 G0 G
 ### 8.2 Two-sided workflow
 
 1. **Setup BACK** (glue side up):
-    - Face the glue side flat.
-    - Drill the **index pin holes** through the board into the spoilboard. By default they sit on the centerline at fret
-      slot positions (e.g. frets 1 and 12), so the fret tangs hide them later. The same holes register the board on the
-      neck when gluing.
+   - Face the glue side flat.
+   - Drill the **index pin holes** through the board into the spoilboard. By default they sit on the centerline at fret
+     slot positions (e.g. frets 1 and 12), so the fret tangs hide them later. The same holes register the board on the
+     neck when gluing.
 2. **Flip** about the Y axis, i.e. the centerline (X is mirrored), and register on the pins.
 3. **Setup FRONT**, in this order:
-    - thickness / face to crown height `T + max s(y)` plus allowance
-    - radius surfacing (ball or bull-nose end mill, parallel passes along Y, stepover from the target scallop height)
-    - fret slots (small end mill, depth stepdowns following the surface, extra offset passes if the tool is narrower
-      than the slot)
-    - outline profile (stepdowns, optional tabs)
+   - thickness / face to crown height `T + max s(y)` plus allowance
+   - radius surfacing (ball or bull-nose end mill, parallel passes along Y, stepover from the target scallop height)
+   - fret slots (small end mill, depth stepdowns following the surface, extra offset passes if the tool is narrower
+     than the slot)
+   - outline profile (stepdowns, optional tabs)
 
 ### 8.3 Verification
 
@@ -247,7 +247,7 @@ In addition, golden-file snapshots are kept for each preset.
 ## 10. Testing strategy
 
 | Level      | Tool              | What                                                                                     |
-|------------|-------------------|------------------------------------------------------------------------------------------|
+| ---------- | ----------------- | ---------------------------------------------------------------------------------------- |
 | Geometry   | Vitest            | Known fret positions, taper, sagitta / edge thickness, slot extents, validation          |
 | Properties | Vitest+fast-check | Invariants over random valid params (frets increasing, slots inside the board, …)        |
 | Mesh       | Vitest            | Watertight (each edge shared by exactly 2 triangles), orientation, volume vs. analytic   |
@@ -283,7 +283,7 @@ changelogs and GitHub releases from the commit messages.
 Format: `<type>(<optional scope>): <description>`, e.g. `feat(geometry): add compound radius`.
 
 | Type       | Use for                                         | Release Please effect   |
-|------------|-------------------------------------------------|-------------------------|
+| ---------- | ----------------------------------------------- | ----------------------- |
 | `feat`     | a new user-visible feature                      | minor version bump      |
 | `fix`      | a bug fix                                       | patch version bump      |
 | `perf`     | a performance improvement                       | patch, in the changelog |
@@ -316,16 +316,16 @@ npm run build && npm run preview
 
 ## 12. Iterations
 
-| #  | Scope                                                                                        | Status |
-|----|----------------------------------------------------------------------------------------------|--------|
-| 0  | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs | done   |
-| 1  | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding       | done   |
-| 2  | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                      | next   |
-| 3  | 3D preview (mesh, watertight/volume tests), cross-sections                                   |        |
-| 4  | DXF + STL export                                                                             |        |
-| 5  | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                   |        |
-| 6  | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck             |        |
-| 7  | Front: thicknessing + outline profile                                                        |        |
-| 8  | Radius surfacing                                                                             |        |
-| 9  | Fretless + fret lines, German translation, bass preset                                       |        |
-| 10 | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                          |        |
+| #   | Scope                                                                                        | Status |
+| --- | -------------------------------------------------------------------------------------------- | ------ |
+| 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs | done   |
+| 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding       | done   |
+| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                      | next   |
+| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                   |        |
+| 4   | DXF + STL export                                                                             |        |
+| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                   |        |
+| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck             |        |
+| 7   | Front: thicknessing + outline profile                                                        |        |
+| 8   | Radius surfacing                                                                             |        |
+| 9   | Fretless + fret lines, German translation, bass preset                                       |        |
+| 10  | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                          |        |
