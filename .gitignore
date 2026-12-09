@@ -7,3 +7,5 @@ test-results
 blob-report
 .DS_Store
 .vite
+.idea
+
