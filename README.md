@@ -13,3 +13,13 @@ npm run dev        # http://localhost:5173/fretboard-designer/
 npm test           # unit + component tests
 npm run test:e2e   # end-to-end tests (production build)
 ```
+
+### Pre-commit hooks
+
+The Git hooks use [prek](https://prek.j178.dev) (a drop-in replacement for pre-commit) and are configured in `.pre-commit-config.yaml`:
+
+```sh
+brew install prek   # or: uv tool install prek
+prek install        # once per clone
+prek run --all-files
+```

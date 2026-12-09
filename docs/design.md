@@ -202,6 +202,7 @@ In addition, golden-file snapshots are kept for each preset.
 - Playwright runs against the production build (`vite preview`), so the base path is tested too.
 - GitHub Actions are **pinned to full commit SHAs**, with a `# vX.Y.Z` comment, to protect against moved or compromised tags.
 - `.github/dependabot.yml` updates npm packages and Actions weekly. Its PR titles and commit messages start with `chore(deps)`. Minor and patch npm updates are grouped into one PR.
+- **Pre-commit hooks** use prek with `.pre-commit-config.yaml`. They run on staged files: builtin hygiene hooks (trailing whitespace, end-of-file newline, YAML/JSON syntax, merge-conflict markers, large files), Prettier (`--write`), ESLint (`--max-warnings=0`) and `tsc`. The JS tools come from `node_modules`, so hook and CI versions are identical. Run `prek install` once per clone.
 
 ### Local commands
 

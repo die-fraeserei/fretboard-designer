@@ -1,0 +1,33 @@
+# Git hooks managed by prek (https://prek.j178.dev), a fast drop-in replacement for pre-commit.
+# Install once per clone:  prek install
+# Run on everything:       prek run --all-files
+repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=1024']
+
+  # JS/TS tooling comes from node_modules (run `npm install` first), so versions match CI exactly.
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        entry: npx --no-install prettier --write --ignore-unknown
+        language: system
+        types_or: [javascript, jsx, ts, tsx, json, yaml, markdown, css, html]
+      - id: eslint
+        name: eslint
+        entry: npx --no-install eslint --max-warnings=0
+        language: system
+        types_or: [javascript, jsx, ts, tsx]
+      - id: typecheck
+        name: typecheck (tsc)
+        entry: npm run --silent typecheck
+        language: system
+        types_or: [ts, tsx]
+        pass_filenames: false
