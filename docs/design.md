@@ -98,6 +98,7 @@ This convention is fixed and used everywhere: geometry, the 3D view, DXF/STL and
 | Blind binding width               | 2.0\*         | 2.0\*               |
 | Extra length after last fret      | 15            | 15                  |
 | Fretless / optional fret lines    | off\* / off\* | off\* / off\*       |
+| Fret line width / depth           | 0.6\* / 1.0\* | 0.6\* / 1.0\*       |
 
 All values are in mm. Values marked `*` were not given in the requirements; they are proposed defaults.
 
@@ -132,9 +133,38 @@ The edge-to-string distances (bass and treble) are constant along the length, so
 
 - Slots are centered on the fret line, with width `slotWidth`.
 - **The depth is measured from the local top surface**, so the slot bottom follows the radius.
-- With **blind binding**, a slot spans `|x| ≤ hw(y_n) − bindingWidth`. Otherwise it runs through both edges.
+- With **blind binding**, a slot spans `|x| ≤ hw_min − bindingWidth`. Here `hw_min` is the smaller half-width at the two long sides of the slot (`y_n ± slotWidth/2`), so at least `bindingWidth` of material remains everywhere. Otherwise the slot runs through both edges.
+- The slot bottom is at `z = surfaceZ(x, y_n) − depth`. At the edges this is `T − depth`, so validation requires `depth < T`.
 
-### 6.6 Fretless
+### 6.6 Validation
+
+`core/validation.ts` checks every parameter set before any geometry is derived; `computeFretboard()` returns either the geometry or a list of issues. Each issue holds a field, a code that maps to the i18n key `validation.<code>`, and interpolation values in mm. The rules are:
+
+- Lengths must be positive. Edge distances and extra length may be zero but not negative. The fret count must be a whole number from 1 to 36.
+- The width taper must not reach zero width within the board.
+- The outer strings must fit on the board: `edgeBass + edgeTreble` must be smaller than the narrowest width, which is at the nut or at the end.
+- **Radius:** the nut and 12th-fret radius must both be flat or both be set. A flat-to-radiused transition is not supported. The radius must also be larger than the half width along the whole board. `R − hw` is linear in `y`, so checking both ends suffices.
+- Slot depth, or fret line depth on fretless boards with lines, must be less than the edge thickness `T`.
+- Blind binding width must be positive and smaller than the narrowest half width.
+
+### 6.7 Module layout (iteration 1)
+
+| Module                     | Contents                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `core/params.ts`           | `FretboardParams`, zod schema (structure only), validation codes                   |
+| `core/presets.ts`          | preset registry, `paramsFromPreset(id, overrides)`                                 |
+| `core/validation.ts`       | `validateParams()`                                                                 |
+| `core/fretboard.ts`        | `computeFretboard()`: one entry point returning geometry + reference stations      |
+| `core/geometry/scale.ts`   | `fretDistance()`                                                                   |
+| `core/geometry/frets.ts`   | fret lines                                                                         |
+| `core/geometry/outline.ts` | `widthAt()`, `halfWidthAt()`, `boardLength()`, outline polygon (counter-clockwise) |
+| `core/geometry/strings.ts` | outer string lines                                                                 |
+| `core/geometry/surface.ts` | `radiusAt()`, `sagitta()`, `surfaceZ()`, crown thickness                           |
+| `core/geometry/slots.ts`   | fret slots / fret lines, blind binding, `slotBottomZ()`                            |
+
+Property-based tests (`fast-check`) generate realistic random parameter sets (`core/test-utils.ts`). They check invariants such as edge thickness = T, frets strictly increasing, slots within the board and binding kept.
+
+### 6.8 Fretless
 
 By default a fretless board has no slots. Optionally it gets **fret lines**: shallow engraved or inlay slots of configurable width and depth at the fret positions.
 
@@ -221,8 +251,8 @@ npm run build && npm run preview
 | #   | Scope                                                                                        | Status |
 | --- | -------------------------------------------------------------------------------------------- | ------ |
 | 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs | done   |
-| 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding       | next   |
-| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                      |        |
+| 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding       | done   |
+| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                      | next   |
 | 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                   |        |
 | 4   | DXF + STL export                                                                             |        |
 | 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                   |        |

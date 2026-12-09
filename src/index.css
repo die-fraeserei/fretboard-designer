@@ -30,3 +30,28 @@ main {
   color: #777;
   font-style: italic;
 }
+.geometry-debug dl.summary {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 0.25rem 1rem;
+}
+.geometry-debug dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.geometry-debug table {
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+.geometry-debug th,
+.geometry-debug td {
+  padding: 0.25rem 0.75rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.geometry-debug pre {
+  max-height: 24rem;
+  overflow: auto;
+  background: #fff;
+  padding: 0.5rem;
+}

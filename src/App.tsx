@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { GeometryDebug } from './ui/GeometryDebug';
 import { LanguageSelect } from './ui/LanguageSelect';
 
 export function App() {
@@ -12,6 +13,7 @@ export function App() {
       <main>
         <p>{t('app.tagline')}</p>
         <p className="status">{t('app.status')}</p>
+        <GeometryDebug />
       </main>
     </div>
   );

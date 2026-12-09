@@ -2,11 +2,61 @@
   "app": {
     "title": "Fretboard Designer",
     "tagline": "Design fretboards for guitars, basses and other fretted (or fretless) instruments.",
-    "status": "Work in progress: iteration 0 (project scaffold)."
+    "status": "Work in progress: iteration 1 (geometry core). Below is a debug view of the computed geometry."
   },
   "language": {
     "label": "Language",
     "en": "English",
     "de": "Deutsch"
+  },
+  "presets": {
+    "label": "Instrument type",
+    "nylon": "Nylon-string guitar",
+    "steel": "Steel-string guitar"
+  },
+  "params": {
+    "instrumentType": "Instrument type",
+    "scaleLength": "Scale length",
+    "fretCount": "Number of frets",
+    "widthAtNut": "Width at nut",
+    "widthAt12": "Width at 12th fret",
+    "edgeToBassString": "Edge to bass string",
+    "edgeToTrebleString": "Edge to treble string",
+    "radiusAtNut": "Radius at nut",
+    "radiusAt12": "Radius at 12th fret",
+    "thickness": "Thickness (at edges)",
+    "fretSlotWidth": "Fret slot width",
+    "fretSlotDepth": "Fret slot depth",
+    "blindBinding": "Blind binding",
+    "bindingWidth": "Blind binding width",
+    "extraLength": "Extra length after last fret",
+    "fretless": "Fretless",
+    "fretLines": "Fret lines (fretless)",
+    "fretLineWidth": "Fret line width",
+    "fretLineDepth": "Fret line depth"
+  },
+  "validation": {
+    "mustBePositive": "Must be greater than zero.",
+    "mustNotBeNegative": "Must not be negative.",
+    "fretCountRange": "Must be a whole number between {{min}} and {{max}}.",
+    "stringsDoNotFit": "Edge distances leave no room for the strings (narrowest board width: {{width}}).",
+    "radiusMixedFlat": "Nut and 12th-fret radius must both be flat or both be set.",
+    "radiusTooSmall": "Radius must be larger than half the board width ({{min}}) along the whole board.",
+    "slotDepthTooDeep": "Must be less than the edge thickness ({{max}}).",
+    "bindingTooWide": "Must be less than half the narrowest board width ({{max}}).",
+    "boardTooNarrow": "The width taper makes the board too narrow (zero or negative width)."
+  },
+  "geometry": {
+    "length": "Board length",
+    "frets": "Frets",
+    "slots": "Slots",
+    "nut": "Nut",
+    "twelfth": "12th fret",
+    "end": "Board end",
+    "width": "Width",
+    "crownThickness": "Crown thickness",
+    "maxCrownThickness": "Max. crown thickness",
+    "rawData": "Raw geometry data (JSON, mm)",
+    "invalid": "The parameters are invalid:"
   }
 }
