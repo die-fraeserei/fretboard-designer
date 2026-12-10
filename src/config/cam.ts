@@ -2,9 +2,9 @@ import { z } from 'zod';
 import raw from './cam.json';
 
 /**
- * CAM configuration: fixture / work coordinate system, stock, material limits and strategy
- * constants. Fixture coordinates are machine WCS (mm), as measured in the Fusion reference
- * setups. See docs/design.md §8.3.
+ * CAM configuration: fixture / work coordinate system, stock and material limits. The operations
+ * themselves are defined in cam-strategy.json. Fixture coordinates are machine WCS (mm), as
+ * measured in the Fusion reference setups. See docs/design.md §8.3.
  */
 const point = z.object({ x: z.number(), y: z.number() });
 const positive = z.number().positive();
@@ -44,7 +44,6 @@ export const camConfigSchema = z.object({
     .refine((m) => m.facingFinishingStepdown <= m.facingMaxStepdown, {
       message: 'facingFinishingStepdown must not exceed facingMaxStepdown',
     }),
-  roughContour: z.object({ stockToLeave: nonNegative }),
 });
 
 export type CamConfig = z.infer<typeof camConfigSchema>;

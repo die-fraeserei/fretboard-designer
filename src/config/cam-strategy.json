@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "defaults": {
+    "clearanceAboveRetract": 10,
+    "retractAboveStock": 5,
+    "feedHeightAboveTop": 5,
+    "tolerance": 0.01,
+    "compensation": "climb",
+    "coolant": "off"
+  },
+  "tools": [
+    {
+      "number": 22,
+      "description": "25mm Planfräser",
+      "type": "face mill",
+      "diameter": 25,
+      "flutes": 3,
+      "fluteLength": 12,
+      "spindleRpm": 16000
+    },
+    {
+      "number": 1,
+      "description": "6 mm flat",
+      "type": "flat end mill",
+      "diameter": 6,
+      "flutes": 2,
+      "fluteLength": 18,
+      "spindleRpm": 24000
+    },
+    {
+      "number": 9,
+      "description": "8mm ball end",
+      "type": "ball end mill",
+      "diameter": 8,
+      "flutes": 2,
+      "fluteLength": 18,
+      "spindleRpm": 24000
+    },
+    {
+      "number": 18,
+      "description": "0.6mm flat end",
+      "type": "flat end mill",
+      "diameter": 0.6,
+      "flutes": 2,
+      "fluteLength": 3,
+      "spindleRpm": 24000
+    }
+  ],
+  "setups": [
+    {
+      "id": "back",
+      "name": "Fretboard Backside",
+      "side": "back",
+      "operations": [
+        {
+          "id": "B1",
+          "name": "Planer",
+          "strategy": "face",
+          "tool": 22,
+          "description": "Faces the glue side flat across the whole stock, down to the facing target (§8.6).",
+          "geometry": "stock",
+          "feeds": { "cutting": 2000, "plunge": 333, "ramp": 1500, "entry": 1000 },
+          "depth": { "top": "stockTop", "bottom": "facingTarget", "stepdown": "material" },
+          "stepover": 15,
+          "passDirection": "alongY",
+          "zigzag": true,
+          "extension": 10,
+          "entry": { "leadArcs": true },
+          "stockToLeave": { "radial": 0, "axial": 0 }
+        },
+        {
+          "id": "B2",
+          "name": "Index Pins",
+          "strategy": "drill",
+          "tool": 1,
+          "description": "Drills the index pin holes (tool Ø = pin Ø) with a plain drilling cycle.",
+          "geometry": "indexPins",
+          "feeds": { "plunge": 1000 },
+          "depth": { "top": "holeTop", "bottom": "pinHoleDepth" },
+          "entry": {},
+          "stockToLeave": { "radial": 0, "axial": 0 }
+        },
+        {
+          "id": "B3",
+          "name": "Rough Contour",
+          "strategy": "contour2d",
+          "tool": 1,
+          "description": "Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours.",
+          "geometry": "outline",
+          "roughing": true,
+          "feeds": { "cutting": 1500, "plunge": 500, "ramp": 1500 },
+          "depth": { "top": "stockTop", "bottom": "fixtureTop" },
+          "entry": { "ramp": { "type": "profile", "angle": 2, "maxStepdown": 3 } },
+          "stockToLeave": { "radial": 3, "axial": 0 }
+        }
+      ]
+    },
+    {
+      "id": "front",
+      "name": "Fretboard Frontside",
+      "side": "front",
+      "operations": [
+        {
+          "id": "F1",
+          "name": "Fretboard Radius",
+          "strategy": "parallel",
+          "tool": 9,
+          "description": "Machines the radiused top surface, removing the backside allowance.",
+          "geometry": "surface",
+          "feeds": { "cutting": 2000, "plunge": 500, "ramp": 1000 },
+          "depth": { "top": "stockTop", "bottom": "surface" },
+          "stepover": 0.75,
+          "passDirection": "alongY",
+          "zigzag": true,
+          "entry": { "leadRadius": 0.8 },
+          "stockToLeave": { "radial": 0, "axial": 0 }
+        },
+        {
+          "id": "F2",
+          "name": "Fret Slots",
+          "strategy": "slot",
+          "tool": 18,
+          "description": "Cuts the fret slots at constant depth below the radiused surface; blind slots stop at the binding.",
+          "geometry": "fretSlots",
+          "feeds": { "cutting": 1000, "plunge": 333, "ramp": 1000 },
+          "depth": { "top": "surface", "bottom": "slotDepth", "stepdown": 0.5 },
+          "entry": { "ramp": { "type": "profile", "angle": 2, "maxStepdown": 0.75 } },
+          "heights": { "retractAboveStock": 1, "feedHeightAboveTop": 0.5 },
+          "stockToLeave": { "radial": 0, "axial": 0 }
+        },
+        {
+          "id": "F3",
+          "name": "Contour Soundhole",
+          "strategy": "contour2d",
+          "tool": 1,
+          "description": "Cuts the body end of the board as an open contour.",
+          "geometry": "edgeBodyEnd",
+          "feeds": { "cutting": 1000, "plunge": 1500 },
+          "depth": { "top": "stockTop", "bottom": "fixtureTop", "stepdown": 2, "even": true },
+          "finishingStepovers": { "count": 2, "stepover": 0.6 },
+          "extension": 10,
+          "entry": { "leadRadius": 0.6, "plungeOutside": true },
+          "stockToLeave": { "radial": 0, "axial": 0 }
+        },
+        {
+          "id": "F4",
+          "name": "Contour Saddle",
+          "strategy": "contour2d",
+          "tool": 1,
+          "description": "Cuts the nut end of the board as an open contour.",
+          "geometry": "edgeNut",
+          "feeds": { "cutting": 1000, "plunge": 1500 },
+          "depth": { "top": "stockTop", "bottom": "fixtureTop", "stepdown": 2, "even": true },
+          "finishingStepovers": { "count": 2, "stepover": 0.6 },
+          "extension": 10,
+          "entry": { "leadRadius": 0.6, "plungeOutside": true },
+          "stockToLeave": { "radial": 0, "axial": 0 }
+        },
+        {
+          "id": "F5",
+          "name": "Contour Right",
+          "strategy": "contour2d",
+          "tool": 1,
+          "description": "Cuts the treble edge (+X) as an open contour.",
+          "geometry": "edgeTreble",
+          "feeds": { "cutting": 1000, "plunge": 1500 },
+          "depth": { "top": "stockTop", "bottom": "fixtureTop", "stepdown": 2, "even": true },
+          "finishingStepovers": { "count": 2, "stepover": 0.6 },
+          "extension": 5,
+          "entry": { "leadRadius": 0.6, "plungeOutside": true },
+          "stockToLeave": { "radial": 0, "axial": 0 }
+        },
+        {
+          "id": "F6",
+          "name": "Contour Left",
+          "strategy": "contour2d",
+          "tool": 1,
+          "description": "Cuts the bass edge (−X) as an open contour.",
+          "geometry": "edgeBass",
+          "feeds": { "cutting": 1000, "plunge": 1500 },
+          "depth": { "top": "stockTop", "bottom": "fixtureTop", "stepdown": 2, "even": true },
+          "finishingStepovers": { "count": 2, "stepover": 0.6 },
+          "extension": 5,
+          "entry": { "leadRadius": 0.6, "plungeOutside": true },
+          "stockToLeave": { "radial": 0, "axial": 0 }
+        }
+      ]
+    }
+  ]
+}

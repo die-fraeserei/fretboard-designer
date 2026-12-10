@@ -13,6 +13,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "docs:cam": "UPDATE_DOCS=1 vitest run src/config/camStrategyDoc.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

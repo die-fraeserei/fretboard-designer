@@ -47,8 +47,5 @@
     "name": "ebony",
     "facingMaxStepdown": 1,
     "facingFinishingStepdown": 0.5
-  },
-  "roughContour": {
-    "stockToLeave": 3
   }
 }
