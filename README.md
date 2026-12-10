@@ -1,8 +1,11 @@
 # Fretboard Designer
 
-A browser app for designing fretboards for guitars, basses and other fretted (or fretless) instruments. It offers a 3D preview, DXF/STL export and G-code for MASSO CNC controllers.
+A browser app for designing fretboards for guitars, basses and other fretted (or fretless) instruments. It offers a 3D
+preview, DXF/STL export and G-code for MASSO CNC controllers.
 
 See [docs/design.md](docs/design.md) for architecture, conventions and the iteration plan.
+
+Build with 💜 by [Die Fräserei](https://die-fraeserei.de).
 
 ## Development
 
@@ -16,7 +19,8 @@ npm run test:e2e   # end-to-end tests (production build)
 
 ### Pre-commit hooks
 
-The Git hooks use [prek](https://prek.j178.dev) (a drop-in replacement for pre-commit) and are configured in `.pre-commit-config.yaml`:
+The Git hooks use [prek](https://prek.j178.dev) (a drop-in replacement for pre-commit) and are configured in
+`.pre-commit-config.yaml`:
 
 ```sh
 brew install prek   # or: uv tool install prek
