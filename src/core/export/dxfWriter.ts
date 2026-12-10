@@ -55,6 +55,22 @@ export class DxfWriter {
     return this;
   }
 
+  circle(layer: string, center: DxfPoint, radius: number): this {
+    this.extend({ x: center.x - radius, y: center.y - radius });
+    this.extend({ x: center.x + radius, y: center.y + radius });
+    this.entities.push(
+      pairs(
+        [0, 'CIRCLE'],
+        [8, layer],
+        [10, num(center.x)],
+        [20, num(center.y)],
+        [30, '0'],
+        [40, num(radius)],
+      ),
+    );
+    return this;
+  }
+
   polyline(layer: string, points: DxfPoint[], closed: boolean): this {
     const out = [
       pairs(

@@ -1,0 +1,122 @@
+(1001)
+(Fretboard Designer - steel 645mm - Fretboard Backside)
+(SETUP: blank on the fixture, GLUE FACE UP playing side down)
+(Blank at least 78.166 x 476.838 x 9 mm, centred on X75, nut end at Y494.51)
+(G54: X0 Y0 = fixture corner bass side at the body end, Z0 = fixture top)
+(Glue face is faced to Z7.042 crown 6.042 + allowance 1)
+(NEXT: flip about the centerline, glue face down onto the index pins, run the frontside program)
+(T22 D=25. CR=0 - ZMIN=7.042 - face mill)
+(T1 D=6. CR=0 - ZMIN=0. - flat end mill)
+G90 G94 G17
+G21
+
+(B1 Planer)
+G28 G91 Z0.
+G90
+T22 M6
+S16000 M3
+G54
+G0 Z24.
+(Level 1 of 3: Z8.271)
+X35.917 Y5.172
+Z14.
+G1 Z8.271 F333.
+Y527.01 F2000.
+X48.945
+Y5.172
+X61.972
+Y527.01
+X75.
+Y5.172
+X88.028
+Y527.01
+X101.055
+Y5.172
+X114.083
+Y527.01
+(Level 2 of 3: Z7.542)
+G0 Z14.
+X35.917 Y5.172
+G1 Z7.542 F333.
+Y527.01 F2000.
+X48.945
+Y5.172
+X61.972
+Y527.01
+X75.
+Y5.172
+X88.028
+Y527.01
+X101.055
+Y5.172
+X114.083
+Y527.01
+(Level 3 of 3: Z7.042)
+G0 Z14.
+X35.917 Y5.172
+G1 Z7.042 F333.
+Y527.01 F2000.
+X48.945
+Y5.172
+X61.972
+Y527.01
+X75.
+Y5.172
+X88.028
+Y527.01
+X101.055
+Y5.172
+X114.083
+Y527.01
+G0 Z24.
+
+(B2 Index Pins)
+M5
+G28 G91 Z0.
+G90
+T1 M6
+S24000 M3
+G54
+G0 Z22.042
+X62. Y480.86
+Z12.042
+G1 Z3.542 F1000.
+G0 Z12.042
+X88.
+G1 Z3.542
+G0 Z12.042
+X59.141 Y137.992
+G1 Z3.542
+G0 Z12.042
+X90.859
+G1 Z3.542
+G0 Z12.042
+Z22.042
+
+(B3 Rough Contour)
+X110.176 Y31.672
+Z12.042
+G1 Z7.042 F500.
+X39.824 Z6.843 F1500.
+X47.092 Y500.51 Z5.521
+X102.908 Z5.364
+X110.176 Y31.672 Z4.042
+X39.824 Z3.843
+X47.092 Y500.51 Z2.521
+X102.908 Z2.364
+X110.176 Y31.672 Z1.042
+X39.824 Z0.843
+X44.46 Y330.72 Z0.
+X47.092 Y500.51
+X102.908
+X110.176 Y31.672
+X39.824
+X44.46 Y330.72
+G0 Z22.042
+
+M5
+G28 G91 Z0.
+G90
+G28 G91 X0. Y0.
+G90
+M30

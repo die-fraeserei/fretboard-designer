@@ -41,6 +41,7 @@
   },
   "stock": {
     "blankThickness": 9,
+    "sideOffset": 10,
     "backsideAllowance": 1
   },
   "material": {

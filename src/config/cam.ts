@@ -33,6 +33,8 @@ export const camConfigSchema = z.object({
   }),
   stock: z.object({
     blankThickness: positive,
+    /** The blank extends this far beyond the board's bounding box on every side. */
+    sideOffset: nonNegative,
     backsideAllowance: nonNegative,
   }),
   material: z

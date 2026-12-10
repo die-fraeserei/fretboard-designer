@@ -47,9 +47,14 @@ export function postMasso(program: CamProgram, unit: LengthUnit = 'mm'): string 
 
   comment(String(program.programNumber));
   comment(program.comment);
+  program.notes.forEach(comment);
+  const tools = new Map<number, { tool: CamProgram['sections'][number]['tool']; zMin: number }>();
   for (const s of program.sections) {
-    const t = s.tool;
-    comment(`T${t.number} D=${xyz(t.diameter)} CR=0 - ZMIN=${xyz(s.zMin)} - ${t.type}`);
+    const known = tools.get(s.tool.number);
+    tools.set(s.tool.number, { tool: s.tool, zMin: Math.min(known?.zMin ?? Infinity, s.zMin) });
+  }
+  for (const { tool: t, zMin } of tools.values()) {
+    comment(`T${t.number} D=${xyz(t.diameter)} CR=0 - ZMIN=${xyz(zMin)} - ${t.type}`);
   }
   lines.push('G90 G94 G17');
   lines.push(unit === 'mm' ? 'G21' : 'G20');
@@ -63,13 +68,19 @@ export function postMasso(program: CamProgram, unit: LengthUnit = 'mm'): string 
   };
 
   program.sections.forEach((section, i) => {
+    const previous = program.sections[i - 1];
     lines.push('');
     comment(`${section.id} ${section.name}`);
-    if (i > 0) lines.push('M5');
-    retractZ();
-    lines.push(`T${section.tool.number} M6`);
-    lines.push(`S${section.spindleRpm} M3`);
-    lines.push(program.workOffset);
+    // Like the Fusion post: tool change (with safe retract) only when the tool changes.
+    if (!previous || previous.tool.number !== section.tool.number) {
+      if (previous) lines.push('M5');
+      retractZ();
+      lines.push(`T${section.tool.number} M6`);
+      lines.push(`S${section.spindleRpm} M3`);
+      lines.push(program.workOffset);
+    } else if (previous.spindleRpm !== section.spindleRpm) {
+      lines.push(`S${section.spindleRpm} M3`);
+    }
     for (const m of section.moves) {
       if (m.type === 'comment') {
         comment(m.text);

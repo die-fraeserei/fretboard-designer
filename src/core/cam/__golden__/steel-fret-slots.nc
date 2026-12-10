@@ -1,5 +1,8 @@
 (1001)
 (Fretboard Designer - steel 645mm - Fretboard Frontside)
+(SETUP: board GLUE FACE DOWN on the index pins after the backside program)
+(Stock top Z7.042, nut end at Y494.51, centerline X75)
+(G54: X0 Y0 = fixture corner bass side at the body end, Z0 = fixture top)
 (T18 D=0.6 CR=0 - ZMIN=2.5 - flat end mill)
 G90 G94 G17
 G21

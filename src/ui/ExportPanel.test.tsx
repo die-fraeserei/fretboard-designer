@@ -34,30 +34,47 @@ describe('ExportPanel', () => {
 });
 
 describe('ExportPanel G-code', () => {
-  it('downloads the fret slot program in the export unit', async () => {
-    const params = paramsFromPreset('steel');
-    const r = computeFretboard(params);
+  const steel = paramsFromPreset('steel');
+  const steelGeometry = () => {
+    const r = computeFretboard(steel);
     if (!r.ok) throw new Error('invalid');
+    return r.geometry;
+  };
+
+  it('downloads the backside program', async () => {
     const spy = vi.spyOn(download, 'downloadFile').mockImplementation(() => {});
-    render(<ExportPanel params={params} geometry={r.geometry} unit="mm" />);
+    render(<ExportPanel params={steel} geometry={steelGeometry()} unit="mm" />);
     await userEvent.click(
-      screen.getByRole('button', { name: 'Download G-code (fret slots, MASSO)' }),
+      screen.getByRole('button', { name: 'Download G-code: backside (B1–B3)' }),
     );
     const [name, data, mime] = spy.mock.calls[0]!;
-    expect(name).toBe('fretboard-steel-645mm-fret-slots.nc');
-    expect(data).toContain('\nG21\n');
-    expect(data).toContain('T18 M6');
+    expect(name).toBe('fretboard-steel-645mm-backside.nc');
+    expect(data).toContain('T22 M6');
+    expect(data).toContain('(B3 Rough Contour)');
     expect(mime).toBe('text/plain');
   });
 
+  it('downloads the frontside fret slot program in the export unit', async () => {
+    const spy = vi.spyOn(download, 'downloadFile').mockImplementation(() => {});
+    render(<ExportPanel params={steel} geometry={steelGeometry()} unit="mm" />);
+    await userEvent.click(screen.getByRole('radio', { name: 'inch' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Download G-code: frontside (fret slots)' }),
+    );
+    const [name, data] = spy.mock.calls[0]!;
+    expect(name).toBe('fretboard-steel-25.3937in-frontside.nc');
+    expect(data).toContain('\nG20\n');
+    expect(data).toContain('T18 M6');
+  });
+
   it('shows CAM issues instead of downloading', async () => {
-    const params = { ...paramsFromPreset('steel'), fretSlotWidth: 0.5 };
+    const params = { ...steel, fretSlotWidth: 0.5 };
     const r = computeFretboard(params);
     if (!r.ok) throw new Error('invalid');
     const spy = vi.spyOn(download, 'downloadFile').mockImplementation(() => {});
     render(<ExportPanel params={params} geometry={r.geometry} unit="mm" />);
     await userEvent.click(
-      screen.getByRole('button', { name: 'Download G-code (fret slots, MASSO)' }),
+      screen.getByRole('button', { name: 'Download G-code: frontside (fret slots)' }),
     );
     expect(spy).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent(

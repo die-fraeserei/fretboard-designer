@@ -115,9 +115,10 @@
     "unit": "Export units",
     "dxf": "Download DXF (2D)",
     "stl": "Download STL (3D)",
-    "hint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS (AutoCAD R12). STL: closed 3D mesh of the board including slots. Origin: centerline at the nut.",
-    "gcode": "Download G-code (fret slots, MASSO)",
-    "gcodeHint": "G-code: frontside fret slots (operation F2 of the CAM strategy) for a MASSO controller, in the export unit. Work offset G54 on the fretboard fixture; check the program in a simulator or with an air cut before machining."
+    "hint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (index pin holes, e.g. for drilling the neck) (AutoCAD R12). STL: closed 3D mesh of the board including slots. Origin: centerline at the nut.",
+    "gcodeHint": "G-code for a MASSO controller, in the export unit, work offset G54 on the fretboard fixture. Backside: blank glue face up; faces the glue side, drills the index pin holes and roughs the outline. Then flip the board about its centerline onto the index pins and run the frontside program (fret slots). The setup is repeated as comments at the top of each file. Check each program in a simulator or with an air cut before machining.",
+    "gcodeBack": "Download G-code: backside (B1–B3)",
+    "gcodeFront": "Download G-code: frontside (fret slots)"
   },
   "cam": {
     "title": "G-code cannot be generated",
@@ -125,7 +126,10 @@
       "noSlots": "The board has no slots to cut.",
       "toolWiderThanSlot": "Tool T{{number}} ({{tool}}) is wider than the slot ({{slot}}).",
       "slotDeeperThanFlute": "The slot depth ({{depth}}) exceeds the flute length of tool T{{number}} ({{flute}}).",
-      "boardExceedsFixture": "The board ({{length}}) does not fit on the fixture (at most {{maxLength}} from the nut)."
+      "boardExceedsFixture": "The board ({{length}}) does not fit on the fixture (at most {{maxLength}} from the nut).",
+      "blankTooThin": "The blank ({{blank}}) is thinner than the thickness after the backside ({{required}}: crown + backside allowance).",
+      "pinOutsideBoard": "The index pin at {{x}} / {{y}} from the centerline / nut does not fit inside the board.",
+      "pinHoleTooDeep": "The index pin holes ({{depth}}) are as deep as the edge thickness ({{thickness}}) or deeper."
     }
   }
 }

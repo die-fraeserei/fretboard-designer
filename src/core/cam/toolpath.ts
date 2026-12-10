@@ -26,11 +26,19 @@ export interface CamProgram {
   programNumber: number;
   workOffset: string;
   comment: string;
+  /** Setup instructions, written as comments at the top of the program. */
+  notes: string[];
   sections: ToolpathSection[];
 }
 
 export type CamIssueCode =
-  'noSlots' | 'toolWiderThanSlot' | 'slotDeeperThanFlute' | 'boardExceedsFixture';
+  | 'noSlots'
+  | 'toolWiderThanSlot'
+  | 'slotDeeperThanFlute'
+  | 'boardExceedsFixture'
+  | 'blankTooThin'
+  | 'pinOutsideBoard'
+  | 'pinHoleTooDeep';
 
 export interface CamIssue {
   code: CamIssueCode;

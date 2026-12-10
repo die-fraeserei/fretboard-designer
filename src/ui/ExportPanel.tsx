@@ -6,7 +6,7 @@ import { fretboardToDxf } from '../core/export/dxf';
 import { exportFilename } from '../core/export/filename';
 import { meshToBinaryStl } from '../core/export/stl';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
-import { buildFretSlotProgram } from '../core/cam/job';
+import { buildBacksideProgram, buildFretSlotProgram, type CamResult } from '../core/cam/job';
 import { postMasso } from '../core/cam/post/masso';
 import type { CamIssue } from '../core/cam/toolpath';
 import type { LengthUnit } from '../core/units';
@@ -45,19 +45,20 @@ export function ExportPanel({ params, geometry, unit }: ExportPanelProps) {
       'model/stl',
     );
 
-  const exportGcode = () => {
-    const result = buildFretSlotProgram(params, geometry);
+  const exportGcode = (result: CamResult, suffix: string) => {
     if (!result.ok) {
       setCamIssues(result.issues);
       return;
     }
     setCamIssues([]);
     downloadFile(
-      exportFilename(params, exportUnit, 'nc', 'fret-slots'),
+      exportFilename(params, exportUnit, 'nc', suffix),
       postMasso(result.program, exportUnit),
       'text/plain',
     );
   };
+  const exportBack = () => exportGcode(buildBacksideProgram(params, geometry), 'backside');
+  const exportFront = () => exportGcode(buildFretSlotProgram(params, geometry), 'frontside');
 
   return (
     <section className="export-panel" aria-label={t('export.title')}>
@@ -84,8 +85,11 @@ export function ExportPanel({ params, geometry, unit }: ExportPanelProps) {
         <button type="button" onClick={exportStl}>
           {t('export.stl')}
         </button>
-        <button type="button" onClick={exportGcode}>
-          {t('export.gcode')}
+        <button type="button" onClick={exportBack}>
+          {t('export.gcodeBack')}
+        </button>
+        <button type="button" onClick={exportFront}>
+          {t('export.gcodeFront')}
         </button>
       </div>
       {camIssues.length > 0 && (

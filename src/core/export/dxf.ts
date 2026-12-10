@@ -1,3 +1,4 @@
+import { CAM_CONFIG, indexPinsOnBoard } from '../../config/cam';
 import type { FretboardGeometry } from '../fretboard';
 import { fromMm, type LengthUnit } from '../units';
 import { DxfWriter, type DxfPoint } from './dxfWriter';
@@ -11,6 +12,7 @@ export const DXF_LAYERS = {
   centerline: 'CENTERLINE',
   strings: 'STRINGS',
   labels: 'LABELS',
+  pins: 'PINS',
 } as const;
 
 const LABEL_HEIGHT_MM = 2.5;
@@ -35,7 +37,8 @@ export function fretboardToDxf(g: FretboardGeometry, unit: LengthUnit): string {
     .addLayer(L.fretPositions, 3)
     .addLayer(L.centerline, 5)
     .addLayer(L.strings, 8)
-    .addLayer(L.labels, 2);
+    .addLayer(L.labels, 2)
+    .addLayer(L.pins, 4);
 
   w.polyline(L.outline, g.outline.map(c), true);
 
@@ -66,6 +69,12 @@ export function fretboardToDxf(g: FretboardGeometry, unit: LengthUnit): string {
       fromMm(LABEL_HEIGHT_MM, unit),
       String(f.number),
     );
+  }
+  // Index pin holes in the glue face (fixture positions, §8.3), e.g. to drill matching holes in
+  // the neck. The pattern is symmetric about the centerline, so it is the same seen from the back.
+  const { diameter } = CAM_CONFIG.fixture.indexPins;
+  for (const pin of indexPinsOnBoard()) {
+    w.circle(L.pins, c(pin), fromMm(diameter / 2, unit));
   }
   return w.toString();
 }

@@ -1,4 +1,5 @@
 import DxfParser, {
+  type ICircleEntity,
   type IDxf,
   type ILineEntity,
   type IPolylineEntity,
@@ -90,5 +91,12 @@ describe('fretboardToDxf', () => {
     const [outline] = onLayer<IPolylineEntity>(dxf, DXF_LAYERS.outline, 'POLYLINE');
     expect(outline!.vertices[1]!.x).toBeCloseTo(22 / 25.4, 6);
     expect(outline!.vertices[2]!.y).toBeCloseTo(steel.length / 25.4, 6);
+  });
+
+  it('draws the index pin holes on the PINS layer', () => {
+    const dxf = parse(fretboardToDxf(steel, 'mm'));
+    const circles = onLayer<ICircleEntity>(dxf, DXF_LAYERS.pins, 'CIRCLE');
+    expect(circles).toHaveLength(4);
+    expect(circles.map((e) => [e.center.x, e.center.y, e.radius])).toContainEqual([-13, 13.65, 3]);
   });
 });

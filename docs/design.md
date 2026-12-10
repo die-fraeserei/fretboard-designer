@@ -259,7 +259,7 @@ File names look like `fretboard-<type>-<scale><unit>.<ext>`, e.g. `fretboard-ste
 ### 7.1 DXF (2D top view)
 
 - Written by our own minimal writer, `core/export/dxfWriter.ts`, as **AutoCAD R12 (AC1009)** ASCII. This is the most widely supported DXF flavour (Fusion 360, LibreCAD, Inkscape, laser and CNC software). It needs no dependency and is easy to test.
-- Entities: `LINE`, `POLYLINE` (closed via flag 70 = 1) and `TEXT`.
+- Entities: `LINE`, `POLYLINE` (closed via flag 70 = 1), `CIRCLE` and `TEXT`.
 - Header: `$ACADVER`, `$INSUNITS` (4 = mm, 1 = inch), `$MEASUREMENT` and `$EXTMIN`/`$EXTMAX`. There is a layer table with colours and a `STANDARD` text style. `$INSUNITS` is formally an R2000 variable; R12 readers ignore it, and most modern importers use it.
 
 | Layer              | Content                                                                     | Colour (ACI) |
@@ -271,8 +271,11 @@ File names look like `fretboard-<type>-<scale><unit>.<ext>`, e.g. `fretboard-ste
 | `CENTERLINE`       | board centerline                                                            | 5            |
 | `STRINGS`          | outer strings                                                               | 8            |
 | `LABELS`           | fret numbers next to the bass edge                                          | 2            |
+| `PINS`             | index pin holes (Ø6, §8.3), e.g. to drill matching holes in the neck        | 4            |
 
-The planned `PINS` layer will be added with the index pins in iteration 6.
+The `PINS` layer is the pin pattern for the neck: the holes are in the glue face at the fixture's pin positions,
+relative to the nut and centerline. The pattern is symmetric about the centerline, so it is the same seen from the
+back.
 
 **Checked in Fusion 360** (2026-12-10). The DXF and STL files of the nylon and steel presets, plus a 630 mm scale variant, were imported into a fresh design and measured. Nut width, board length and widths match the app exactly, the 12th-fret slot centre lies at exactly `L/2` (325.000 / 322.500 / 315.000 mm), and the slot edges are at ±0.3 mm. The STL mesh bounding box and thickness (e.g. 6.0417 mm crown at the board end, steel preset) match too.
 
@@ -309,7 +312,9 @@ params + geometry ──► core/cam/job.ts ──► ops/*.ts ──► CamProg
 | `core/cam/toolpath.ts`      | The **IR**: a `CamProgram` has sections (one per operation, with tool and spindle speed); a section is a list of moves (`rapid`, `feed`, `comment`) in **machine WCS coordinates, mm and mm/min**. |
 | `core/cam/job.ts`           | Builds a program for the design: picks the operation from the strategy, runs the CAM checks (`CamIssue`) and calls the operation.                                                                  |
 | `core/cam/ops/fretSlots.ts` | Operation F2 (below).                                                                                                                                                                              |
-| `core/cam/facing.ts`        | Backside facing levels (§8.6, used from iteration 6).                                                                                                                                              |
+| `core/cam/facing.ts`        | Backside facing levels (§8.6).                                                                                                                                                                     |
+| `core/cam/ops/backside.ts`  | Operations B1–B3 (below).                                                                                                                                                                          |
+| `core/cam/polygon.ts`       | Polygon helpers: orientation, perimeter, outward offset with mitred corners, distance and containment (tests).                                                                                     |
 | `core/cam/post/masso.ts`    | IR → G-code for MASSO, in mm (`G21`) or inch (`G20`).                                                                                                                                              |
 | `core/cam/sim/gcode.ts`     | Interprets the emitted G-code subset into line segments; used by the tests and later by the toolpath view (iteration 7).                                                                           |
 
@@ -323,6 +328,9 @@ Arcs (`G2/G3`) are not part of the IR yet; no operation needs them so far.
 | `toolWiderThanSlot`   | The slot tool is wider than the slot.                                                |
 | `slotDeeperThanFlute` | The slot is deeper than the slot tool's flute length.                                |
 | `boardExceedsFixture` | The board is longer than the distance from the nut to the fixture edge, or too wide. |
+| `blankTooThin`        | The blank is thinner than crown + backside allowance (§8.6).                         |
+| `pinOutsideBoard`     | An index pin hole (with its radius) does not fit inside the board outline.           |
+| `pinHoleTooDeep`      | The pin hole depth is at least the edge thickness.                                   |
 
 **MASSO post.** The output follows the structure of the Fusion `masso.cps` post the author uses:
 
@@ -355,6 +363,23 @@ Only `G0 G1 G17 G20 G21 G28 G54–G59 G90 G91 G94 M3 M5 M6 M30` are emitted (`AL
 7. Entry: rapid to the retract height (stock top + 1), rapid over the start, rapid down to 0.5 above the surface, plunge
    with the plunge feed onto the surface (no cut), then ramp. Between slots the tool retracts to the retract height;
    the stock top is the front stock thickness, crown + backside allowance.
+
+**Backside (B1–B3).** The blank lies on the fixture with the glue face up; Z is measured from the fixture top. The
+board is mirrored in X (§8.3). One program contains all three operations; the tool is changed only when it differs from
+the previous operation (as in the Fusion post), so B2 and B3 share T1.
+
+- **B1 facing:** the blank is assumed to be the board's bounding box plus `stock.sideOffset` on every side. Passes run
+  along Y and alternate direction (zigzag); their X positions are evenly spaced from one stock edge to the other with at
+  most `stepover` between them. Each pass starts and ends `extension + r` beyond the stock, so plunges to a level and
+  stepovers happen outside the stock (no lead arcs needed). The Z levels come from `planBacksideFacing` (§8.6).
+- **B2 index pins:** plain plunges at the plunge feed to `depthInBoard` below the faced glue face, with rapid retracts
+  to the feed height (no canned drilling cycle, to keep the G-code subset small). Holes are drilled from the nut end.
+- **B3 rough contour:** the mirrored outline offset by the radial stock to leave plus the tool radius, with mitred
+  corners (never closer than the offset). Climb milling with an M3 spindle on an outside contour runs **clockwise**. The
+  tool plunges onto the faced glue face at the start, ramps down along the contour (at most the ramp angle and at most
+  `ramp.maxStepdown` per lap) to the fixture top, then makes one full lap at the bottom.
+- The programs carry the **setup instructions** as comments (blank orientation, minimum blank size, WCS, faced
+  thickness, and the flip to the frontside).
 
 ### 8.2 Reference workflow (measured in Fusion)
 
@@ -422,6 +447,7 @@ The stock and material values are temporary. They will move to material paramete
 | `fixture.indexPins.depthInBoard`   | `3.5`                  | Depth of the blind pin holes in the glue face. The fixture holes go all the way through (20 mm).                                                                                                           |
 | `fixture.indexPins.positions[]`    | see file               | Pin centres in machine coordinates (frontside). Relative to the nut they are at (±13.0, 13.65) and (±15.859, 356.518). They are symmetric about the centerline, so the holes still line up after the flip. |
 | `stock.blankThickness`             | `9`                    | Thickness of the fretboard blank before machining. This is a **placeholder value**; set it to your actual blank thickness.                                                                                 |
+| `stock.sideOffset`                 | `10`                   | The blank extends this far beyond the board's bounding box on every side (as the stock of the Fusion backside setup). Used for the facing area and the minimum blank size in the setup notes.              |
 | `stock.backsideAllowance`          | `1`                    | Material left above the finished board after the backside. Thickness after the backside = crown thickness (`T + max s`) + allowance. The frontside radius pass removes it.                                 |
 | `material.name`                    | `ebony`                | Material the limits below are set for. It is only informational for now.                                                                                                                                   |
 | `material.facingMaxStepdown`       | `1`                    | Maximum depth per facing pass. Hard woods such as ebony allow no more than 1 mm.                                                                                                                           |
@@ -542,9 +568,18 @@ presets, blind binding, fretless fret lines, slots wider than the tool and 25 ra
 - ramps are not steeper than the ramp angle (relative to the surface), and plunges never enter material;
 - along every slot the final depth is reached everywhere (within the chord tolerance).
 
-Comparisons allow for the 0.001 mm rounding of the G-code. A golden file (`core/cam/__golden__/steel-fret-slots.nc`)
-catches unintended changes in the output; update it with `npx vitest run -u` after an intended change, and review the
-diff.
+`core/cam/backside.test.ts` does the same for the backside program (both presets and random boards):
+
+- facing levels are exactly the planned levels; plunges and stepovers lie outside the stock; the passes reach both
+  stock edges with at most `stepover` between them;
+- one plunge per index pin at the mirrored position, to the pin hole depth;
+- the rough contour never comes closer to the mirrored board than stock to leave + tool radius, never ramps steeper than
+  the ramp angle, does not plunge into the stock, and its last lap at the fixture top covers the full perimeter;
+- rapid XY moves only at or above the retract height of the current stock top, nothing below the fixture top.
+
+Comparisons allow for the 0.001 mm rounding of the G-code. Golden files (`core/cam/__golden__/steel-fret-slots.nc`,
+`steel-backside.nc`) catch unintended changes in the output; update them with `npx vitest run -u` after an intended
+change, and review the diff.
 
 ## 9. Internationalisation
 
@@ -634,8 +669,8 @@ npm run build && npm run preview
 | 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                                                  | done   |
 | 4   | DXF + STL export                                                                                                            | done   |
 | 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                  | done   |
-| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                            | next   |
-| 7   | Toolpath visualization (details to be discussed when we get there)                                                          |        |
+| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                            | done   |
+| 7   | Toolpath visualization (details to be discussed when we get there)                                                          | next   |
 | 8   | Front: thicknessing + outline profile                                                                                       |        |
 | 9   | Radius surfacing                                                                                                            |        |
 | 10  | Fretless + fret lines, German translation, bass preset                                                                      |        |

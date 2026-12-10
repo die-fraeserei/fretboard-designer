@@ -8,6 +8,7 @@ const program: CamProgram = {
   programNumber: 1001,
   workOffset: 'G54',
   comment: 'test (program)',
+  notes: [],
   sections: [
     {
       id: 'F2',
