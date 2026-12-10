@@ -32,3 +32,18 @@ test('STL download in inches has the binary STL layout', async ({ page }) => {
   expect(data.length).toBe(84 + 50 * triangles);
   expect(data.subarray(0, 80).toString('latin1')).toContain('(in)');
 });
+
+test('G-code download is a MASSO program for the fret slots', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Instrument type').selectOption('steel');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download G-code (fret slots, MASSO)' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('fretboard-steel-645mm-fret-slots.nc');
+  const text = await readFile((await download.path())!, 'utf8');
+  expect(text.startsWith('(1001)\n')).toBe(true);
+  expect(text).toContain('T18 M6\nS24000 M3\nG54\n');
+  expect(text.match(/\(Fret \d+\)/g)).toHaveLength(20);
+  expect(text.trimEnd().endsWith('M30')).toBe(true);
+});

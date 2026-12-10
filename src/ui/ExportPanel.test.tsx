@@ -32,3 +32,36 @@ describe('ExportPanel', () => {
     expect(mime).toBe('model/stl');
   });
 });
+
+describe('ExportPanel G-code', () => {
+  it('downloads the fret slot program in the export unit', async () => {
+    const params = paramsFromPreset('steel');
+    const r = computeFretboard(params);
+    if (!r.ok) throw new Error('invalid');
+    const spy = vi.spyOn(download, 'downloadFile').mockImplementation(() => {});
+    render(<ExportPanel params={params} geometry={r.geometry} unit="mm" />);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Download G-code (fret slots, MASSO)' }),
+    );
+    const [name, data, mime] = spy.mock.calls[0]!;
+    expect(name).toBe('fretboard-steel-645mm-fret-slots.nc');
+    expect(data).toContain('\nG21\n');
+    expect(data).toContain('T18 M6');
+    expect(mime).toBe('text/plain');
+  });
+
+  it('shows CAM issues instead of downloading', async () => {
+    const params = { ...paramsFromPreset('steel'), fretSlotWidth: 0.5 };
+    const r = computeFretboard(params);
+    if (!r.ok) throw new Error('invalid');
+    const spy = vi.spyOn(download, 'downloadFile').mockImplementation(() => {});
+    render(<ExportPanel params={params} geometry={r.geometry} unit="mm" />);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Download G-code (fret slots, MASSO)' }),
+    );
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Tool T18 (0.60 mm) is wider than the slot (0.50 mm).',
+    );
+  });
+});

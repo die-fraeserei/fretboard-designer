@@ -115,6 +115,17 @@
     "unit": "Export units",
     "dxf": "Download DXF (2D)",
     "stl": "Download STL (3D)",
-    "hint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS (AutoCAD R12). STL: closed 3D mesh of the board including slots. Origin: centerline at the nut."
+    "hint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS (AutoCAD R12). STL: closed 3D mesh of the board including slots. Origin: centerline at the nut.",
+    "gcode": "Download G-code (fret slots, MASSO)",
+    "gcodeHint": "G-code: frontside fret slots (operation F2 of the CAM strategy) for a MASSO controller, in the export unit. Work offset G54 on the fretboard fixture; check the program in a simulator or with an air cut before machining."
+  },
+  "cam": {
+    "title": "G-code cannot be generated",
+    "issues": {
+      "noSlots": "The board has no slots to cut.",
+      "toolWiderThanSlot": "Tool T{{number}} ({{tool}}) is wider than the slot ({{slot}}).",
+      "slotDeeperThanFlute": "The slot depth ({{depth}}) exceeds the flute length of tool T{{number}} ({{flute}}).",
+      "boardExceedsFixture": "The board ({{length}}) does not fit on the fixture (at most {{maxLength}} from the nut)."
+    }
   }
 }

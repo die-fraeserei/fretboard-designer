@@ -6,7 +6,11 @@ import { fretboardToDxf } from '../core/export/dxf';
 import { exportFilename } from '../core/export/filename';
 import { meshToBinaryStl } from '../core/export/stl';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
+import { buildFretSlotProgram } from '../core/cam/job';
+import { postMasso } from '../core/cam/post/masso';
+import type { CamIssue } from '../core/cam/toolpath';
 import type { LengthUnit } from '../core/units';
+import { camIssueMessage } from './camIssues';
 import { downloadFile } from './download';
 
 interface ExportPanelProps {
@@ -22,6 +26,7 @@ const UNITS: LengthUnit[] = ['mm', 'in'];
 export function ExportPanel({ params, geometry, unit }: ExportPanelProps) {
   const { t } = useTranslation();
   const [exportUnit, setExportUnit] = useState<LengthUnit>(unit);
+  const [camIssues, setCamIssues] = useState<CamIssue[]>([]);
 
   const exportDxf = () =>
     downloadFile(
@@ -39,6 +44,20 @@ export function ExportPanel({ params, geometry, unit }: ExportPanelProps) {
       ),
       'model/stl',
     );
+
+  const exportGcode = () => {
+    const result = buildFretSlotProgram(params, geometry);
+    if (!result.ok) {
+      setCamIssues(result.issues);
+      return;
+    }
+    setCamIssues([]);
+    downloadFile(
+      exportFilename(params, exportUnit, 'nc', 'fret-slots'),
+      postMasso(result.program, exportUnit),
+      'text/plain',
+    );
+  };
 
   return (
     <section className="export-panel" aria-label={t('export.title')}>
@@ -65,8 +84,22 @@ export function ExportPanel({ params, geometry, unit }: ExportPanelProps) {
         <button type="button" onClick={exportStl}>
           {t('export.stl')}
         </button>
+        <button type="button" onClick={exportGcode}>
+          {t('export.gcode')}
+        </button>
       </div>
+      {camIssues.length > 0 && (
+        <div role="alert" className="issues">
+          <p>{t('cam.title')}</p>
+          <ul>
+            {camIssues.map((issue) => (
+              <li key={issue.code}>{camIssueMessage(issue, unit, t)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <p className="hint">{t('export.hint')}</p>
+      <p className="hint">{t('export.gcodeHint')}</p>
     </section>
   );
 }

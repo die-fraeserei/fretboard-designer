@@ -42,7 +42,8 @@ src/
     geometry/  frets, outline, strings, surface (radius), slots
     mesh/      triangle mesh of the board (shared by the 3D view and STL export)
     export/    dxf.ts, stl.ts
-    cam/       tools, job/setups, operations, toolpath IR, MASSO post-processor, G-code simulator
+    cam/       job, operations, toolpath IR, MASSO post-processor, G-code simulator (§8.1)
+  config/      CAM configuration: fixture, stock, material (cam.json) and strategy (cam-strategy.json)
   state/       zustand store (params, unit, language, CAM job settings), persistence
   i18n/        i18next setup, locales/*.json
   ui/          React components
@@ -294,14 +295,66 @@ Deferred. It would most likely use OpenCASCADE (replicad / opencascade.js) compi
 
 ## 8. CAM / G-code for MASSO
 
-### 8.1 Pipeline
+### 8.1 Pipeline (iteration 5)
 
-Operations produce a **neutral toolpath IR** (tool changes, rapid/linear/arc moves, spindle and comments). A **MASSO
-post-processor** turns the IR into G-code. Keeping these separate means the IR can be previewed in 3D and tested
-independently of G-code syntax.
+```
+params + geometry ──► core/cam/job.ts ──► ops/*.ts ──► CamProgram (toolpath IR) ──► post/masso.ts ──► .nc
+       config/cam.json, config/cam-strategy.json ──┘                                   sim/gcode.ts ◄──┘ (tests)
+```
 
-The post-processor emits a conservative G-code subset: `G20/G21 G90 G17 G54 G0 G1 G2 G3 M3 S… M5 M6 T… M30`, with
-`( … )` comments.
+| Module                      | Role                                                                                                                                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config/cam.json`, `cam.ts` | Fixture, WCS, stock and material (§8.3); `boardToMachine` maps board to machine coordinates.                                                                                                       |
+| `config/cam-strategy.json`  | Tools and operations (§8.4–8.5), validated by `camStrategy.ts`.                                                                                                                                    |
+| `core/cam/toolpath.ts`      | The **IR**: a `CamProgram` has sections (one per operation, with tool and spindle speed); a section is a list of moves (`rapid`, `feed`, `comment`) in **machine WCS coordinates, mm and mm/min**. |
+| `core/cam/job.ts`           | Builds a program for the design: picks the operation from the strategy, runs the CAM checks (`CamIssue`) and calls the operation.                                                                  |
+| `core/cam/ops/fretSlots.ts` | Operation F2 (below).                                                                                                                                                                              |
+| `core/cam/facing.ts`        | Backside facing levels (§8.6, used from iteration 6).                                                                                                                                              |
+| `core/cam/post/masso.ts`    | IR → G-code for MASSO, in mm (`G21`) or inch (`G20`).                                                                                                                                              |
+| `core/cam/sim/gcode.ts`     | Interprets the emitted G-code subset into line segments; used by the tests and later by the toolpath view (iteration 7).                                                                           |
+
+Arcs (`G2/G3`) are not part of the IR yet; no operation needs them so far.
+
+**CAM checks** (reported in the export panel instead of generating code):
+
+| Code                  | When                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `noSlots`             | Fretless board without fret lines.                                                   |
+| `toolWiderThanSlot`   | The slot tool is wider than the slot.                                                |
+| `slotDeeperThanFlute` | The slot is deeper than the slot tool's flute length.                                |
+| `boardExceedsFixture` | The board is longer than the distance from the nut to the fixture edge, or too wide. |
+
+**MASSO post.** The output follows the structure of the Fusion `masso.cps` post the author uses:
+
+- header comments: program number, program comment, one tool line per section (`T18 D=0.6 CR=0 - ZMIN=… - flat end mill`);
+- `G90 G94 G17`, then `G21` or `G20`;
+- per section: comment, `M5` (except the first), safe retract `G28 G91 Z0.` + `G90`, `T… M6`, `S… M3`, work offset
+  (`G54`);
+- modal `G0`/`G1`; unchanged axis words and feeds are suppressed;
+- end: `M5`, `G28 G91 Z0.`, `G90`, `G28 G91 X0. Y0.`, `G90`, `M30`.
+- Numbers: 3 decimals in mm and 4 in inch, trailing zeros removed, integers keep the point (`75.`); feeds are whole
+  mm/min or 0.1 in/min. Tool length compensation (`G43`) is not output, as in the Fusion post.
+
+Only `G0 G1 G17 G20 G21 G28 G54–G59 G90 G91 G94 M3 M5 M6 M30` are emitted (`ALLOWED_CODES`).
+
+**Fret slots (F2).** For every slot, in fret order:
+
+1. Each slot starts at the end nearer to the previous one. A slot wider than the tool gets several lateral passes, at
+   most half the tool diameter apart; each pass is cut over the full depth.
+2. Along the slot the tool centre runs from `xMin + r` to `xMax − r` for blind slots, and from `xMin − (r + 1)` to
+   `xMax + (r + 1)` for through slots, so the slot exits the edges cleanly.
+3. The path is sampled so the chord error against the radius stays below the strategy tolerance (at most 5 mm apart);
+   for through slots the board edges are sample points.
+4. Depth is cut in `n` equal levels, `n` chosen so that each level is at most `min(stepdown, ramp.maxStepdown)` and its
+   ramp fits into the slot length.
+5. **Profile ramp:** within a level the depth below the surface grows by at most `tan(ramp angle)` per unit of path
+   length, then stays constant; levels alternate direction. A final pass at full depth in the opposite direction removes
+   the last ramp. The ramp angle is measured relative to the radiused surface.
+6. The depth is always measured from the local surface at the pass position, so the slot bottom follows the radius
+   (§6.5, §8.6).
+7. Entry: rapid to the retract height (stock top + 1), rapid over the start, rapid down to 0.5 above the surface, plunge
+   with the plunge feed onto the surface (no cut), then ramp. Between slots the tool retracts to the retract height;
+   the stock top is the front stock thickness, crown + backside allowance.
 
 ### 8.2 Reference workflow (measured in Fusion)
 
@@ -476,15 +529,22 @@ decisions applied where they differ from the measured values. The author made th
 
 ### 8.8 Verification
 
-The generated G-code is parsed and simulated in tests. These invariants are checked:
+`core/cam/job.test.ts` posts the program, interprets the G-code with `sim/gcode.ts` and checks these invariants for both
+presets, blind binding, fretless fret lines, slots wider than the tool and 25 random valid boards per run
+(fast-check):
 
-- no cut below the target depth
-- slots end at the blind-binding limit
-- rapids only at safe Z
-- spindle on before cutting
-- only whitelisted codes are used
+- the G-code parses, ends with `M30` and only contains whitelisted codes;
+- rapid XY moves happen only at or above the retract height, and rapid Z moves end at least the feed height above the
+  local surface;
+- every cut runs with the spindle on and the right tool;
+- no cut goes below the slot bottom (constant depth below the surface) or below the fixture top;
+- blind slots end inside the binding, through slots run out past the edges by at most `r + 1`;
+- ramps are not steeper than the ramp angle (relative to the surface), and plunges never enter material;
+- along every slot the final depth is reached everywhere (within the chord tolerance).
 
-In addition, golden-file snapshots are kept for each preset.
+Comparisons allow for the 0.001 mm rounding of the G-code. A golden file (`core/cam/__golden__/steel-fret-slots.nc`)
+catches unintended changes in the output; update it with `npx vitest run -u` after an intended change, and review the
+diff.
 
 ## 9. Internationalisation
 
@@ -573,8 +633,8 @@ npm run build && npm run preview
 | 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                                                     | done   |
 | 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                                                  | done   |
 | 4   | DXF + STL export                                                                                                            | done   |
-| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                  | next   |
-| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                            |        |
+| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                  | done   |
+| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                            | next   |
 | 7   | Toolpath visualization (details to be discussed when we get there)                                                          |        |
 | 8   | Front: thicknessing + outline profile                                                                                       |        |
 | 9   | Radius surfacing                                                                                                            |        |
