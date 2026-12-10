@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "units": "mm",
+  "wcs": {
+    "workOffset": "G54",
+    "programNumber": 1001
+  },
+  "fixture": {
+    "name": "Fretboard_Fixture v1",
+    "sizeX": 150,
+    "sizeY": 534.51,
+    "sizeZ": 20,
+    "nut": {
+      "x": 75.0,
+      "y": 494.51
+    },
+    "boardDirection": "-Y",
+    "trebleSide": "+X",
+    "indexPins": {
+      "diameter": 6,
+      "depthInBoard": 3.5,
+      "positions": [
+        {
+          "x": 62.0,
+          "y": 480.86
+        },
+        {
+          "x": 88.0,
+          "y": 480.86
+        },
+        {
+          "x": 59.141,
+          "y": 137.992
+        },
+        {
+          "x": 90.859,
+          "y": 137.992
+        }
+      ]
+    }
+  },
+  "stock": {
+    "blankThickness": 9,
+    "backsideAllowance": 1
+  },
+  "material": {
+    "name": "ebony",
+    "facingMaxStepdown": 1,
+    "facingFinishingStepdown": 0.5
+  },
+  "roughContour": {
+    "stockToLeave": 3
+  }
+}

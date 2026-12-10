@@ -303,22 +303,178 @@ independently of G-code syntax.
 The post-processor emits a conservative G-code subset: `G20/G21 G90 G17 G54 G0 G1 G2 G3 M3 S… M5 M6 T… M30`, with
 `( … )` comments.
 
-### 8.2 Two-sided workflow
+### 8.2 Reference workflow (measured in Fusion)
 
-1. **Setup BACK** (glue side up):
-   - Face the glue side flat.
-   - Drill the **index pin holes** through the board into the spoilboard. By default they sit on the centerline at fret
-     slot positions (e.g. frets 1 and 12), so the fret tangs hide them later. The same holes register the board on the
-     neck when gluing.
-2. **Flip** about the Y axis, i.e. the centerline (X is mirrored), and register on the pins.
-3. **Setup FRONT**, in this order:
-   - thickness / face to crown height `T + max s(y)` plus allowance
-   - radius surfacing (ball or bull-nose end mill, parallel passes along Y, stepover from the target scallop height)
-   - fret slots (small end mill, depth stepdowns following the surface, extra offset passes if the tool is narrower
-     than the slot)
-   - outline profile (stepdowns, optional tabs)
+The CAM strategy is taken from the author's Fusion document **"Hals 46mm" (v32)**, Manufacture setups
+**Fretboard Backside** and **Fretboard Frontside**. The other setups in that document are not part of this app. The
+generated G-code should reproduce this workflow. Values were read from the operations via the Fusion API on
+2026-12-10.
 
-### 8.3 Verification
+1. **Backside** (glue face up, blank on the fixture):
+   1. face the glue side,
+   2. drill 4 index pin holes Ø6 × 3.5 mm into the glue face,
+   3. cut the blank to a rectangle that is referenced to the pins.
+2. **Flip** about the board centerline (X is mirrored, Y is unchanged). Then put the glue face down onto Ø6 dowel pins
+   that sit in the fixture holes.
+3. **Frontside** (playing surface up):
+   1. radius surfacing,
+   2. fret slots,
+   3. inlay pocket(s),
+   4. outline: body end, nut end, treble edge, bass edge, each as an open contour cut through to the fixture top.
+
+The same pin holes register the fretboard on the neck when gluing.
+
+The reference board in that document is defined by these values:
+
+| Parameter      | Value                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| Scale          | 647.7 mm (25.5")                                                                         |
+| Frets          | 18                                                                                       |
+| Width          | 46.34 at the nut, 58.38 at the end                                                       |
+| Board length   | 454.51 mm                                                                                |
+| Extra length   | 35.85 mm                                                                                 |
+| Crown          | 6.35 mm, constant                                                                        |
+| Edge thickness | 5.47 at the nut, 5.30 at the end                                                         |
+| Top surface    | a cone, ≈ R 306 at the nut to ≈ R 406 at the end                                         |
+| Slots          | blind, 1.59 mm (1/16") from the edges; slot faces 0.584 wide; **flat** bottom at Z 3.548 |
+
+This differs from the app's model, which keeps the edge thickness constant (§6.4) and makes the slot depth follow the
+surface (§6.5). The app keeps its model; see §8.6.
+
+### 8.3 CAM configuration (`src/config/cam.json`)
+
+`src/config/cam.json` holds the fixture and work coordinate system, the stock, the material limits and the strategy
+constants. All values are in mm. Fixture coordinates are **machine WCS** coordinates.
+
+`src/config/cam.ts` validates the file with zod at load time. It also provides two helpers:
+
+- `boardToMachine` maps board coordinates to machine coordinates.
+- `indexPinsOnBoard` reports the pin positions relative to the nut.
+
+The stock and material values are temporary. They will move to material parameters in the UI (iteration 10, §12).
+
+| Key                                | Value                  | Meaning                                                                                                                                                                                                    |
+| ---------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                          | `1`                    | Schema version of the file.                                                                                                                                                                                |
+| `units`                            | `mm`                   | Unit of all values in this file. The G-code output unit is chosen separately.                                                                                                                              |
+| `wcs.workOffset`                   | `G54`                  | Work offset used in both setups. Fusion WCS offset 0 equals G54.                                                                                                                                           |
+| `wcs.programNumber`                | `1001`                 | Program number (`O1001`), as in Fusion.                                                                                                                                                                    |
+| `fixture.name`                     | `Fretboard_Fixture v1` | Fixture name, as in Fusion.                                                                                                                                                                                |
+| `fixture.sizeX/Y/Z`                | `150 / 534.51 / 20`    | Fixture plate size. **Workpiece zero** is the corner of the fixture top at X 0, Y 0, which is the bass-side, body-end corner. Z 0 is the fixture top, which is also the glue face in the frontside setup.  |
+| `fixture.nut.x`, `fixture.nut.y`   | `75.0`, `494.51`       | **Distance from workpiece zero to the nut-side end of the board, on the centerline.** The board centerline is at X = 75.0.                                                                                 |
+| `fixture.boardDirection`           | `-Y`                   | Going from the nut toward the body is machine −Y. So `Y_machine = nut.y − y_board`.                                                                                                                        |
+| `fixture.trebleSide`               | `+X`                   | In the frontside setup the treble edge is at +X ("Contour Right"). So `X_machine = nut.x + x_board`.                                                                                                       |
+| `fixture.indexPins.diameter`       | `6`                    | Diameter of the pins and holes. The holes are drilled with T1, the 6 mm flat end mill.                                                                                                                     |
+| `fixture.indexPins.depthInBoard`   | `3.5`                  | Depth of the blind pin holes in the glue face. The fixture holes go all the way through (20 mm).                                                                                                           |
+| `fixture.indexPins.positions[]`    | see file               | Pin centres in machine coordinates (frontside). Relative to the nut they are at (±13.0, 13.65) and (±15.859, 356.518). They are symmetric about the centerline, so the holes still line up after the flip. |
+| `stock.blankThickness`             | `9`                    | Thickness of the fretboard blank before machining. This is a **placeholder value**; set it to your actual blank thickness.                                                                                 |
+| `stock.backsideAllowance`          | `1`                    | Material left above the finished board after the backside. Thickness after the backside = crown thickness (`T + max s`) + allowance. The frontside radius pass removes it.                                 |
+| `material.name`                    | `ebony`                | Material the limits below are set for. It is only informational for now.                                                                                                                                   |
+| `material.facingMaxStepdown`       | `1`                    | Maximum depth per facing pass. Hard woods such as ebony allow no more than 1 mm.                                                                                                                           |
+| `material.facingFinishingStepdown` | `0.5`                  | Depth of the final facing pass. It must not be larger than `facingMaxStepdown`.                                                                                                                            |
+| `roughContour.stockToLeave`        | `3`                    | Radial stock left by the backside rough contour around the board outline.                                                                                                                                  |
+
+The pins belong to the **fixture**, not to the design, so their machine positions never change. With other scale lengths
+a pin can therefore end up under a fret slot. The app has to validate this (§8.7).
+
+Coordinate mapping, in board coordinates (§4.2: x from the centerline with + toward the treble side, y from the nut,
+z from the glue face):
+
+| Side  | X_machine   | Y_machine   | Z_machine            |
+| ----- | ----------- | ----------- | -------------------- |
+| front | `nut.x + x` | `nut.y − y` | `z`                  |
+| back  | `nut.x − x` | `nut.y − y` | `stockThickness − z` |
+
+In the backside model in Fusion the board appears 0.086 mm off in X (centre at 74.914). The fixture pin holes are exactly
+symmetric about X 75.0, so this was treated as a modelling artefact and 75.0 is used.
+
+### 8.4 Tools
+
+| T#  | Description      | Type          | Ø (mm) | Flutes | Flute length | RPM    |
+| --- | ---------------- | ------------- | ------ | ------ | ------------ | ------ |
+| 22  | 25mm Planfräser  | face mill     | 25     | 3      | 12           | 16 000 |
+| 1   | 6 mm flat        | flat end mill | 6      | 2      | 18           | 24 000 |
+| 9   | 8mm ball end     | ball end mill | 8      | 2      | 18           | 24 000 |
+| 18  | (no description) | flat end mill | 0.6    | 2      | 3            | 24 000 |
+| 14  | 2mm flat end     | flat end mill | 2      | 2      | 18           | 24 000 |
+
+All tools turn clockwise. No coolant is used.
+
+### 8.5 Operations
+
+Values are in mm and mm/min. "Top" and "Bottom" are Z values in the WCS.
+
+- **Stock top** is at 7.22 in both setups.
+- **Leave** is the stock to leave, radial / axial.
+- **Passes** gives the number of Z levels, computed as (top − bottom) / stepdown and rounded up.
+- This table records the Fusion reference **as measured**. Where the app deviates from it, §8.6 takes precedence.
+
+| #   | Setup | Operation         | Strategy  | T#  | Feed cut / plunge / ramp | What it does                                                                                                              | Depth (top → bottom), passes                                                                 | Stepover                                           | Entry / leads                                                                                         | Leave     |
+| --- | ----- | ----------------- | --------- | --- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
+| B1  | Back  | Planer +1.5mm     | face      | 22  | 2000 / 333 / 1500        | Faces the glue side flat across the whole stock.                                                                          | one level, at 0.5 above the modelled glue face (Z 7.72)                                      | 15 (60 %); passes along Y (pass angle 90°), zigzag | Lead-in and lead-out arcs; passes extend 10 past the stock and 15 beyond its contour; entry feed 1000 | – / 0.1   |
+| B2  | Back  | Index Pins        | drill     | 1   | – / 1000 / –             | Drills 4 pin holes Ø6, which is the tool Ø, with a plain drilling cycle.                                                  | from hole top to hole bottom, 3.5 deep, in one plunge                                        | –                                                  | Feed height 5 above the hole top; retract 5 above the stock                                           | –         |
+| B3  | Back  | Rough Contour     | contour2d | 1   | 1500 / 1500 / 1500       | Cuts the blank to a rectangle of 80.98 × 474.51 (X 34.51–115.49, Y 30–504.51), referenced to the pins.                    | 7.22 → 0 (fixture top) as **one** level; the 2° profile ramp descends at most 3 per lap      | 2 finishing stepovers of 0.6                       | Profile ramp of 2°; no lead-in                                                                        | 0.1 / 0.1 |
+| F1  | Front | Fretboard Radius  | parallel  | 9   | 2000 / 500 / 1000        | Machines the radiused or conical top surface of the board.                                                                | stock top → surface, as one level                                                            | 0.75 (cusp ≈ 0.018); passes along Y, zigzag        | Lead arcs of radius 0.8; silhouette boundary; the tool centre runs 0.1 past it                        | 0.1 / 0.1 |
+| F2  | Front | Fret Slots        | slot      | 18  | 1000 / 333 / 1000        | Cuts 18 blind fret slots that end 1.59 before the edges.                                                                  | 7.22 → 3.548, which is a **flat** bottom; levels of 0.5, so 8 levels, about 2 of them in air | – (tool = slot width)                              | Profile ramp of 2°, at most 0.75 per ramp; retract 1, feed height 0.5 above the stock                 | – / 0.1   |
+| F3  | Front | Inlay Pocket      | pocket2d  | 14  | 1000 / 333 / 333         | Pocket for the 12th-fret marker: a strip 6.35 wide from the bass edge to the centerline, centred between frets 11 and 12. | 7.22 → 1.5875, even levels of up to 1.5 (4 levels), plus 1 finishing level of 0.2            | up to 1.2 (60 %); 1 finishing stepover of 0.2      | Helix ramp of 2°; lead-in and lead-out arcs                                                           | 0.5 / 0.5 |
+| F4  | Front | Contour Soundhole | contour2d | 1   | 1000 / 1500 / –          | Cuts the body end of the board, as an open line extended 10 at both ends.                                                 | 7.22 → 0, even levels of up to 2 (4 levels of 1.81)                                          | 2 finishing stepovers of 0.6                       | Lead arcs of radius 0.6; no ramp, so it plunges outside the part                                      | 0.1 / 0.1 |
+| F5  | Front | Contour Saddle    | contour2d | 1   | 1000 / 1500 / –          | Cuts the nut end of the board, extended 10 at both ends.                                                                  | as F4                                                                                        | as F4                                              | as F4                                                                                                 | 0.1 / 0.1 |
+| F6  | Front | Contour Right     | contour2d | 1   | 1000 / 1500 / –          | Cuts the treble edge (+X), from the nut to the body end, extended 5 at both ends.                                         | as F4                                                                                        | as F4                                              | as F4                                                                                                 | 0.1 / 0.1 |
+| F7  | Front | Contour Left      | contour2d | 1   | 1000 / 1500 / –          | Cuts the bass edge (−X), extended 5 at both ends.                                                                         | as F4                                                                                        | as F4                                              | as F4                                                                                                 | 0.1 / 0.1 |
+
+Settings common to all operations:
+
+| Setting        | Value                                                                         |
+| -------------- | ----------------------------------------------------------------------------- |
+| Clearance      | 10 above the retract height                                                   |
+| Retract        | 5 above the stock top (1 above it for F2)                                     |
+| Tolerance      | 0.01 (0.1 for F3)                                                             |
+| Compensation   | in the computer, side "left", i.e. climb milling                              |
+| Spindle        | is not ramped                                                                 |
+| Post processor | the user's `masso.cps` (MASSO, Fusion); safe retracts with G28; no G43 output |
+
+### 8.6 App strategy (decisions)
+
+The app follows the reference workflow (§8.2, §8.5) with these decisions, which **override** the measured values. They
+were made by the author on 2026-12-10.
+
+1. **No stock to leave.** Every final operation cuts to size, so stock to leave is 0, radially and axially. Leaving stock
+   in a final operation, such as the 0.5 in the reference inlay pocket, is treated as an error. The only intentional
+   allowances are the backside facing allowance and the rough contour, because both are roughing steps.
+2. **Backside facing (B1)** depends on the stock and is computed by `planBacksideFacing` in `src/core/cam/facing.ts`:
+   - Target thickness after the backside = crown thickness `T + max s(y)` + `stock.backsideAllowance` (1 mm). The
+     frontside radius pass (F1) removes the allowance.
+   - Removal = `stock.blankThickness` − target. A blank that is too thin is an error (`blankTooThin`).
+   - The removal is split into equal roughing levels of at most `material.facingMaxStepdown` (1 mm), followed by one
+     finishing level of `material.facingFinishingStepdown` (0.5 mm). If the removal is no more than the finishing
+     stepdown, only the finishing pass runs.
+   - Z levels are measured from the fixture top, with the blank lying glue face up.
+   - Example: a 9 mm blank and a 6.35 crown give a 7.35 target and 1.65 removal, so the levels are 8.425, 7.85 and 7.35.
+3. **Rough contour (B3)** follows the board's **outer contour** offset by `roughContour.stockToLeave` (3 mm), not a
+   rectangle. On the backside the outline is mirrored in X (§8.3). It cuts down to the fixture top.
+4. **Fret slots (F2)** keep a **constant depth below the radiused surface**. The slot bottom follows the radius, as in
+   §6.5, so it is not flat like in the reference.
+5. **Inlays are ignored.** F3 and the patch body (which covers the inlay pocket in the Fusion model) are not part of the
+   app's CAM for now. The board is machined along its outer contours only.
+6. The board is **not** thicknessed separately. F1 surfaces it directly from the stock left by the backside.
+7. The outline is cut as **four open contours** (body end, nut end, treble edge, bass edge), without tabs. The pins and
+   the fixture hold the board.
+8. **Pin holes** are blind holes in the glue face, 3.5 mm deep. They do not go through the board.
+
+### 8.7 Open questions (to settle before implementing the CAM code)
+
+1. **Pin vs. slot conflict:** The pins near the 14th fret are at y = 356.5, and their holes reach to y = 359.5. They
+   overlap the 14th-fret slot on 645 and 647.7 mm scales. With a 6.35 board, 0.05–0.15 mm of material remains between
+   the slot and the pin hole. With the app's 5 mm presets the slot would cut **into** the hole. Proposal: a validation
+   rule "slot over an index pin", plus a check of `depthInBoard + slotDepth < edge thickness`.
+2. **Documentation format:** keep the markdown table (§8.5), or use a machine-readable `cam-strategy` file from which
+   the code and this table are generated?
+3. **Mirrored board frame:** The board frame in §4.2 (+x treble, +y toward the body, +z up) is left-handed when seen
+   from the playing surface. DXF and STL therefore show the board as seen from the back. This is harmless while the
+   board is symmetric, but it matters for asymmetric features such as inlays and side dots. The machine mapping above
+   already produces the correct, non-mirrored board.
+
+### 8.8 Verification
 
 The generated G-code is parsed and simulated in tests. These invariants are checked:
 
@@ -409,16 +565,17 @@ npm run build && npm run preview
 
 ## 12. Iterations
 
-| #   | Scope                                                                                        | Status |
-| --- | -------------------------------------------------------------------------------------------- | ------ |
-| 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs | done   |
-| 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding       | done   |
-| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                      | done   |
-| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                   | done   |
-| 4   | DXF + STL export                                                                             | done   |
-| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                   | next   |
-| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck             |        |
-| 7   | Front: thicknessing + outline profile                                                        |        |
-| 8   | Radius surfacing                                                                             |        |
-| 9   | Fretless + fret lines, German translation, bass preset                                       |        |
-| 10  | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                          |        |
+| #   | Scope                                                                                                                       | Status |
+| --- | --------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs                                | done   |
+| 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding                                      | done   |
+| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                                                     | done   |
+| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                                                  | done   |
+| 4   | DXF + STL export                                                                                                            | done   |
+| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                  | next   |
+| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                            |        |
+| 7   | Front: thicknessing + outline profile                                                                                       |        |
+| 8   | Radius surfacing                                                                                                            |        |
+| 9   | Fretless + fret lines, German translation, bass preset                                                                      |        |
+| 10  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns), replacing `src/config/cam.json` values |        |
+| 11  | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                                                         |        |
