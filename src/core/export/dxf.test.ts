@@ -1,0 +1,94 @@
+import DxfParser, {
+  type IDxf,
+  type ILineEntity,
+  type IPolylineEntity,
+  type ITextEntity,
+} from 'dxf-parser';
+import { computeFretboard, type FretboardGeometry } from '../fretboard';
+import type { FretboardParams } from '../params';
+import { paramsFromPreset } from '../presets';
+import { DXF_LAYERS, fretboardToDxf } from './dxf';
+
+function geometry(p: FretboardParams): FretboardGeometry {
+  const r = computeFretboard(p);
+  if (!r.ok) throw new Error('invalid');
+  return r.geometry;
+}
+
+function parse(text: string): IDxf {
+  const dxf = new DxfParser().parseSync(text);
+  if (!dxf) throw new Error('unparseable');
+  return dxf;
+}
+
+const onLayer = <T>(dxf: IDxf, layer: string, type: string) =>
+  dxf.entities.filter((e) => e.layer === layer && e.type === type) as T[];
+
+describe('fretboardToDxf', () => {
+  const steel = geometry(paramsFromPreset('steel'));
+
+  it('is a well-formed R12 file: code/value pairs, header units, EOF', () => {
+    const text = fretboardToDxf(steel, 'mm');
+    const lines = text.trimEnd().split('\n');
+    expect(lines.length % 2).toBe(0);
+    for (let i = 0; i < lines.length; i += 2) expect(lines[i]).toMatch(/^\s*\d+$/);
+    expect(lines.slice(-2)).toEqual(['0', 'EOF']);
+    const dxf = parse(text);
+    expect(dxf.header.$ACADVER).toBe('AC1009');
+    expect(dxf.header.$INSUNITS).toBe(4);
+    expect(parse(fretboardToDxf(steel, 'in')).header.$INSUNITS).toBe(1);
+  });
+
+  it('declares all layers', () => {
+    const dxf = parse(fretboardToDxf(steel, 'mm'));
+    expect(Object.keys(dxf.tables.layer.layers).sort()).toEqual(Object.values(DXF_LAYERS).sort());
+  });
+
+  it('writes the outline as a closed polyline in board coordinates', () => {
+    const dxf = parse(fretboardToDxf(steel, 'mm'));
+    const [outline] = onLayer<IPolylineEntity>(dxf, DXF_LAYERS.outline, 'POLYLINE');
+    expect(outline?.shape).toBe(true);
+    expect(outline?.vertices.map((v) => [v.x, v.y])).toEqual(
+      steel.outline.map((p) => [expect.closeTo(p.x, 6), expect.closeTo(p.y, 6)]),
+    );
+  });
+
+  it('writes one closed rectangle and one centerline per slot', () => {
+    const g = geometry(paramsFromPreset('steel', { blindBinding: true }));
+    const dxf = parse(fretboardToDxf(g, 'mm'));
+    const rects = onLayer<IPolylineEntity>(dxf, DXF_LAYERS.slots, 'POLYLINE');
+    const centers = onLayer<ILineEntity>(dxf, DXF_LAYERS.slotCenterlines, 'LINE');
+    expect(rects).toHaveLength(20);
+    expect(centers).toHaveLength(20);
+    const s = g.slots[0]!;
+    const xs = rects[0]!.vertices.map((v) => v.x);
+    const ys = rects[0]!.vertices.map((v) => v.y);
+    expect(Math.min(...xs)).toBeCloseTo(s.xMin, 6);
+    expect(Math.max(...xs)).toBeCloseTo(s.xMax, 6);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(0.6, 6);
+    expect(centers[0]!.vertices[0]!.y).toBeCloseTo(s.y, 6);
+    expect(onLayer(dxf, DXF_LAYERS.fretPositions, 'LINE')).toHaveLength(0);
+  });
+
+  it('writes reference lines and fret number labels', () => {
+    const dxf = parse(fretboardToDxf(steel, 'mm'));
+    expect(onLayer(dxf, DXF_LAYERS.centerline, 'LINE')).toHaveLength(1);
+    expect(onLayer(dxf, DXF_LAYERS.strings, 'LINE')).toHaveLength(2);
+    const labels = onLayer<ITextEntity>(dxf, DXF_LAYERS.labels, 'TEXT');
+    expect(labels.map((l) => l.text)).toEqual(steel.frets.map((f) => String(f.number)));
+  });
+
+  it('writes fret positions (not slots) for a plain fretless board', () => {
+    const g = geometry(paramsFromPreset('nylon', { fretless: true }));
+    const dxf = parse(fretboardToDxf(g, 'mm'));
+    expect(onLayer(dxf, DXF_LAYERS.slots, 'POLYLINE')).toHaveLength(0);
+    expect(onLayer(dxf, DXF_LAYERS.fretPositions, 'LINE')).toHaveLength(19);
+  });
+
+  it('scales all coordinates for inches', () => {
+    const dxf = parse(fretboardToDxf(steel, 'in'));
+    const [outline] = onLayer<IPolylineEntity>(dxf, DXF_LAYERS.outline, 'POLYLINE');
+    expect(outline!.vertices[1]!.x).toBeCloseTo(22 / 25.4, 6);
+    expect(outline!.vertices[2]!.y).toBeCloseTo(steel.length / 25.4, 6);
+  });
+});

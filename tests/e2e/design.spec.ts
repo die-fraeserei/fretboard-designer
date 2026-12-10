@@ -23,7 +23,10 @@ test('editing parameters, validation and units', async ({ page }) => {
   await page.getByLabel('Fret slot depth').fill('2.5');
   await expect(page.getByTestId('top-view')).toBeVisible();
 
-  await page.getByRole('radio', { name: 'inch' }).check();
+  await page
+    .getByRole('group', { name: 'Units', exact: true })
+    .getByRole('radio', { name: 'inch' })
+    .check();
   await expect(page.getByLabel('Scale length')).toHaveValue('25.5906');
   await expect(page.getByTestId('dim-width-nut')).toHaveText('2.047 in');
 });
@@ -32,7 +35,10 @@ test('design and unit survive a reload', async ({ page }) => {
   await page.goto('./');
   await page.getByLabel('Instrument type').selectOption('steel');
   await page.getByLabel('Scale length').fill('628');
-  await page.getByRole('radio', { name: 'inch' }).check();
+  await page
+    .getByRole('group', { name: 'Units', exact: true })
+    .getByRole('radio', { name: 'inch' })
+    .check();
   await page.reload();
   await expect(page.getByLabel('Instrument type')).toHaveValue('steel');
   await expect(page.getByLabel('Scale length')).toHaveValue('24.7244');

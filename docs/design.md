@@ -251,11 +251,46 @@ configurable width and depth at the fret positions.
 
 ## 7. Exports
 
-- **DXF**: our own minimal writer (AutoCAD R12 / AC1009 entities). It is small, dependency-free and easy to test. It
-  uses the layers `OUTLINE`, `SLOTS`, `CENTER`, `STRINGS` and `PINS`.
-- **STL**: binary, written from the same mesh the 3D view uses.
-- **STEP**: deferred. It would most likely use OpenCASCADE (replicad / opencascade.js) compiled to WebAssembly and
-  loaded only when needed, because the download is 10–30 MB.
+All exports are generated in the browser on click, from the same validated geometry as the views. Each export uses its own unit (mm or inch). It starts as the display unit but can be changed in the export panel. Coordinates are board coordinates (§4.2): the origin is on the centerline at the nut, X is the width and Y the length. The DXF and the later G-code share this origin.
+
+File names look like `fretboard-<type>-<scale><unit>.<ext>`, e.g. `fretboard-steel-645mm.dxf`.
+
+### 7.1 DXF (2D top view)
+
+- Written by our own minimal writer, `core/export/dxfWriter.ts`, as **AutoCAD R12 (AC1009)** ASCII. This is the most widely supported DXF flavour (Fusion 360, LibreCAD, Inkscape, laser and CNC software). It needs no dependency and is easy to test.
+- Entities: `LINE`, `POLYLINE` (closed via flag 70 = 1) and `TEXT`.
+- Header: `$ACADVER`, `$INSUNITS` (4 = mm, 1 = inch), `$MEASUREMENT` and `$EXTMIN`/`$EXTMAX`. There is a layer table with colours and a `STANDARD` text style. `$INSUNITS` is formally an R2000 variable; R12 readers ignore it, and most modern importers use it.
+
+| Layer              | Content                                                                     | Colour (ACI) |
+| ------------------ | --------------------------------------------------------------------------- | ------------ |
+| `OUTLINE`          | closed board outline                                                        | 7            |
+| `SLOTS`            | closed rectangle per slot (fret slots or fret lines, incl. blind binding)   | 1 (red)      |
+| `SLOT_CENTERLINES` | one line per slot along its centre (e.g. for a slot cut with a single pass) | 6            |
+| `FRET_POSITIONS`   | fret lines on a plain fretless board (reference only)                       | 3            |
+| `CENTERLINE`       | board centerline                                                            | 5            |
+| `STRINGS`          | outer strings                                                               | 8            |
+| `LABELS`           | fret numbers next to the bass edge                                          | 2            |
+
+The planned `PINS` layer will be added with the index pins in iteration 6.
+
+**Checked in Fusion 360** (2026-12-10). The DXF and STL files of the nylon and steel presets, plus a 630 mm scale variant, were imported into a fresh design and measured. Nut width, board length and widths match the app exactly, the 12th-fret slot centre lies at exactly `L/2` (325.000 / 322.500 / 315.000 mm), and the slot edges are at ±0.3 mm. The STL mesh bounding box and thickness (e.g. 6.0417 mm crown at the board end, steel preset) match too.
+
+Fusion's DXF import creates one sketch per layer but **ignores `TEXT` entities**, even with the `STANDARD` text style table we write, so the `LABELS` layer only shows up in other programs (LibreCAD, Inkscape, VCarve, …). This doesn't affect any geometry.
+
+### 7.2 STL (3D)
+
+- Binary STL written from the same closed mesh as the 3D view (§6.9). It includes the radius and the slot cavities.
+- Normals are computed per triangle from the (outward) winding. The header names the file and the unit, since STL itself has no unit.
+
+### 7.3 Tests
+
+- The DXF is parsed back with `dxf-parser`, a dev-only independent parser. The tests check the code/value pair structure, `EOF`, header units, the layer table, the outline vertices, slot rectangles (including blind binding), labels, fretless fret positions and the inch scaling.
+- The STL is parsed back with three.js `STLLoader`. The tests check the byte layout, triangle count, that the volume equals the mesh volume, that normals agree with the winding, and the inch scaling.
+- Playwright downloads both files in the real browser and parses them.
+
+### 7.4 STEP
+
+Deferred. It would most likely use OpenCASCADE (replicad / opencascade.js) compiled to WebAssembly and loaded only when needed, because the download is 10–30 MB.
 
 ## 8. CAM / G-code for MASSO
 
@@ -380,8 +415,8 @@ npm run build && npm run preview
 | 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding       | done   |
 | 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                      | done   |
 | 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                   | done   |
-| 4   | DXF + STL export                                                                             | next   |
-| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                   |        |
+| 4   | DXF + STL export                                                                             | done   |
+| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                   | next   |
 | 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck             |        |
 | 7   | Front: thicknessing + outline profile                                                        |        |
 | 8   | Radius surfacing                                                                             |        |

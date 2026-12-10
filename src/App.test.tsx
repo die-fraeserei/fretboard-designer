@@ -1,8 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { LANGUAGE_STORAGE_KEY } from './i18n';
 import { useDesignStore } from './state/designStore';
+
+/** Radio button of the display unit toggle in the header (the export panel has its own). */
+const displayUnit = (name: string) =>
+  within(screen.getByRole('group', { name: 'Units' })).getByRole('radio', { name });
 
 describe('App', () => {
   it('renders the title, the parameter form and the top view', () => {
@@ -42,7 +46,7 @@ describe('App', () => {
 
   it('switches units: values are shown in inches, stored in mm', async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole('radio', { name: 'inch' }));
+    await userEvent.click(displayUnit('inch'));
     const scale = screen.getByLabelText('Scale length');
     expect(scale).toHaveValue('25.5906');
     expect(screen.getByTestId('board-length')).toHaveTextContent('17.641 in');
@@ -51,7 +55,7 @@ describe('App', () => {
     await userEvent.type(scale, '25.5');
     await userEvent.tab();
     expect(scale).toHaveValue('25.5');
-    await userEvent.click(screen.getByRole('radio', { name: 'mm' }));
+    await userEvent.click(displayUnit('mm'));
     expect(screen.getByLabelText('Scale length')).toHaveValue('647.7');
   });
 });

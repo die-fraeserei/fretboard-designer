@@ -109,5 +109,12 @@
     "title": "Profiles",
     "crown": "Crown",
     "edge": "Edge"
+  },
+  "export": {
+    "title": "Export",
+    "unit": "Export units",
+    "dxf": "Download DXF (2D)",
+    "stl": "Download STL (3D)",
+    "hint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS (AutoCAD R12). STL: closed 3D mesh of the board including slots. Origin: centerline at the nut."
   }
 }

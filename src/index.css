@@ -247,3 +247,13 @@ aside {
   color: #555;
   text-align: center;
 }
+.export-panel .export-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.export-panel .hint {
+  color: #666;
+  font-size: 0.85rem;
+}

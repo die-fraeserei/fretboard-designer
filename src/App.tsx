@@ -4,6 +4,7 @@ import { computeFretboard } from './core/fretboard';
 import { useDesignStore } from './state/designStore';
 import { CrossSections } from './ui/CrossSections';
 import { DerivedInfo } from './ui/DerivedInfo';
+import { ExportPanel } from './ui/ExportPanel';
 import { issueMessage } from './ui/issues';
 import { LanguageSelect } from './ui/LanguageSelect';
 import { ParameterPanel } from './ui/ParameterPanel';
@@ -65,6 +66,7 @@ export function App() {
                   </Suspense>
                 )}
               </div>
+              <ExportPanel params={result.params} geometry={result.geometry} unit={unit} />
               <CrossSections params={result.params} geometry={result.geometry} unit={unit} />
               <DerivedInfo geometry={result.geometry} unit={unit} />
             </>
