@@ -311,7 +311,7 @@ params + geometry ──► core/cam/job.ts ──► ops/*.ts ──► CamProg
 | `config/cam-strategy.json`  | Tools and operations (§8.4–8.5), validated by `camStrategy.ts`.                                                                                                                                    |
 | `core/cam/toolpath.ts`      | The **IR**: a `CamProgram` has sections (one per operation, with tool and spindle speed); a section is a list of moves (`rapid`, `feed`, `comment`) in **machine WCS coordinates, mm and mm/min**. |
 | `core/cam/job.ts`           | Builds a program for the design: picks the operation from the strategy, runs the CAM checks (`CamIssue`) and calls the operation.                                                                  |
-| `core/cam/ops/fretSlots.ts` | Operation F2 (below).                                                                                                                                                                              |
+| `core/cam/ops/fretSlots.ts` | Operation F2 (below). `ops/frontside.ts`: F1b and F3–F6 (§8.10); `ops/common.ts`: safe heights and depth levels.                                                                                   |
 | `core/cam/facing.ts`        | Backside facing levels (§8.6).                                                                                                                                                                     |
 | `core/cam/ops/backside.ts`  | Operations B1–B3 (below).                                                                                                                                                                          |
 | `core/cam/polygon.ts`       | Polygon helpers: orientation, perimeter, outward offset with mitred corners, distance and containment (tests).                                                                                     |
@@ -487,17 +487,18 @@ Operations run in the order listed, setup by setup. Lengths are in mm, feeds in 
 `src/config/cam-strategy.json` and run `npm run docs:cam`. A unit test fails if this section and the JSON file
 differ, and the schema rejects stock to leave on operations that are not marked as roughing (§8.6).
 
-| #   | Setup               | Operation         | Strategy              | T#  | RPM   | Feed cut / plunge / ramp      | What it does                                                                                             | Depth (top → bottom)                                 | Stepdown                                     | Stepover                     | Entry / leads                                                       | Leave (radial / axial) |
-| --- | ------------------- | ----------------- | --------------------- | --- | ----- | ----------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- | ---------------------- |
-| B1  | Fretboard Backside  | Planer            | face                  | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Faces the glue side flat across the whole stock, down to the facing target (§8.6).                       | stock top → facing target (§8.6)                     | ≤ 1 + finishing 0.5 (`material` in cam.json) | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
-| B2  | Fretboard Backside  | Index Pins        | drill                 | 1   | 24000 | – / 1000 / –                  | Drills the index pin holes (tool Ø = pin Ø) with a plain drilling cycle.                                 | hole top → pin hole depth (`indexPins.depthInBoard`) | one level                                    | –                            | –                                                                   | 0 / 0                  |
-| B3  | Fretboard Backside  | Rough Contour     | 2D contour (roughing) | 1   | 24000 | 1500 / 500 / 1500             | Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours. | stock top → fixture top (Z 0)                        | one level                                    | –                            | profile ramp 2°, ≤ 3 per ramp                                       | 3 / 0                  |
-| F1  | Fretboard Frontside | Fretboard Radius  | parallel              | 9   | 24000 | 2000 / 500 / 1000             | Machines the radiused top surface, removing the backside allowance.                                      | stock top → surface                                  | one level                                    | 0.75, passes along Y, zigzag | lead arcs R 0.8                                                     | 0 / 0                  |
-| F2  | Fretboard Frontside | Fret Slots        | slot                  | 18  | 24000 | 1000 / 333 / 1000             | Cuts the fret slots at constant depth below the radiused surface; blind slots stop at the binding.       | surface → slot depth below the surface               | ≤ 0.5                                        | –                            | profile ramp 2°, ≤ 0.75 per ramp; retract 1; feed height 0.5        | 0 / 0                  |
-| F3  | Fretboard Frontside | Contour Soundhole | 2D contour            | 1   | 24000 | 1000 / 1500 / –               | Cuts the body end of the board as an open contour.                                                       | stock top → fixture top (Z 0)                        | ≤ 2, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
-| F4  | Fretboard Frontside | Contour Saddle    | 2D contour            | 1   | 24000 | 1000 / 1500 / –               | Cuts the nut end of the board as an open contour.                                                        | stock top → fixture top (Z 0)                        | ≤ 2, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
-| F5  | Fretboard Frontside | Contour Right     | 2D contour            | 1   | 24000 | 1000 / 1500 / –               | Cuts the treble edge (+X) as an open contour.                                                            | stock top → fixture top (Z 0)                        | ≤ 2, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
-| F6  | Fretboard Frontside | Contour Left      | 2D contour            | 1   | 24000 | 1000 / 1500 / –               | Cuts the bass edge (−X) as an open contour.                                                              | stock top → fixture top (Z 0)                        | ≤ 2, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
+| #   | Setup               | Operation         | Strategy                        | T#  | RPM   | Feed cut / plunge / ramp      | What it does                                                                                                     | Depth (top → bottom)                                 | Stepdown                                     | Stepover                     | Entry / leads                                                       | Leave (radial / axial) |
+| --- | ------------------- | ----------------- | ------------------------------- | --- | ----- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- | ---------------------- |
+| B1  | Fretboard Backside  | Planer            | face                            | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Faces the glue side flat across the whole stock, down to the facing target (§8.6).                               | stock top → facing target (§8.6)                     | ≤ 1 + finishing 0.5 (`material` in cam.json) | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
+| B2  | Fretboard Backside  | Index Pins        | drill                           | 1   | 24000 | – / 1000 / –                  | Drills the index pin holes (tool Ø = pin Ø) with a plain drilling cycle.                                         | hole top → pin hole depth (`indexPins.depthInBoard`) | one level                                    | –                            | –                                                                   | 0 / 0                  |
+| B3  | Fretboard Backside  | Rough Contour     | 2D contour (roughing)           | 1   | 24000 | 1500 / 500 / 1500             | Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours.         | stock top → fixture top (Z 0)                        | one level                                    | –                            | profile ramp 2°, ≤ 3 per ramp                                       | 3 / 0                  |
+| F1a | Fretboard Frontside | Face Front        | face (flat boards only)         | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Flat boards: faces the playing surface down to the edge thickness, removing the backside allowance.              | stock top → surface                                  | ≤ 0.5, even levels                           | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
+| F1b | Fretboard Frontside | Fretboard Radius  | parallel (radiused boards only) | 9   | 24000 | 2000 / 500 / 1000             | Radiused boards: machines the radius (or compound radius) with parallel passes, removing the backside allowance. | stock top → surface                                  | one level                                    | 0.75, passes along Y, zigzag | lead arcs R 0.8; tool centre within the outline + 1.5               | 0 / 0                  |
+| F2  | Fretboard Frontside | Fret Slots        | slot                            | 18  | 24000 | 1000 / 333 / 1000             | Cuts the fret slots at constant depth below the radiused surface; blind slots stop at the binding.               | surface → slot depth below the surface               | ≤ 0.5                                        | –                            | profile ramp 2°, ≤ 0.75 per ramp; retract 1; feed height 0.5        | 0 / 0                  |
+| F3  | Fretboard Frontside | Contour Soundhole | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the body end of the board as an open contour.                                                               | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
+| F4  | Fretboard Frontside | Contour Saddle    | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the nut end of the board as an open contour.                                                                | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
+| F5  | Fretboard Frontside | Contour Right     | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the treble edge (+X) as an open contour.                                                                    | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
+| F6  | Fretboard Frontside | Contour Left      | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the bass edge (−X) as an open contour.                                                                      | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
 
 Defaults for all operations:
 
@@ -522,7 +523,7 @@ decisions applied where they differ from the measured values. The author made th
    allowances are the backside facing allowance and the rough contour, because both are roughing steps.
 2. **Backside facing (B1)** depends on the stock and is computed by `planBacksideFacing` in `src/core/cam/facing.ts`:
    - Target thickness after the backside = crown thickness `T + max s(y)` + `stock.backsideAllowance` (1 mm). The
-     frontside radius pass (F1) removes the allowance.
+     frontside surfacing (F1a/F1b, §8.10) removes the allowance.
    - Removal = `stock.blankThickness` − target. A blank that is too thin is an error (`blankTooThin`).
    - The removal is split into equal roughing levels of at most `material.facingMaxStepdown` (1 mm), followed by one
      finishing level of `material.facingFinishingStepdown` (0.5 mm). If the removal is no more than the finishing
@@ -536,7 +537,8 @@ decisions applied where they differ from the measured values. The author made th
 5. **Inlays are ignored.** The reference "Inlay Pocket" operation (T14, 2 mm flat end) and the patch body that covers
    the pocket in the Fusion model are not part of the strategy for now. The board is machined along its outer contours
    only. The frontside contours are therefore numbered F3–F6 here; in Fusion they follow the inlay pocket.
-6. The board is **not** thicknessed separately. F1 surfaces it directly from the stock left by the backside.
+6. The board is **not** thicknessed separately. F1 surfaces it directly from the stock left by the backside: the face mill
+   (F1a) on flat boards, the ball end mill (F1b) on radiused ones (§8.10).
 7. The outline is cut as **four open contours** (body end, nut end, treble edge, bass edge), without tabs. The pins and
    the fixture hold the board.
 8. **Pin holes** are blind holes in the glue face, 3.5 mm deep. They do not go through the board.
@@ -546,6 +548,8 @@ decisions applied where they differ from the measured values. The author made th
     - The fret slot levels (F2) start at the local surface instead of the stock top, so there are no passes in the air.
     - The F1 boundary offset is 0, where the reference had 0.1 from its stock to leave.
     - B1 uses a ramp feed of 1500 and B2 a plunge feed of 1000, as edited by the author.
+    - The frontside contours (F3–F6) use a 3 mm stepdown and cut to 0.1 mm below the fixture top
+      (`depth.bottomOffset`), where the reference used 2 mm to the fixture top.
 
 ### 8.7 Open questions (to settle before implementing the CAM code)
 
@@ -578,14 +582,14 @@ presets, blind binding, fretless fret lines, slots wider than the tool and 25 ra
   the ramp angle, does not plunge into the stock, and its last lap at the fixture top covers the full perimeter;
 - rapid XY moves only at or above the retract height of the current stock top, nothing below the fixture top.
 
-Comparisons allow for the 0.001 mm rounding of the G-code. Golden files (`core/cam/__golden__/steel-fret-slots.nc`,
+Comparisons allow for the 0.001 mm rounding of the G-code. Golden files (`core/cam/__golden__/steel-frontside.nc`,
 `steel-backside.nc`) catch unintended changes in the output; update them with `npx vitest run -u` after an intended
 change, and review the diff.
 
 ### 8.9 Toolpath visualization (iteration 7)
 
 The **CAM** tab (next to Top view and 3D view) previews the programs of one setup at a time: **Backside (B1–B3)** or
-**Frontside (fret slots)**.
+**Frontside (F1–F6)**.
 
 - **Source:** `core/cam/preview.ts` posts the program **in mm** with the MASSO post and interprets it with the G-code
   simulator, so the preview shows exactly what the machine receives (rounding included). Moves to and from machine home
@@ -611,6 +615,71 @@ The **CAM** tab (next to Top view and 3D view) previews the programs of one setu
 Tests: `core/cam/preview.test.ts` (posted G-code, operation assignment, stats, time estimate), `ui/CamPanel.test.tsx`
 (setup switch, toggles, scrubber, stepping, playback with fake timers, listing clicks, issues; the scene is stubbed) and
 `tests/e2e/cam.spec.ts` (real WebGL scene: drawn segment count follows the scrubber and listing clicks, both setups).
+
+### 8.10 Frontside program (iteration 8)
+
+One program `buildFrontsideProgram` (`core/cam/job.ts`) with all frontside operations in this order (decided by the
+author on 2026-12-10):
+
+1. **Surfacing**, chosen by the board (`when` in the strategy):
+   - **F1a, flat boards:** the 25 mm face mill faces the front stock to the edge thickness T in equal levels of at most
+     0.5 mm (`depth.stepdown`, `even`) with a 15 mm stepover. It reuses the B1 facing pattern (zigzag along Y, plunges
+     and stepovers outside the stock), over the bounding box of the front stock.
+   - **F1b, radiused boards:** the 8 mm ball end mill makes parallel passes along Y (zigzag), 0.75 mm apart, in one
+     pass over the full depth. The tool tip height is an exact drop-cutter on the radius: the ball centre lies on the
+     cylinder of radius R(y) + r, so the tip is `axis(y) + √((R + r)² − x²) − r`. Contacts along Y are ignored; the
+     surface changes too slowly along Y for them to matter (< 0.001 mm). Each pass is sampled every 2 mm and simplified
+     to a chord tolerance of `tolerance / 4`.
+   - F1b continues the radius **beyond the board edges** instead of stopping at T. A flat band at T would form a
+     concave corner at the edge that the ball cannot reach, leaving up to 0.03 mm on the edge. With the radius
+     continued, the edge gets the normal scallop (0.018 mm). The waste beside the board ends up slightly below T, which
+     is harmless: the through-slot run-outs only meet less material, and F3–F6 remove the waste.
+   - **Boundary:** the ball centre stays within the board outline offset by `boundaryOffset` (1.5 mm, set by the
+     author on 2026-12-10). Passes are clipped to this boundary, so they follow the taper, and are linked along it
+     (zigzag). The links are sampled with the exact tip height like the passes; on the tapered sides they run diagonally
+     for a long way, close to the edge. Passes that touch the boundary only at a corner are skipped.
+   - **Entry:** there is still stock everywhere inside the boundary, so the tool enters with **one plunge** at the
+     plunge feed at the start of the first pass, at the body-end corner on the bass side (about 2.1 mm deep on the steel
+     preset). After that it only moves sideways.
+   - The through-slot run-outs (r + 1 = 1.3 mm beyond the edge) stay inside the area surfaced by the ball.
+2. **F2 fret slots**, unchanged (§8.1). After F1 the surface is at its final height, so the slot entry ("plunge onto the
+   surface") no longer meets the 1 mm backside allowance.
+3. **F3–F6 outline contours** (body end, nut, treble edge, bass edge) with the 6 mm flat end mill, each edge as an
+   **open contour**:
+   - The edge is extended by `extension` at both ends (10 at the ends, 5 at the sides) and run in the **climb
+     direction**: clockwise around the board, seen from above. The tool stays on the outside at the tool radius.
+   - Depth runs from the stock top to the fixture top plus `depth.bottomOffset` (−0.1, so the cut goes 0.1 mm into the
+     fixture), in equal levels of at most 3 mm.
+   - **Finishing stepovers** (2 × 0.6): the depth levels run `count × stepover` (1.2 mm) outside the final path. Then
+     one pass at full depth per stepover steps in to the final path (0.6, then 0).
+   - Every pass retracts, rapids back to its start and plunges **outside the part**. F3 and F4 plunge beyond the side
+     edges, outside the rough stock (board + 3 mm). F5 and F6 plunge beyond the board ends, which F3 and F4 have already
+     cut away. This is why the ends are cut first.
+   - Lead arcs (`leadRadius`) are not output, because the IR has no arcs. Since every pass starts in the air, beyond the
+     extension, a straight lead-in is sufficient.
+4. The contours cut through the board. The program notes say to secure it with the index pins and double-sided tape
+   before running them.
+
+The **front stock** (`frontStockOutline`) is the board outline offset by the radial stock that B3 leaves (3 mm, mitred
+corners), from Z 0 to crown + backside allowance. If B3 is disabled, it is the blank rectangle. The CAM tab shows it as a
+translucent solid.
+
+Tests (`core/cam/frontside.test.ts`, on the posted G-code):
+
+- the operations are selected and ordered correctly for flat and radiused boards; the program uses only allowed codes,
+  cuts only with the spindle on, and makes XY rapids only above the stock;
+- F1a: levels of at most 0.5 mm ending at T, and the face mill sweeps the whole front stock;
+- F1b, checked by brute force: the drop-cutter rests on the surface without gouging. On the steel preset and a
+  184 → 305 mm compound radius, a 41 × 31 grid over the board finds no gouge beyond rounding (0.004) and no material
+  above the scallop height (0.022). The tool centre stays within the outline + `boundaryOffset`, the passes reach the
+  boundary on both sides, and the only plunge is the entry;
+- F3–F6, on both presets and 15 random boards: the cuts never come closer to the board than the tool radius; the
+  levels are at most 3 mm and end at −0.1; the plunges stay outside the material; the final pass is exactly at the tool
+  radius; each edge runs in the climb direction and covers the edge plus its extension. Only the contours go below
+  Z 0.
+
+`job.test.ts` checks the fret slot invariants on the F2 section alone. The golden file is
+`core/cam/__golden__/steel-frontside.nc`.
 
 ## 9. Internationalisation
 
@@ -702,8 +771,8 @@ npm run build && npm run preview
 | 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                  | done   |
 | 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                            | done   |
 | 7   | Toolpath visualization: CAM tab with fixture, board, toolpaths, playback, G-code listing and statistics                     | done   |
-| 8   | Front: thicknessing + outline profile                                                                                       | next   |
-| 9   | Radius surfacing                                                                                                            |        |
-| 10  | Fretless + fret lines, German translation, bass preset                                                                      |        |
+| 8   | Frontside program: surfacing (face mill / ball end radius), fret slots, outline contours                                    | done   |
+| 9   | Radius surfacing: merged into iteration 8                                                                                   | done   |
+| 10  | Fretless + fret lines, German translation, bass preset                                                                      | next   |
 | 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns), replacing `src/config/cam.json` values |        |
 | 12  | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                                                         |        |

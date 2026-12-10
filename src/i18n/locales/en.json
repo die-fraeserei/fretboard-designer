@@ -117,9 +117,9 @@
     "dxf": "Download DXF (2D)",
     "stl": "Download STL (3D)",
     "hint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (index pin holes, e.g. for drilling the neck) (AutoCAD R12). STL: closed 3D mesh of the board including slots. Origin: centerline at the nut.",
-    "gcodeHint": "G-code for a MASSO controller, in the export unit, work offset G54 on the fretboard fixture. Backside: blank glue face up; faces the glue side, drills the index pin holes and roughs the outline. Then flip the board about its centerline onto the index pins and run the frontside program (fret slots). The setup is repeated as comments at the top of each file. Check each program in a simulator or with an air cut before machining.",
+    "gcodeHint": "G-code for a MASSO controller, in the export unit, work offset G54 on the fretboard fixture. Backside: blank glue face up; faces the glue side, drills the index pin holes and roughs the outline. Then flip the board about its centerline onto the index pins and run the frontside program: surfacing (face mill on flat boards, ball end mill on radiused ones), fret slots and the outline contours, which cut through to the fixture, so secure the board (pins, tape) before them. The setup is repeated as comments at the top of each file. Check each program in a simulator or with an air cut before machining.",
     "gcodeBack": "Download G-code: backside (B1–B3)",
-    "gcodeFront": "Download G-code: frontside (fret slots)"
+    "gcodeFront": "Download G-code: frontside (F1–F6)"
   },
   "cam": {
     "title": "G-code cannot be generated",
@@ -137,7 +137,7 @@
     "setup": "Setup",
     "side": {
       "back": "Backside (B1–B3)",
-      "front": "Frontside (fret slots)"
+      "front": "Frontside (F1–F6)"
     },
     "operations": "Operations",
     "opLabel": "{{id}} {{name}} – T{{tool}} Ø {{diameter}}",

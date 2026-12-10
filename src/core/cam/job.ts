@@ -7,10 +7,15 @@ import {
 } from '../../config/camStrategy';
 import type { FretboardGeometry } from '../fretboard';
 import { halfWidthAt } from '../geometry/outline';
+import { radiusAt } from '../geometry/surface';
+import type { Point2 } from '../geometry/types';
 import type { FretboardParams } from '../params';
 import { planBacksideFacing } from './facing';
 import { facingMoves, pinHoleMoves, roughContourMoves, type Rect } from './ops/backside';
+import { depthLevels } from './ops/common';
 import { fretSlotMoves } from './ops/fretSlots';
+import { edgeContourMoves, edgeSegment, radiusSurfacingMoves, type Edge } from './ops/frontside';
+import { offsetConvex } from './polygon';
 import type { CamIssue, CamProgram, Move, ToolpathSection } from './toolpath';
 
 export type CamResult = { ok: true; program: CamProgram } | { ok: false; issues: CamIssue[] };
@@ -151,44 +156,121 @@ export function buildBacksideProgram(
   };
 }
 
-/** Frontside fret slot program (operation F2). */
-export function buildFretSlotProgram(
+/**
+ * Outline of the front stock in machine coordinates: the board outline offset by the radial stock
+ * left by the backside rough contour, or the blank rectangle if that operation is disabled.
+ */
+export function frontStockOutline(
+  geometry: FretboardGeometry,
+  strategy: CamStrategy = CAM_STRATEGY,
+  config: CamConfig = CAM_CONFIG,
+): Point2[] {
+  const rough = enabledOps(strategy, 'back').ops.find((o) => o.geometry === 'outline');
+  if (!rough) {
+    const r = stockRect(geometry, config);
+    return [
+      { x: r.xMin, y: r.yMin },
+      { x: r.xMax, y: r.yMin },
+      { x: r.xMax, y: r.yMax },
+      { x: r.xMin, y: r.yMax },
+    ];
+  }
+  return offsetConvex(geometry.outline, rough.stockToLeave.radial).map((pt) => {
+    const q = boardToMachine({ ...pt, z: 0 }, 'front', 0, config);
+    return { x: q.x, y: q.y };
+  });
+}
+
+export function boundingRect(pts: Point2[]): Rect {
+  return {
+    xMin: Math.min(...pts.map((p) => p.x)),
+    xMax: Math.max(...pts.map((p) => p.x)),
+    yMin: Math.min(...pts.map((p) => p.y)),
+    yMax: Math.max(...pts.map((p) => p.y)),
+  };
+}
+
+/** True if the operation applies to this board (flat or radiused). */
+export function appliesTo(op: CamOperation, params: FretboardParams): boolean {
+  const flat = radiusAt(params, 0) === null;
+  return op.when === 'always' || op.when === (flat ? 'flat' : 'radiused');
+}
+
+const EDGES = ['edgeNut', 'edgeTreble', 'edgeBodyEnd', 'edgeBass'] as const;
+const isEdge = (g: string): g is Edge => (EDGES as readonly string[]).includes(g);
+
+/**
+ * Frontside program (§8.10): F1 surfacing (face mill on flat boards, ball end mill on radiused
+ * ones), F2 fret slots, F3–F6 outline contours down to the fixture top plus `bottomOffset`.
+ */
+export function buildFrontsideProgram(
   params: FretboardParams,
   geometry: FretboardGeometry,
   { strategy = CAM_STRATEGY, config = CAM_CONFIG }: CamOptions = {},
 ): CamResult {
-  const { setup, ops } = enabledOps(strategy, 'front');
-  const op = ops.find((o) => o.geometry === 'fretSlots');
-  if (!op) throw new Error('cam-strategy.json has no enabled fret slot operation');
-  const tool = toolByNumber(op.tool, strategy);
+  const { setup, ops: enabled } = enabledOps(strategy, 'front');
+  const ops = enabled.filter((o) => appliesTo(o, params));
 
   const issues = fixtureIssues(geometry, config);
-  if (geometry.slots.length === 0) issues.push({ code: 'noSlots' });
-  const slot = geometry.slots[0];
-  if (slot && tool.diameter > slot.width + 1e-9) {
-    issues.push({
-      code: 'toolWiderThanSlot',
-      values: { tool: tool.diameter, slot: slot.width, number: tool.number },
-    });
-  }
-  if (slot && slot.depth > tool.fluteLength) {
-    issues.push({
-      code: 'slotDeeperThanFlute',
-      values: { depth: slot.depth, flute: tool.fluteLength, number: tool.number },
-    });
+  const slotOp = ops.find((o) => o.geometry === 'fretSlots');
+  if (slotOp) {
+    const tool = toolByNumber(slotOp.tool, strategy);
+    if (geometry.slots.length === 0) issues.push({ code: 'noSlots' });
+    const slot = geometry.slots[0];
+    if (slot && tool.diameter > slot.width + 1e-9) {
+      issues.push({
+        code: 'toolWiderThanSlot',
+        values: { tool: tool.diameter, slot: slot.width, number: tool.number },
+      });
+    }
+    if (slot && slot.depth > tool.fluteLength) {
+      issues.push({
+        code: 'slotDeeperThanFlute',
+        values: { depth: slot.depth, flute: tool.fluteLength, number: tool.number },
+      });
+    }
   }
   if (issues.length > 0) return { ok: false, issues };
 
   const stockTop = frontStockTop(geometry, config);
-  const moves = fretSlotMoves({
-    params,
-    slots: geometry.slots,
-    op,
-    tool,
-    strategy,
-    config,
-    stockTop,
+  const stock = boundingRect(frontStockOutline(geometry, strategy, config));
+  const sections = ops.map((op) => {
+    const tool = toolByNumber(op.tool, strategy);
+    if (op.geometry === 'surface') {
+      if (op.strategy === 'face') {
+        const stepdown = typeof op.depth.stepdown === 'number' ? op.depth.stepdown : Infinity;
+        const levels = depthLevels(stockTop, params.thickness, stepdown, op.depth.even);
+        return section(op, strategy, facingMoves(op, tool, strategy, stock, stockTop, levels));
+      }
+      return section(
+        op,
+        strategy,
+        radiusSurfacingMoves(params, geometry.outline, op, tool, strategy, config, stockTop),
+      );
+    }
+    if (op.geometry === 'fretSlots') {
+      const moves = fretSlotMoves({
+        params,
+        slots: geometry.slots,
+        op,
+        tool,
+        strategy,
+        config,
+        stockTop,
+      });
+      return section(op, strategy, moves);
+    }
+    if (isEdge(op.geometry)) {
+      if (op.depth.bottom !== 'fixtureTop') {
+        throw new Error(`frontside operation ${op.id}: contours must go to the fixture top`);
+      }
+      const segment = edgeSegment(geometry.outline, op.geometry, config);
+      const bottom = op.depth.bottomOffset;
+      return section(op, strategy, edgeContourMoves(op, tool, strategy, segment, stockTop, bottom));
+    }
+    throw new Error(`frontside operation ${op.id}: geometry ${op.geometry} is not supported`);
   });
+
   return {
     ok: true,
     program: {
@@ -199,8 +281,10 @@ export function buildFretSlotProgram(
         'SETUP: board GLUE FACE DOWN on the index pins (after the backside program)',
         `Stock top Z${fmt(stockTop)}, nut end at Y${fmt(config.fixture.nut.y)}, centerline X${fmt(config.fixture.nut.x)}`,
         wcsNote(config),
+        `Surface: ${radiusAt(params, 0) === null ? 'flat, faced' : 'radius, ball end mill'} to edge thickness Z${fmt(params.thickness)}`,
+        'Contours cut through the board: secure it (index pins, double-sided tape) before running them',
       ],
-      sections: [section(op, strategy, moves)],
+      sections,
     },
   };
 }

@@ -8,10 +8,11 @@ import { surfaceZ } from '../geometry/surface';
 import type { FretboardParams } from '../params';
 import { paramsFromPreset } from '../presets';
 import { validParamsArb } from '../test-utils';
-import { buildFretSlotProgram, frontStockTop } from './job';
+import { buildFrontsideProgram, frontStockTop } from './job';
 import { RUN_OUT } from './ops/fretSlots';
 import { ALLOWED_CODES, postMasso } from './post/masso';
 import { simulateGcode, type SimSegment } from './sim/gcode';
+import type { CamProgram } from './toolpath';
 
 const EPS = 1e-3;
 const op = CAM_STRATEGY.setups[1]!.operations.find((o) => o.id === 'F2')!;
@@ -26,11 +27,16 @@ function geometryOf(p: FretboardParams): FretboardGeometry {
   return res.geometry;
 }
 
+/** The frontside program reduced to its fret slot section F2, posted. */
+function slotGcode(program: CamProgram): string {
+  return postMasso({ ...program, sections: program.sections.filter((s) => s.id === 'F2') });
+}
+
 function gcodeFor(p: FretboardParams) {
   const g = geometryOf(p);
-  const res = buildFretSlotProgram(p, g);
+  const res = buildFrontsideProgram(p, g);
   if (!res.ok) throw new Error(JSON.stringify(res.issues));
-  return { g, nc: postMasso(res.program) };
+  return { g, nc: slotGcode(res.program), full: postMasso(res.program) };
 }
 
 /** Board coordinates of a machine point (front side). */
@@ -122,7 +128,7 @@ function violations(p: FretboardParams, g: FretboardGeometry, nc: string): strin
   return out;
 }
 
-describe('fret slot program', () => {
+describe('frontside program: fret slots (F2)', () => {
   it.each(['nylon', 'steel'] as const)('satisfies all invariants for the %s preset', (id) => {
     const p = paramsFromPreset(id);
     const { g, nc } = gcodeFor(p);
@@ -170,17 +176,17 @@ describe('fret slot program', () => {
 
   it('reports CAM issues instead of generating unsafe code', () => {
     const narrow = { ...paramsFromPreset('steel'), fretSlotWidth: 0.5 };
-    expect(buildFretSlotProgram(narrow, geometryOf(narrow))).toMatchObject({
+    expect(buildFrontsideProgram(narrow, geometryOf(narrow))).toMatchObject({
       ok: false,
       issues: [{ code: 'toolWiderThanSlot' }],
     });
     const long = { ...paramsFromPreset('steel'), scaleLength: 900 };
-    expect(buildFretSlotProgram(long, geometryOf(long))).toMatchObject({
+    expect(buildFrontsideProgram(long, geometryOf(long))).toMatchObject({
       ok: false,
       issues: [{ code: 'boardExceedsFixture' }],
     });
     const fretless = { ...paramsFromPreset('steel'), fretless: true, fretLines: false };
-    expect(buildFretSlotProgram(fretless, geometryOf(fretless))).toMatchObject({
+    expect(buildFrontsideProgram(fretless, geometryOf(fretless))).toMatchObject({
       ok: false,
       issues: [{ code: 'noSlots' }],
     });
@@ -191,16 +197,16 @@ describe('fret slot program', () => {
       fc.property(validParamsArb, (p) => {
         const res = computeFretboard(p);
         if (!res.ok) return;
-        const cam = buildFretSlotProgram(p, res.geometry);
+        const cam = buildFrontsideProgram(p, res.geometry);
         if (!cam.ok) return;
-        expect(violations(p, res.geometry, postMasso(cam.program))).toEqual([]);
+        expect(violations(p, res.geometry, slotGcode(cam.program))).toEqual([]);
       }),
       { numRuns: 25 },
     );
   });
 
   it('matches the golden file for the steel preset', async () => {
-    const { nc } = gcodeFor(paramsFromPreset('steel'));
-    await expect(nc).toMatchFileSnapshot('./__golden__/steel-fret-slots.nc');
+    const { full } = gcodeFor(paramsFromPreset('steel'));
+    await expect(full).toMatchFileSnapshot('./__golden__/steel-frontside.nc');
   });
 });

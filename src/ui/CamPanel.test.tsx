@@ -31,8 +31,8 @@ describe('CamPanel', () => {
 
   it('switches to the frontside program', async () => {
     renderPanel();
-    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (fret slots)' }));
-    expect((await scene()).dataset.ops).toBe('F2');
+    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (F1–F6)' }));
+    expect((await scene()).dataset.ops).toBe('F1b,F2,F3,F4,F5,F6');
     expect(screen.getByRole('checkbox', { name: /F2 Fret Slots – T18 Ø 0.60 mm/ })).toBeChecked();
   });
 
@@ -89,7 +89,7 @@ describe('CamPanel', () => {
 
   it('shows CAM issues instead of the preview', async () => {
     renderPanel({ ...paramsFromPreset('steel'), fretSlotWidth: 0.5 });
-    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (fret slots)' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (F1–F6)' }));
     expect(screen.getByRole('alert')).toHaveTextContent('wider than the slot');
     expect(screen.queryByTestId('cam-scene-stub')).not.toBeInTheDocument();
   });

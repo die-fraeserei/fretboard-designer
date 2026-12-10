@@ -2,26 +2,12 @@ import type { CamOperation, CamStrategy, CamTool } from '../../../config/camStra
 import type { Point2 } from '../../geometry/types';
 import { offsetConvex, perimeter, withOrientation } from '../polygon';
 import type { Move } from '../toolpath';
+import { heights } from './common';
 
 /**
  * Backside operations (B1–B3), see docs/design.md §8.5–8.6. The blank lies on the fixture with
  * the glue face up; all coordinates here are machine WCS (X, Y) and Z above the fixture top.
  */
-interface Heights {
-  retract: number;
-  clearance: number;
-  feedAbove: number;
-}
-
-function heights(op: CamOperation, strategy: CamStrategy, stockTop: number): Heights {
-  const retract = stockTop + (op.heights?.retractAboveStock ?? strategy.defaults.retractAboveStock);
-  return {
-    retract,
-    clearance: retract + strategy.defaults.clearanceAboveRetract,
-    feedAbove: op.heights?.feedHeightAboveTop ?? strategy.defaults.feedHeightAboveTop,
-  };
-}
-
 export interface Rect {
   xMin: number;
   xMax: number;

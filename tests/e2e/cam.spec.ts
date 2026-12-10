@@ -30,7 +30,7 @@ test('CAM tab shows the toolpaths of both setups', async ({ page }) => {
   await expect(listing.locator('[aria-current="true"]')).toHaveText(/T1 M6$/);
 
   // Frontside: the fret slot program with 20 slots.
-  await page.getByRole('radio', { name: 'Frontside (fret slots)' }).check();
+  await page.getByRole('radio', { name: 'Frontside (F1–F6)' }).check();
   await expect(listing.getByText('(Fret 20)')).toHaveCount(1);
   await expect(page.getByRole('table', { name: 'Statistics' })).toContainText('F2 Fret Slots');
   expect(errors).toEqual([]);

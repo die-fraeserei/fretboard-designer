@@ -54,12 +54,12 @@ describe('ExportPanel G-code', () => {
     expect(mime).toBe('text/plain');
   });
 
-  it('downloads the frontside fret slot program in the export unit', async () => {
+  it('downloads the frontside program in the export unit', async () => {
     const spy = vi.spyOn(download, 'downloadFile').mockImplementation(() => {});
     render(<ExportPanel params={steel} geometry={steelGeometry()} unit="mm" />);
     await userEvent.click(screen.getByRole('radio', { name: 'inch' }));
     await userEvent.click(
-      screen.getByRole('button', { name: 'Download G-code: frontside (fret slots)' }),
+      screen.getByRole('button', { name: 'Download G-code: frontside (F1–F6)' }),
     );
     const [name, data] = spy.mock.calls[0]!;
     expect(name).toBe('fretboard-steel-25.3937in-frontside.nc');
@@ -74,7 +74,7 @@ describe('ExportPanel G-code', () => {
     const spy = vi.spyOn(download, 'downloadFile').mockImplementation(() => {});
     render(<ExportPanel params={params} geometry={r.geometry} unit="mm" />);
     await userEvent.click(
-      screen.getByRole('button', { name: 'Download G-code: frontside (fret slots)' }),
+      screen.getByRole('button', { name: 'Download G-code: frontside (F1–F6)' }),
     );
     expect(spy).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent(

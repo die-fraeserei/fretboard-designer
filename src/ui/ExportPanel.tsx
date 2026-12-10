@@ -6,7 +6,7 @@ import { fretboardToDxf } from '../core/export/dxf';
 import { exportFilename } from '../core/export/filename';
 import { meshToBinaryStl } from '../core/export/stl';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
-import { buildBacksideProgram, buildFretSlotProgram, type CamResult } from '../core/cam/job';
+import { buildBacksideProgram, buildFrontsideProgram, type CamResult } from '../core/cam/job';
 import { postMasso } from '../core/cam/post/masso';
 import type { CamIssue } from '../core/cam/toolpath';
 import type { LengthUnit } from '../core/units';
@@ -58,7 +58,7 @@ export function ExportPanel({ params, geometry, unit }: ExportPanelProps) {
     );
   };
   const exportBack = () => exportGcode(buildBacksideProgram(params, geometry), 'backside');
-  const exportFront = () => exportGcode(buildFretSlotProgram(params, geometry), 'frontside');
+  const exportFront = () => exportGcode(buildFrontsideProgram(params, geometry), 'frontside');
 
   return (
     <section className="export-panel" aria-label={t('export.title')}>

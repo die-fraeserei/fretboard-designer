@@ -46,7 +46,8 @@ const toolSchema = z.object({
 });
 
 const operationSchema = z.object({
-  id: z.string().regex(/^[A-Z]\d+$/),
+  /** e.g. `B1`, `F2`; variants of one step carry a letter, e.g. `F1a` / `F1b`. */
+  id: z.string().regex(/^[A-Z]\d+[a-z]?$/),
   name: z.string().min(1),
   strategy: z.enum(OP_STRATEGIES),
   tool: z.number().int().positive(),
@@ -55,6 +56,8 @@ const operationSchema = z.object({
   /** Roughing operations may leave stock; final operations must cut to size (§8.6). */
   roughing: z.boolean().default(false),
   enabled: z.boolean().default(true),
+  /** Only run the operation for flat or for radiused boards. */
+  when: z.enum(['always', 'flat', 'radiused']).default('always'),
   feeds: z.object({
     cutting: positive.optional(),
     plunge: positive.optional(),
@@ -68,6 +71,8 @@ const operationSchema = z.object({
     stepdown: z.union([positive, z.literal('material')]).optional(),
     /** Split the depth into equal levels. */
     even: z.boolean().default(false),
+    /** Added to the bottom reference, e.g. -0.1 to cut 0.1 below the fixture top. */
+    bottomOffset: z.number().default(0),
   }),
   stepover: positive.optional(),
   passDirection: z.enum(['alongY', 'alongX']).optional(),
@@ -77,6 +82,8 @@ const operationSchema = z.object({
     .optional(),
   /** Extension of open contours / passes beyond the geometry at both ends. */
   extension: nonNegative.optional(),
+  /** Surfacing: the tool centre stays within the board outline offset by this distance. */
+  boundaryOffset: nonNegative.optional(),
   entry: z.object({
     ramp: z
       .object({ type: z.enum(['profile', 'helix']), angle: positive, maxStepdown: positive })

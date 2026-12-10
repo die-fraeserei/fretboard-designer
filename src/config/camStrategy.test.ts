@@ -27,15 +27,15 @@ describe('CAM strategy', () => {
   it('rejects stock to leave on a final operation', () => {
     const data = clone();
     data.setups[1]!.operations[0]!.stockToLeave.radial = 0.1;
-    expect(errors(data)).toContain('F1 is a final operation and must not leave stock');
+    expect(errors(data)).toContain('F1a is a final operation and must not leave stock');
   });
 
   it('rejects unknown tools and duplicate ids', () => {
     const data = clone();
     data.setups[0]!.operations[0]!.tool = 99;
-    data.setups[1]!.operations[1]!.id = 'F1';
+    data.setups[1]!.operations[1]!.id = 'F1a';
     expect(errors(data)).toEqual(
-      expect.arrayContaining(['unknown tool T99', 'duplicate operation F1']),
+      expect.arrayContaining(['unknown tool T99', 'duplicate operation F1a']),
     );
   });
 

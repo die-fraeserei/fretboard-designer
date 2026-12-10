@@ -53,6 +53,12 @@ function stepdown(op: CamOperation, cfg: CamConfig): string {
   return `≤ ${s}${op.depth.even ? ', even levels' : ''}`;
 }
 
+function bottomOffset(op: CamOperation): string {
+  const o = op.depth.bottomOffset;
+  if (o === 0) return '';
+  return ` ${o < 0 ? '−' : '+'} ${Math.abs(o)}`;
+}
+
 function stepover(op: CamOperation): string {
   const parts: string[] = [];
   if (op.stepover !== undefined) parts.push(String(op.stepover));
@@ -73,6 +79,9 @@ function entry(op: CamOperation): string {
   if (e.leadRadius !== undefined) parts.push(`lead arcs R ${e.leadRadius}`);
   if (e.plungeOutside) parts.push('plunges outside the part');
   if (op.extension !== undefined) parts.push(`extended ${op.extension} at both ends`);
+  if (op.boundaryOffset !== undefined) {
+    parts.push(`tool centre within the outline + ${op.boundaryOffset}`);
+  }
   if (op.heights?.retractAboveStock !== undefined)
     parts.push(`retract ${op.heights.retractAboveStock}`);
   if (op.heights?.feedHeightAboveTop !== undefined) {
@@ -119,12 +128,14 @@ export function strategyToMarkdown(
         op.id,
         setup.name,
         op.enabled ? op.name : `${op.name} (disabled)`,
-        STRATEGY_LABEL[op.strategy] + (op.roughing ? ' (roughing)' : ''),
+        STRATEGY_LABEL[op.strategy] +
+          (op.roughing ? ' (roughing)' : '') +
+          (op.when === 'always' ? '' : ` (${op.when} boards only)`),
         op.tool,
         rpm.get(op.tool) ?? dash,
         feeds(op),
         op.description,
-        `${TOP_LABEL[op.depth.top]} → ${BOTTOM_LABEL[op.depth.bottom]}`,
+        `${TOP_LABEL[op.depth.top]} → ${BOTTOM_LABEL[op.depth.bottom]}${bottomOffset(op)}`,
         stepdown(op, cfg),
         stepover(op),
         entry(op),

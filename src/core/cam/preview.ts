@@ -2,8 +2,14 @@ import { CAM_CONFIG, type CamConfig } from '../../config/cam';
 import { CAM_STRATEGY, type CamStrategy } from '../../config/camStrategy';
 import type { FretboardGeometry } from '../fretboard';
 import type { FretboardParams } from '../params';
-import { buildBacksideProgram, buildFretSlotProgram, frontStockTop, stockRect } from './job';
-import type { Rect } from './ops/backside';
+import type { Point2 } from '../geometry/types';
+import {
+  buildBacksideProgram,
+  buildFrontsideProgram,
+  frontStockOutline,
+  frontStockTop,
+  stockRect,
+} from './job';
 import { postMasso } from './post/masso';
 import { simulateGcode } from './sim/gcode';
 import type { CamIssue } from './toolpath';
@@ -54,10 +60,11 @@ export interface CamPreview {
   operations: OperationStats[];
   toolChanges: number;
   minutes: number;
-  /** Board placement: Z of the stock top (board coordinates are mapped as in `boardToMachine`). */
+  /** Z of the front stock top (after the backside); used to place the board. */
   stockTop: number;
-  blankThickness: number;
-  stock: Rect;
+  /** Material at the start of the setup: outline in machine XY, from Z 0 to `stockHeight`. */
+  stockOutline: Point2[];
+  stockHeight: number;
 }
 
 export type CamPreviewResult =
@@ -72,13 +79,37 @@ const toVec = (p: { x: number; y: number; z: number }): Vec3 => [p.x, p.y, p.z];
 const finite = (v: Vec3) => v.every(Number.isFinite);
 const length3 = (a: Vec3, b: Vec3) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 
+function stockOf(
+  geometry: FretboardGeometry,
+  side: CamSide,
+  strategy: CamStrategy,
+  config: CamConfig,
+): { stockOutline: Point2[]; stockHeight: number } {
+  if (side === 'front') {
+    return {
+      stockOutline: frontStockOutline(geometry, strategy, config),
+      stockHeight: frontStockTop(geometry, config),
+    };
+  }
+  const r = stockRect(geometry, config);
+  return {
+    stockOutline: [
+      { x: r.xMin, y: r.yMin },
+      { x: r.xMax, y: r.yMin },
+      { x: r.xMax, y: r.yMax },
+      { x: r.xMin, y: r.yMax },
+    ],
+    stockHeight: config.stock.blankThickness,
+  };
+}
+
 export function buildCamPreview(
   params: FretboardParams,
   geometry: FretboardGeometry,
   side: CamSide,
   { strategy = CAM_STRATEGY, config = CAM_CONFIG }: CamPreviewOptions = {},
 ): CamPreviewResult {
-  const build = side === 'back' ? buildBacksideProgram : buildFretSlotProgram;
+  const build = side === 'back' ? buildBacksideProgram : buildFrontsideProgram;
   const result = build(params, geometry, { strategy, config });
   if (!result.ok) return result;
   const { program } = result;
@@ -154,8 +185,7 @@ export function buildCamPreview(
       toolChanges: lines.filter((l) => / M6$/.test(l)).length,
       minutes: operations.reduce((sum, o) => sum + o.minutes, 0),
       stockTop: frontStockTop(geometry, config),
-      blankThickness: config.stock.blankThickness,
-      stock: stockRect(geometry, config),
+      ...stockOf(geometry, side, strategy, config),
     },
   };
 }

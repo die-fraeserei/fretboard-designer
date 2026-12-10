@@ -6,7 +6,10 @@ import {
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
+  ExtrudeGeometry,
   Matrix4,
+  Shape,
+  Vector2,
   type LineSegments as ThreeLineSegments,
 } from 'three';
 import { CAM_CONFIG } from '../config/cam';
@@ -116,6 +119,11 @@ export function CamScene({ params, preview, visibleOps, colors, cursor }: CamSce
   const [ready, setReady] = useState(false);
   const board = useBoard(params);
   const matrix = useMemo(() => boardMatrix(preview), [preview]);
+  const stock = useMemo(() => {
+    const shape = new Shape(preview.stockOutline.map((p) => new Vector2(p.x, p.y)));
+    return new ExtrudeGeometry(shape, { depth: preview.stockHeight, bevelEnabled: false });
+  }, [preview]);
+  useEffect(() => () => stock.dispose(), [stock]);
 
   const paths = useMemo(
     () =>
@@ -138,7 +146,6 @@ export function CamScene({ params, preview, visibleOps, colors, cursor }: CamSce
   const current = cursor > 0 ? preview.segments[cursor - 1] : undefined;
   const tool = current && preview.operations.find((o) => o.id === current.op);
   const { sizeX, sizeY, sizeZ } = CAM_CONFIG.fixture;
-  const s = preview.stock;
   const drawn = paths
     .filter((p) => visibleOps.includes(p.id))
     .reduce((n, p) => n + countBelow(p.cut.order, cursor) + countBelow(p.rapid.order, cursor), 0);
@@ -180,14 +187,9 @@ export function CamScene({ params, preview, visibleOps, colors, cursor }: CamSce
           <meshStandardMaterial color="#cfc9bc" roughness={0.9} />
         </mesh>
         <axesHelper args={[40]} />
-        {preview.side === 'back' && (
-          <mesh
-            position={[(s.xMin + s.xMax) / 2, (s.yMin + s.yMax) / 2, preview.blankThickness / 2]}
-          >
-            <boxGeometry args={[s.xMax - s.xMin, s.yMax - s.yMin, preview.blankThickness]} />
-            <meshStandardMaterial color="#d9b48a" transparent opacity={0.18} depthWrite={false} />
-          </mesh>
-        )}
+        <mesh geometry={stock}>
+          <meshStandardMaterial color="#d9b48a" transparent opacity={0.18} depthWrite={false} />
+        </mesh>
         <group matrixAutoUpdate={false} matrix={matrix}>
           <mesh geometry={board}>
             <meshStandardMaterial

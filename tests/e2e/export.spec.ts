@@ -54,9 +54,17 @@ test('G-code downloads: backside and frontside MASSO programs', async ({ page })
   expect(back.text).toContain('(B2 Index Pins)');
   expect(back.text.trimEnd().endsWith('M30')).toBe(true);
 
-  const front = await nc('Download G-code: frontside (fret slots)');
+  const front = await nc('Download G-code: frontside (F1–F6)');
   expect(front.file).toBe('fretboard-steel-645mm-frontside.nc');
   expect(front.text).toContain('T18 M6\nS24000 M3\nG54\n');
   expect(front.text.match(/\(Fret \d+\)/g)).toHaveLength(20);
+  for (const op of [
+    'F1b Fretboard Radius',
+    'F2 Fret Slots',
+    'F3 Contour Soundhole',
+    'F6 Contour Left',
+  ]) {
+    expect(front.text).toContain(`(${op})`);
+  }
   expect(front.text.trimEnd().endsWith('M30')).toBe(true);
 });

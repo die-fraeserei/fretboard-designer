@@ -59,14 +59,28 @@
           "tool": 22,
           "description": "Faces the glue side flat across the whole stock, down to the facing target (§8.6).",
           "geometry": "stock",
-          "feeds": { "cutting": 2000, "plunge": 333, "ramp": 1500, "entry": 1000 },
-          "depth": { "top": "stockTop", "bottom": "facingTarget", "stepdown": "material" },
+          "feeds": {
+            "cutting": 2000,
+            "plunge": 333,
+            "ramp": 1500,
+            "entry": 1000
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "facingTarget",
+            "stepdown": "material"
+          },
           "stepover": 15,
           "passDirection": "alongY",
           "zigzag": true,
           "extension": 10,
-          "entry": { "leadArcs": true },
-          "stockToLeave": { "radial": 0, "axial": 0 }
+          "entry": {
+            "leadArcs": true
+          },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
         },
         {
           "id": "B2",
@@ -75,10 +89,18 @@
           "tool": 1,
           "description": "Drills the index pin holes (tool Ø = pin Ø) with a plain drilling cycle.",
           "geometry": "indexPins",
-          "feeds": { "plunge": 1000 },
-          "depth": { "top": "holeTop", "bottom": "pinHoleDepth" },
+          "feeds": {
+            "plunge": 1000
+          },
+          "depth": {
+            "top": "holeTop",
+            "bottom": "pinHoleDepth"
+          },
           "entry": {},
-          "stockToLeave": { "radial": 0, "axial": 0 }
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
         },
         {
           "id": "B3",
@@ -88,10 +110,26 @@
           "description": "Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours.",
           "geometry": "outline",
           "roughing": true,
-          "feeds": { "cutting": 1500, "plunge": 500, "ramp": 1500 },
-          "depth": { "top": "stockTop", "bottom": "fixtureTop" },
-          "entry": { "ramp": { "type": "profile", "angle": 2, "maxStepdown": 3 } },
-          "stockToLeave": { "radial": 3, "axial": 0 }
+          "feeds": {
+            "cutting": 1500,
+            "plunge": 500,
+            "ramp": 1500
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "fixtureTop"
+          },
+          "entry": {
+            "ramp": {
+              "type": "profile",
+              "angle": 2,
+              "maxStepdown": 3
+            }
+          },
+          "stockToLeave": {
+            "radial": 3,
+            "axial": 0
+          }
         }
       ]
     },
@@ -101,19 +139,65 @@
       "side": "front",
       "operations": [
         {
-          "id": "F1",
+          "id": "F1a",
+          "name": "Face Front",
+          "strategy": "face",
+          "tool": 22,
+          "when": "flat",
+          "description": "Flat boards: faces the playing surface down to the edge thickness, removing the backside allowance.",
+          "geometry": "surface",
+          "feeds": {
+            "cutting": 2000,
+            "plunge": 333,
+            "ramp": 1500,
+            "entry": 1000
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "surface",
+            "stepdown": 0.5,
+            "even": true
+          },
+          "stepover": 15,
+          "passDirection": "alongY",
+          "zigzag": true,
+          "extension": 10,
+          "entry": {
+            "leadArcs": true
+          },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
+        },
+        {
+          "id": "F1b",
           "name": "Fretboard Radius",
           "strategy": "parallel",
           "tool": 9,
-          "description": "Machines the radiused top surface, removing the backside allowance.",
+          "description": "Radiused boards: machines the radius (or compound radius) with parallel passes, removing the backside allowance.",
           "geometry": "surface",
-          "feeds": { "cutting": 2000, "plunge": 500, "ramp": 1000 },
-          "depth": { "top": "stockTop", "bottom": "surface" },
+          "feeds": {
+            "cutting": 2000,
+            "plunge": 500,
+            "ramp": 1000
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "surface"
+          },
           "stepover": 0.75,
           "passDirection": "alongY",
           "zigzag": true,
-          "entry": { "leadRadius": 0.8 },
-          "stockToLeave": { "radial": 0, "axial": 0 }
+          "boundaryOffset": 1.5,
+          "entry": {
+            "leadRadius": 0.8
+          },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          },
+          "when": "radiused"
         },
         {
           "id": "F2",
@@ -122,11 +206,31 @@
           "tool": 18,
           "description": "Cuts the fret slots at constant depth below the radiused surface; blind slots stop at the binding.",
           "geometry": "fretSlots",
-          "feeds": { "cutting": 1000, "plunge": 333, "ramp": 1000 },
-          "depth": { "top": "surface", "bottom": "slotDepth", "stepdown": 0.5 },
-          "entry": { "ramp": { "type": "profile", "angle": 2, "maxStepdown": 0.75 } },
-          "heights": { "retractAboveStock": 1, "feedHeightAboveTop": 0.5 },
-          "stockToLeave": { "radial": 0, "axial": 0 }
+          "feeds": {
+            "cutting": 1000,
+            "plunge": 333,
+            "ramp": 1000
+          },
+          "depth": {
+            "top": "surface",
+            "bottom": "slotDepth",
+            "stepdown": 0.5
+          },
+          "entry": {
+            "ramp": {
+              "type": "profile",
+              "angle": 2,
+              "maxStepdown": 0.75
+            }
+          },
+          "heights": {
+            "retractAboveStock": 1,
+            "feedHeightAboveTop": 0.5
+          },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
         },
         {
           "id": "F3",
@@ -135,12 +239,30 @@
           "tool": 1,
           "description": "Cuts the body end of the board as an open contour.",
           "geometry": "edgeBodyEnd",
-          "feeds": { "cutting": 1000, "plunge": 1500 },
-          "depth": { "top": "stockTop", "bottom": "fixtureTop", "stepdown": 2, "even": true },
-          "finishingStepovers": { "count": 2, "stepover": 0.6 },
+          "feeds": {
+            "cutting": 1000,
+            "plunge": 1500
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "fixtureTop",
+            "bottomOffset": -0.1,
+            "stepdown": 3,
+            "even": true
+          },
+          "finishingStepovers": {
+            "count": 2,
+            "stepover": 0.6
+          },
           "extension": 10,
-          "entry": { "leadRadius": 0.6, "plungeOutside": true },
-          "stockToLeave": { "radial": 0, "axial": 0 }
+          "entry": {
+            "leadRadius": 0.6,
+            "plungeOutside": true
+          },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
         },
         {
           "id": "F4",
@@ -149,12 +271,30 @@
           "tool": 1,
           "description": "Cuts the nut end of the board as an open contour.",
           "geometry": "edgeNut",
-          "feeds": { "cutting": 1000, "plunge": 1500 },
-          "depth": { "top": "stockTop", "bottom": "fixtureTop", "stepdown": 2, "even": true },
-          "finishingStepovers": { "count": 2, "stepover": 0.6 },
+          "feeds": {
+            "cutting": 1000,
+            "plunge": 1500
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "fixtureTop",
+            "bottomOffset": -0.1,
+            "stepdown": 3,
+            "even": true
+          },
+          "finishingStepovers": {
+            "count": 2,
+            "stepover": 0.6
+          },
           "extension": 10,
-          "entry": { "leadRadius": 0.6, "plungeOutside": true },
-          "stockToLeave": { "radial": 0, "axial": 0 }
+          "entry": {
+            "leadRadius": 0.6,
+            "plungeOutside": true
+          },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
         },
         {
           "id": "F5",
@@ -163,12 +303,30 @@
           "tool": 1,
           "description": "Cuts the treble edge (+X) as an open contour.",
           "geometry": "edgeTreble",
-          "feeds": { "cutting": 1000, "plunge": 1500 },
-          "depth": { "top": "stockTop", "bottom": "fixtureTop", "stepdown": 2, "even": true },
-          "finishingStepovers": { "count": 2, "stepover": 0.6 },
+          "feeds": {
+            "cutting": 1000,
+            "plunge": 1500
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "fixtureTop",
+            "bottomOffset": -0.1,
+            "stepdown": 3,
+            "even": true
+          },
+          "finishingStepovers": {
+            "count": 2,
+            "stepover": 0.6
+          },
           "extension": 5,
-          "entry": { "leadRadius": 0.6, "plungeOutside": true },
-          "stockToLeave": { "radial": 0, "axial": 0 }
+          "entry": {
+            "leadRadius": 0.6,
+            "plungeOutside": true
+          },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
         },
         {
           "id": "F6",
@@ -177,12 +335,30 @@
           "tool": 1,
           "description": "Cuts the bass edge (−X) as an open contour.",
           "geometry": "edgeBass",
-          "feeds": { "cutting": 1000, "plunge": 1500 },
-          "depth": { "top": "stockTop", "bottom": "fixtureTop", "stepdown": 2, "even": true },
-          "finishingStepovers": { "count": 2, "stepover": 0.6 },
+          "feeds": {
+            "cutting": 1000,
+            "plunge": 1500
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "fixtureTop",
+            "bottomOffset": -0.1,
+            "stepdown": 3,
+            "even": true
+          },
+          "finishingStepovers": {
+            "count": 2,
+            "stepover": 0.6
+          },
           "extension": 5,
-          "entry": { "leadRadius": 0.6, "plungeOutside": true },
-          "stockToLeave": { "radial": 0, "axial": 0 }
+          "entry": {
+            "leadRadius": 0.6,
+            "plungeOutside": true
+          },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
         }
       ]
     }
