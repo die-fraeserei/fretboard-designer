@@ -52,6 +52,20 @@ export const PRESETS = {
       radiusAt12: 406.5,
     },
   },
+  /** 34" electric bass, Precision style (decided 2026-12-10). */
+  bass: {
+    id: 'bass',
+    params: {
+      ...common,
+      instrumentType: 'bass',
+      scaleLength: 864,
+      fretCount: 20,
+      widthAtNut: 41.3,
+      widthAt12: 55,
+      radiusAtNut: 241.3,
+      radiusAt12: 241.3,
+    },
+  },
 } as const satisfies Record<string, InstrumentPreset>;
 
 export type PresetId = keyof typeof PRESETS;

@@ -32,7 +32,6 @@ export interface CamProgram {
 }
 
 export type CamIssueCode =
-  | 'noSlots'
   | 'toolWiderThanSlot'
   | 'slotDeeperThanFlute'
   | 'boardExceedsFixture'

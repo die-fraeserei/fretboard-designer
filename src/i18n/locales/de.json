@@ -6,5 +6,164 @@
     "label": "Sprache",
     "en": "English",
     "de": "Deutsch"
+  },
+  "presets": {
+    "label": "Instrumententyp",
+    "nylon": "Konzertgitarre (Nylon)",
+    "steel": "Westerngitarre (Stahlsaiten)",
+    "bass": "E-Bass (34\")",
+    "custom": "Benutzerdefiniert"
+  },
+  "params": {
+    "instrumentType": "Instrumententyp",
+    "scaleLength": "Mensur",
+    "fretCount": "Anzahl Bünde",
+    "widthAtNut": "Breite am Sattel",
+    "widthAt12": "Breite am 12. Bund",
+    "edgeToBassString": "Rand bis Basssaite",
+    "edgeToTrebleString": "Rand bis Diskantsaite",
+    "radiusAtNut": "Radius am Sattel",
+    "radiusAt12": "Radius am 12. Bund",
+    "thickness": "Dicke (an den Rändern)",
+    "fretSlotWidth": "Bundschlitzbreite",
+    "fretSlotDepth": "Bundschlitztiefe",
+    "blindBinding": "Verdeckte Schlitze (Binding)",
+    "bindingWidth": "Bindingbreite",
+    "extraLength": "Überstand nach dem letzten Bund",
+    "fretless": "Bundlos",
+    "fretLines": "Bundlinien (bundlos)",
+    "fretLineWidth": "Bundlinienbreite",
+    "fretLineDepth": "Bundlinientiefe"
+  },
+  "validation": {
+    "mustBePositive": "Muss größer als null sein.",
+    "mustNotBeNegative": "Darf nicht negativ sein.",
+    "fretCountRange": "Muss eine ganze Zahl zwischen {{min}} und {{max}} sein.",
+    "stringsDoNotFit": "Die Randabstände lassen keinen Platz für die Saiten (schmalste Griffbrettbreite: {{width}}).",
+    "radiusMixedFlat": "Radius am Sattel und am 12. Bund müssen beide flach oder beide gesetzt sein.",
+    "radiusTooSmall": "Der Radius muss auf dem ganzen Griffbrett größer als die halbe Breite ({{min}}) sein.",
+    "slotDepthTooDeep": "Muss kleiner als die Randdicke ({{max}}) sein.",
+    "bindingTooWide": "Muss kleiner als die halbe schmalste Griffbrettbreite ({{max}}) sein.",
+    "boardTooNarrow": "Durch die Verjüngung wird das Griffbrett zu schmal (Breite null oder negativ).",
+    "notANumber": "Bitte eine Zahl eingeben.",
+    "extraLengthTooShort": "Muss größer als die halbe Schlitzbreite ({{min}}) sein, damit der letzte Schlitz im Griffbrett endet.",
+    "slotsOverlap": "Die Schlitze würden sich überlappen: muss kleiner als der kleinste Bundabstand ({{max}}) sein."
+  },
+  "geometry": {
+    "length": "Griffbrettlänge",
+    "frets": "Bünde",
+    "nut": "Sattel",
+    "twelfth": "12. Bund",
+    "end": "Griffbrettende",
+    "width": "Breite",
+    "crownThickness": "Dicke in der Mitte",
+    "maxCrownThickness": "Max. Dicke in der Mitte",
+    "invalid": "Die Parameter sind ungültig:"
+  },
+  "panel": {
+    "title": "Griffbrett-Parameter",
+    "instrument": "Instrument",
+    "modified": "Gegenüber der Vorlage geändert.",
+    "reset": "Auf Vorlage zurücksetzen",
+    "scale": "Mensur & Bünde",
+    "widths": "Breite & Saiten",
+    "radius": "Radius & Dicke",
+    "flat": "Flach (kein Radius)",
+    "slots": "Bundschlitze"
+  },
+  "units": {
+    "label": "Einheiten",
+    "mm": "mm",
+    "in": "Zoll"
+  },
+  "share": {
+    "button": "Link zum Teilen kopieren",
+    "copied": "Link in die Zwischenablage kopiert.",
+    "failed": "Kopieren nicht möglich. Bitte die Adresse aus der Adresszeile kopieren."
+  },
+  "view": {
+    "topViewLabel": "Draufsicht des Griffbretts",
+    "treble": "Diskant",
+    "bass": "Bass",
+    "tabsLabel": "Ansicht",
+    "tab": {
+      "top": "Draufsicht",
+      "3d": "3D-Ansicht",
+      "cam": "CAM"
+    },
+    "loading3d": "3D-Ansicht wird geladen …",
+    "noWebGL": "Dein Browser unterstützt kein WebGL, daher ist die 3D-Ansicht nicht verfügbar.",
+    "error3d": "Die 3D-Ansicht konnte nicht angezeigt werden.",
+    "showStrings": "Äußere Saiten anzeigen",
+    "canvasLabel": "Interaktive 3D-Ansicht des Griffbretts. Ziehen zum Drehen, Scrollen zum Zoomen, mit rechter Maustaste ziehen zum Verschieben."
+  },
+  "info": {
+    "title": "Maße",
+    "station": "Position",
+    "position": "Abstand vom Sattel",
+    "fretTable": "Bundpositionen",
+    "fret": "Bund",
+    "fromNut": "Vom Sattel",
+    "fromPrevious": "Vom vorigen Bund",
+    "slotLength": "Schlitzlänge"
+  },
+  "sections": {
+    "title": "Querschnitte",
+    "crown": "Mitte",
+    "edge": "Rand"
+  },
+  "export": {
+    "title": "Export",
+    "unit": "Export-Einheiten",
+    "dxf": "DXF herunterladen (2D)",
+    "stl": "STL herunterladen (3D)",
+    "hint": "DXF: Draufsicht mit den Layern OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (Indexstift-Bohrungen, z. B. zum Bohren des Halses) (AutoCAD R12). STL: geschlossenes 3D-Netz des Griffbretts mit Schlitzen. Ursprung: Mittellinie am Sattel.",
+    "gcodeHint": "G-Code für eine MASSO-Steuerung, in der Export-Einheit, Nullpunkt G54 auf der Griffbrett-Vorrichtung. Rückseite: Rohling mit der Leimfläche nach oben; plant die Leimfläche, bohrt die Indexstift-Löcher und schruppt die Kontur. Dann das Griffbrett um die Mittellinie wenden, auf die Indexstifte setzen und das Programm für die Vorderseite fahren: Oberfläche (Planfräser bei flachen, Kugelfräser bei gewölbten Griffbrettern), Bundschlitze und die Außenkonturen. Die Konturen fräsen bis in die Vorrichtung durch, daher das Griffbrett vorher sichern (Stifte, Klebeband). Die Aufspannung steht als Kommentar am Anfang jeder Datei. Jedes Programm vor dem Fräsen in einem Simulator oder mit einem Luftschnitt prüfen.",
+    "gcodeBack": "G-Code herunterladen: Rückseite (B1–B3)",
+    "gcodeFront": "G-Code herunterladen: Vorderseite (F1–F6)"
+  },
+  "cam": {
+    "title": "G-Code kann nicht erzeugt werden",
+    "issues": {
+      "toolWiderThanSlot": "Werkzeug T{{number}} ({{tool}}) ist breiter als der Schlitz ({{slot}}).",
+      "slotDeeperThanFlute": "Die Schlitztiefe ({{depth}}) ist größer als die Schneidenlänge von Werkzeug T{{number}} ({{flute}}).",
+      "boardExceedsFixture": "Das Griffbrett ({{length}}) passt nicht auf die Vorrichtung (höchstens {{maxLength}} ab dem Sattel).",
+      "blankTooThin": "Der Rohling ({{blank}}) ist dünner als die Dicke nach der Rückseite ({{required}}: Mitte + Aufmaß Rückseite).",
+      "pinOutsideBoard": "Der Indexstift bei {{x}} / {{y}} von Mittellinie / Sattel passt nicht ins Griffbrett.",
+      "pinHoleTooDeep": "Die Indexstift-Bohrungen ({{depth}}) sind so tief wie die Randdicke ({{thickness}}) oder tiefer."
+    }
+  },
+  "camView": {
+    "setup": "Aufspannung",
+    "side": {
+      "back": "Rückseite (B1–B3)",
+      "front": "Vorderseite (F1–F6)"
+    },
+    "operations": "Operationen",
+    "opLabel": "{{id}} {{name}} – T{{tool}} Ø {{diameter}}",
+    "legend": "Durchgezogen: Fräsbewegungen, gestrichelt: Eilgang.",
+    "toStart": "Zum Anfang",
+    "stepBack": "Schritt zurück",
+    "stepForward": "Schritt vor",
+    "play": "Abspielen",
+    "pause": "Pause",
+    "progress": "Fortschritt der Werkzeugbahn",
+    "position": "Zeile {{line}} von {{total}}",
+    "listing": "G-Code (mm)",
+    "canvasLabel": "Werkzeugbahn-Ansicht: Vorrichtung, Griffbrett und Werkzeugbahnen in Maschinenkoordinaten",
+    "stats": {
+      "title": "Statistik",
+      "op": "Operation",
+      "tool": "Werkzeug",
+      "rpm": "Drehzahl",
+      "cut": "Fräsweg",
+      "rapid": "Eilgangweg",
+      "z": "Z-Bereich",
+      "time": "Geschätzte Zeit",
+      "total": "Gesamt",
+      "toolChanges_one": "{{count}} Werkzeugwechsel",
+      "toolChanges_other": "{{count}} Werkzeugwechsel"
+    },
+    "hint": "Die Vorschau zeigt den ausgegebenen G-Code (in mm) in Maschinenkoordinaten: X0 Y0 ist die Ecke der Vorrichtung, Z0 ihre Oberseite. Die Zeiten sind Schätzungen aus den Vorschüben und einem Eilgang von {{rapid}} mm/min, ohne Beschleunigung und Werkzeugwechsel."
   }
 }

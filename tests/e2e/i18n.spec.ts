@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test';
+
+test('switches the interface to German and remembers it', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Language').selectOption('de');
+  await expect(page.getByLabel('Mensur')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Draufsicht' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'DXF herunterladen (2D)' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+
+  await page.reload();
+  await expect(page.getByLabel('Sprache')).toHaveValue('de');
+  await expect(page.getByLabel('Breite am Sattel')).toBeVisible();
+});
+
+test('bass preset: 34" board that does not fit the guitar fixture yet', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Instrument type').selectOption('bass');
+  await expect(page.getByLabel('Scale length')).toHaveValue('864');
+  await expect(page.getByTestId('fret-slot')).toHaveCount(20);
+  await page.getByRole('tab', { name: 'CAM' }).click();
+  await expect(page.getByRole('alert')).toContainText('does not fit on the fixture');
+});

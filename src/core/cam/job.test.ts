@@ -185,11 +185,13 @@ describe('frontside program: fret slots (F2)', () => {
       ok: false,
       issues: [{ code: 'boardExceedsFixture' }],
     });
+  });
+
+  it('skips the fret slots on a fretless board without fret lines', () => {
     const fretless = { ...paramsFromPreset('steel'), fretless: true, fretLines: false };
-    expect(buildFrontsideProgram(fretless, geometryOf(fretless))).toMatchObject({
-      ok: false,
-      issues: [{ code: 'noSlots' }],
-    });
+    const res = buildFrontsideProgram(fretless, geometryOf(fretless));
+    if (!res.ok) throw new Error(JSON.stringify(res.issues));
+    expect(res.program.sections.map((s) => s.id)).toEqual(['F1b', 'F3', 'F4', 'F5', 'F6']);
   });
 
   it('satisfies all invariants for random valid boards', () => {

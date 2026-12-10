@@ -3,8 +3,8 @@ import { validateParams } from './validation';
 import { fretboardParamsSchema } from './params';
 
 describe('presets', () => {
-  it('provides nylon and steel-string guitar presets', () => {
-    expect(presetIds).toEqual(['nylon', 'steel']);
+  it('provides nylon and steel-string guitar and bass presets', () => {
+    expect(presetIds).toEqual(['nylon', 'steel', 'bass']);
   });
 
   it('nylon preset matches the specification', () => {
@@ -33,6 +33,18 @@ describe('presets', () => {
       radiusAtNut: 406.5,
       radiusAt12: 406.5,
       fretSlotDepth: 2.5,
+    });
+  });
+
+  it('bass preset is a 34" Precision-style board', () => {
+    expect(PRESETS.bass.params).toMatchObject({
+      scaleLength: 864,
+      fretCount: 20,
+      widthAtNut: 41.3,
+      widthAt12: 55,
+      radiusAtNut: 241.3,
+      radiusAt12: 241.3,
+      thickness: 5,
     });
   });
 

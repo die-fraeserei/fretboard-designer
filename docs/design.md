@@ -118,26 +118,29 @@ This convention is fixed and used everywhere: geometry, the 3D view, DXF/STL and
 
 ## 5. Parameters and presets
 
-| Parameter                         | Nylon guitar  | Steel-string guitar |
-| --------------------------------- | ------------- | ------------------- |
-| Scale length                      | 650           | 645                 |
-| Number of frets                   | 19            | 20                  |
-| Width at nut                      | 52            | 44                  |
-| Width at 12th fret                | 62            | 54                  |
-| Edge → bass string                | 4.5\*         | 4.5\*               |
-| Edge → treble string              | 4.5\*         | 4.5\*               |
-| Radius at nut                     | flat          | 406.5               |
-| Radius at 12th fret               | flat          | 406.5               |
-| Thickness (at the edges, see 6.4) | 5             | 5                   |
-| Fret slot width                   | 0.6           | 0.6\*               |
-| Fret slot depth                   | 2.5           | 2.5                 |
-| Blind binding                     | off\*         | off\*               |
-| Blind binding width               | 2.0\*         | 2.0\*               |
-| Extra length after last fret      | 15            | 15                  |
-| Fretless / optional fret lines    | off\* / off\* | off\* / off\*       |
-| Fret line width / depth           | 0.6\* / 1.0\* | 0.6\* / 1.0\*       |
+| Parameter                         | Nylon guitar  | Steel-string guitar | Electric bass (34") |
+| --------------------------------- | ------------- | ------------------- | ------------------- |
+| Scale length                      | 650           | 645                 | 864                 |
+| Number of frets                   | 19            | 20                  | 20                  |
+| Width at nut                      | 52            | 44                  | 41.3                |
+| Width at 12th fret                | 62            | 54                  | 55                  |
+| Edge → bass string                | 4.5\*         | 4.5\*               | 4.5\*               |
+| Edge → treble string              | 4.5\*         | 4.5\*               | 4.5\*               |
+| Radius at nut                     | flat          | 406.5               | 241.3 (9.5")        |
+| Radius at 12th fret               | flat          | 406.5               | 241.3 (9.5")        |
+| Thickness (at the edges, see 6.4) | 5             | 5                   | 5                   |
+| Fret slot width                   | 0.6           | 0.6\*               | 0.6                 |
+| Fret slot depth                   | 2.5           | 2.5                 | 2.5                 |
+| Blind binding                     | off\*         | off\*               | off                 |
+| Blind binding width               | 2.0\*         | 2.0\*               | 2.0                 |
+| Extra length after last fret      | 15            | 15                  | 15                  |
+| Fretless / optional fret lines    | off\* / off\* | off\* / off\*       | off / off           |
+| Fret line width / depth           | 0.6\* / 1.0\* | 0.6\* / 1.0\*       | 0.6 / 1.0           |
 
-All values are in mm. Values marked `*` were not given in the requirements; they are proposed defaults.
+All values are in mm. Values marked `*` were not given in the requirements; they are proposed defaults. The bass preset
+is a Precision-style 34" board, chosen by the author on 2026-12-10. At about 607 mm it is longer than the current
+fixture allows (494.5 mm from the nut), so its G-code reports `boardExceedsFixture`; fixtures for longer boards are part
+of iteration 11.
 
 The presets are a **registry**. Adding a type (e.g. a 34" bass) means adding one entry. Selecting a preset overwrites
 all parameters with its defaults; after that, each value can be edited freely.
@@ -324,7 +327,6 @@ Arcs (`G2/G3`) are not part of the IR yet; no operation needs them so far.
 
 | Code                  | When                                                                                 |
 | --------------------- | ------------------------------------------------------------------------------------ |
-| `noSlots`             | Fretless board without fret lines.                                                   |
 | `toolWiderThanSlot`   | The slot tool is wider than the slot.                                                |
 | `slotDeeperThanFlute` | The slot is deeper than the slot tool's flute length.                                |
 | `boardExceedsFixture` | The board is longer than the distance from the nut to the fixture edge, or too wide. |
@@ -642,7 +644,8 @@ author on 2026-12-10):
      plunge feed at the start of the first pass, at the body-end corner on the bass side (about 2.1 mm deep on the steel
      preset). After that it only moves sideways.
    - The through-slot run-outs (r + 1 = 1.3 mm beyond the edge) stay inside the area surfaced by the ball.
-2. **F2 fret slots**, unchanged (§8.1). After F1 the surface is at its final height, so the slot entry ("plunge onto the
+2. **F2 fret slots**, unchanged (§8.1). On a fretless board the slots are the fret lines; without fret lines F2 is
+   skipped and the rest of the program still runs. After F1 the surface is at its final height, so the slot entry ("plunge onto the
    surface") no longer meets the 1 mm backside allowance.
 3. **F3–F6 outline contours** (body end, nut, treble edge, bass edge) with the 6 mm flat end mill, each edge as an
    **open contour**:
@@ -685,8 +688,13 @@ Tests (`core/cam/frontside.test.ts`, on the posted G-code):
 
 - All UI text goes through i18next keys; English (`en.json`) is the source of truth.
 - Other locales may be partial and fall back to English.
-- A unit test ensures that no locale contains keys that are missing in English. Once German is complete (iteration 10),
-  the test will also require full coverage.
+- German (`de.json`) is complete (iteration 10). Unit tests require that German has exactly the English keys and keeps
+  the `{{placeholders}}` of each English text.
+- Terminology: Sattel (nut), Mensur (scale length), Bundschlitz (fret slot), Diskant/Bass (treble/bass side),
+  Rückseite/Vorderseite (backside/frontside), Aufspannung (setup). Operation names (`B1 Planer`, …) come from
+  `cam-strategy.json` and are not translated.
+- The language is chosen in the header, stored in `localStorage` and set as `<html lang>`.
+- Numbers keep the decimal point in every language; input fields accept only the point.
 
 ## 10. Testing strategy
 
@@ -761,18 +769,18 @@ npm run build && npm run preview
 
 ## 12. Iterations
 
-| #   | Scope                                                                                                                       | Status |
-| --- | --------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs                                | done   |
-| 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding                                      | done   |
-| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                                                     | done   |
-| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                                                  | done   |
-| 4   | DXF + STL export                                                                                                            | done   |
-| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                  | done   |
-| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                            | done   |
-| 7   | Toolpath visualization: CAM tab with fixture, board, toolpaths, playback, G-code listing and statistics                     | done   |
-| 8   | Frontside program: surfacing (face mill / ball end radius), fret slots, outline contours                                    | done   |
-| 9   | Radius surfacing: merged into iteration 8                                                                                   | done   |
-| 10  | Fretless + fret lines, German translation, bass preset                                                                      | next   |
-| 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns), replacing `src/config/cam.json` values |        |
-| 12  | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                                                         |        |
+| #   | Scope                                                                                                                     | Status |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs                              | done   |
+| 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding                                    | done   |
+| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                                                   | done   |
+| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                                                | done   |
+| 4   | DXF + STL export                                                                                                          | done   |
+| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                | done   |
+| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                          | done   |
+| 7   | Toolpath visualization: CAM tab with fixture, board, toolpaths, playback, G-code listing and statistics                   | done   |
+| 8   | Frontside program: surfacing (face mill / ball end radius), fret slots, outline contours                                  | done   |
+| 9   | Radius surfacing: merged into iteration 8                                                                                 | done   |
+| 10  | Fretless + fret lines, German translation, bass preset                                                                    | done   |
+| 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns) and fixtures for longer boards (bass) | next   |
+| 12  | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                                                       |        |

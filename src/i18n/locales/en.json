@@ -11,6 +11,7 @@
     "label": "Instrument type",
     "nylon": "Nylon-string guitar",
     "steel": "Steel-string guitar",
+    "bass": "Electric bass (34\")",
     "custom": "Custom"
   },
   "params": {
@@ -124,7 +125,6 @@
   "cam": {
     "title": "G-code cannot be generated",
     "issues": {
-      "noSlots": "The board has no slots to cut.",
       "toolWiderThanSlot": "Tool T{{number}} ({{tool}}) is wider than the slot ({{slot}}).",
       "slotDeeperThanFlute": "The slot depth ({{depth}}) exceeds the flute length of tool T{{number}} ({{flute}}).",
       "boardExceedsFixture": "The board ({{length}}) does not fit on the fixture (at most {{maxLength}} from the nut).",

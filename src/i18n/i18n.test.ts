@@ -18,6 +18,29 @@ describe('locales', () => {
     expect(keys(de).filter((k) => !enKeys.has(k))).toEqual([]);
   });
 
+  it('German translates every English key', () => {
+    const deKeys = new Set(keys(de));
+    expect([...enKeys].filter((k) => !deKeys.has(k))).toEqual([]);
+  });
+
+  it('translations keep the placeholders of the English text', () => {
+    const placeholders = (text: string) =>
+      [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+    const lookup = (tree: Tree, key: string) =>
+      key
+        .split('.')
+        .reduce<string | Tree | undefined>(
+          (node, part) => (typeof node === 'object' ? node[part] : undefined),
+          tree,
+        );
+    for (const key of keys(de)) {
+      const source = lookup(en, key);
+      const target = lookup(de, key);
+      if (typeof source !== 'string' || typeof target !== 'string') continue;
+      expect(placeholders(target), key).toEqual(placeholders(source));
+    }
+  });
+
   it('English has a label for every parameter', () => {
     expect(PARAM_KEYS.filter((k) => !enKeys.has(`params.${k}`))).toEqual([]);
   });

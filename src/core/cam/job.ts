@@ -209,13 +209,15 @@ export function buildFrontsideProgram(
   { strategy = CAM_STRATEGY, config = CAM_CONFIG }: CamOptions = {},
 ): CamResult {
   const { setup, ops: enabled } = enabledOps(strategy, 'front');
-  const ops = enabled.filter((o) => appliesTo(o, params));
+  // A fretless board without fret lines has no slots: F2 is skipped, the rest still runs.
+  const ops = enabled.filter(
+    (o) => appliesTo(o, params) && (o.geometry !== 'fretSlots' || geometry.slots.length > 0),
+  );
 
   const issues = fixtureIssues(geometry, config);
   const slotOp = ops.find((o) => o.geometry === 'fretSlots');
   if (slotOp) {
     const tool = toolByNumber(slotOp.tool, strategy);
-    if (geometry.slots.length === 0) issues.push({ code: 'noSlots' });
     const slot = geometry.slots[0];
     if (slot && tool.diameter > slot.width + 1e-9) {
       issues.push({
