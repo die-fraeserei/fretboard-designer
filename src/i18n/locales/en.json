@@ -44,7 +44,9 @@
     "slotDepthTooDeep": "Must be less than the edge thickness ({{max}}).",
     "bindingTooWide": "Must be less than half the narrowest board width ({{max}}).",
     "boardTooNarrow": "The width taper makes the board too narrow (zero or negative width).",
-    "notANumber": "Please enter a number."
+    "notANumber": "Please enter a number.",
+    "extraLengthTooShort": "Must be more than half the slot width ({{min}}), so the last slot ends inside the board.",
+    "slotsOverlap": "Slots would overlap: must be less than the smallest fret spacing ({{max}})."
   },
   "geometry": {
     "length": "Board length",
@@ -81,7 +83,17 @@
   "view": {
     "topViewLabel": "Top view of the fretboard",
     "treble": "Treble",
-    "bass": "Bass"
+    "bass": "Bass",
+    "tabsLabel": "View",
+    "tab": {
+      "top": "Top view",
+      "3d": "3D view"
+    },
+    "loading3d": "Loading 3D view…",
+    "noWebGL": "Your browser does not support WebGL, so the 3D view is not available.",
+    "error3d": "The 3D view could not be displayed.",
+    "showStrings": "Show outer strings",
+    "canvasLabel": "Interactive 3D view of the fretboard. Drag to rotate, scroll to zoom, right-drag to pan."
   },
   "info": {
     "title": "Dimensions",
@@ -92,5 +104,10 @@
     "fromNut": "From nut",
     "fromPrevious": "From previous fret",
     "slotLength": "Slot length"
+  },
+  "sections": {
+    "title": "Profiles",
+    "crown": "Crown",
+    "edge": "Edge"
   }
 }

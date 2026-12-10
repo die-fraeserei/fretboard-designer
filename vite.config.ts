@@ -8,6 +8,9 @@ const base = process.env.BASE_PATH ?? '/fretboard-designer/';
 export default defineConfig({
   base,
   plugins: [react()],
+  // The lazily loaded 3D view chunk (three.js + drei) is ~1 MB (~260 kB gzip); it is only fetched when the
+  // 3D tab is opened, so the default 500 kB warning is not meaningful for it.
+  build: { chunkSizeWarningLimit: 1100 },
   test: {
     globals: true,
     environment: 'jsdom',

@@ -22,7 +22,8 @@ export const validParamsArb: fc.Arbitrary<FretboardParams> = fc
     depthRatio: fc.double({ min: 0.1, max: 0.9, noNaN: true }),
     blindBinding: fc.boolean(),
     bindingWidth: fc.double({ min: 0.5, max: 5, noNaN: true }),
-    extraLength: fc.double({ min: 0, max: 40, noNaN: true }),
+    // Must exceed half the slot width (max 1 mm), see validation rule extraLengthTooShort.
+    extraLength: fc.double({ min: 1, max: 40, noNaN: true }),
     fretless: fc.boolean(),
     fretLines: fc.boolean(),
   })

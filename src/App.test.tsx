@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { LANGUAGE_STORAGE_KEY } from './i18n';
+import { useDesignStore } from './state/designStore';
 
 describe('App', () => {
   it('renders the title, the parameter form and the top view', () => {
@@ -52,5 +53,23 @@ describe('App', () => {
     expect(scale).toHaveValue('25.5');
     await userEvent.click(screen.getByRole('radio', { name: 'mm' }));
     expect(screen.getByLabelText('Scale length')).toHaveValue('647.7');
+  });
+});
+
+describe('App view tabs', () => {
+  it('shows the top view by default and switches to the (lazy) 3D view', async () => {
+    render(<App />);
+    expect(screen.getByRole('tab', { name: 'Top view' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('tab', { name: '3D view' }));
+    expect(await screen.findByTestId('view-3d-stub')).toBeInTheDocument();
+    expect(screen.queryByTestId('top-view')).not.toBeInTheDocument();
+  });
+
+  it('shows profiles at nut, 12th fret and board end', () => {
+    useDesignStore.getState().applyPreset('steel');
+    render(<App />);
+    expect(screen.getByTestId('section-nut')).toHaveTextContent('Crown: 5.60 mm');
+    expect(screen.getByTestId('section-end')).toHaveTextContent('Crown: 6.04 mm');
+    expect(screen.getByTestId('section-twelfth')).toHaveTextContent('Width 54.00 mm');
   });
 });

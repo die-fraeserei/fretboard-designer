@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { computeFretboard } from './core/fretboard';
 import { useDesignStore } from './state/designStore';
+import { CrossSections } from './ui/CrossSections';
 import { DerivedInfo } from './ui/DerivedInfo';
 import { issueMessage } from './ui/issues';
 import { LanguageSelect } from './ui/LanguageSelect';
@@ -10,11 +11,18 @@ import { ShareButton } from './ui/ShareButton';
 import { TopView2D } from './ui/TopView2D';
 import { UnitToggle } from './ui/UnitToggle';
 
+// three.js is large: load the 3D view only when it is first shown.
+const View3D = lazy(() => import('./ui/View3D').then((m) => ({ default: m.View3D })));
+
+type ViewTab = 'top' | '3d';
+const TABS: ViewTab[] = ['top', '3d'];
+
 export function App() {
   const { t } = useTranslation();
   const params = useDesignStore((s) => s.params);
   const unit = useDesignStore((s) => s.unit);
   const result = useMemo(() => computeFretboard(params), [params]);
+  const [tab, setTab] = useState<ViewTab>('top');
 
   return (
     <div className="app">
@@ -33,7 +41,31 @@ export function App() {
         <main>
           {result.ok ? (
             <>
-              <TopView2D geometry={result.geometry} unit={unit} />
+              <div role="tablist" className="view-tabs" aria-label={t('view.tabsLabel')}>
+                {TABS.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`tab-${id}`}
+                    aria-selected={tab === id}
+                    aria-controls="view-panel"
+                    onClick={() => setTab(id)}
+                  >
+                    {t(`view.tab.${id}`)}
+                  </button>
+                ))}
+              </div>
+              <div role="tabpanel" id="view-panel" aria-labelledby={`tab-${tab}`}>
+                {tab === 'top' ? (
+                  <TopView2D geometry={result.geometry} unit={unit} />
+                ) : (
+                  <Suspense fallback={<p className="view-message">{t('view.loading3d')}</p>}>
+                    <View3D params={result.params} geometry={result.geometry} />
+                  </Suspense>
+                )}
+              </div>
+              <CrossSections params={result.params} geometry={result.geometry} unit={unit} />
               <DerivedInfo geometry={result.geometry} unit={unit} />
             </>
           ) : (

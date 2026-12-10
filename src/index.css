@@ -183,3 +183,67 @@ aside {
 .invalid {
   color: #b3261e;
 }
+.view-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: -1px;
+}
+.view-tabs button {
+  border: 1px solid #ddd;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: #ebe7df;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+}
+.view-tabs button[aria-selected='true'] {
+  background: #fff;
+  font-weight: 600;
+}
+.view-3d .canvas-container {
+  height: min(60vh, 520px);
+  border: 1px solid #ddd;
+  border-radius: 0 6px 6px 6px;
+  overflow: hidden;
+}
+.view-3d .field.checkbox {
+  margin: 0.5rem 0;
+}
+.view-message {
+  padding: 2rem;
+  background: #fff;
+  border: 1px solid #ddd;
+}
+.cross-sections .cross-section-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+.cross-sections figure {
+  margin: 0;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+.cross-sections svg {
+  width: 100%;
+  height: auto;
+}
+.cross-sections .board {
+  fill: #6b4226;
+  stroke: #2b1a0e;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.cross-sections .centerline {
+  stroke: #999;
+  stroke-dasharray: 4 2;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.cross-sections figcaption {
+  font-size: 0.85rem;
+  color: #555;
+  text-align: center;
+}

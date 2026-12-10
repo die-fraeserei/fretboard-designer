@@ -80,6 +80,16 @@ As a result, almost all correctness can be verified with fast unit tests without
   - It is drawn directly in board millimetres via the group transform `matrix(0,-1,1,0,0,0)`: board Y maps to screen right (nut on the left) and board X maps to screen up (treble on top). This is the board seen from above (+Z).
   - It shows the outline, centerline, slots as rectangles (with blind-binding ends visible), outer strings, fret numbers, overall length and the widths at nut and end.
   - On a plain fretless board, dashed lines show the fret positions.
+- **3D view** (`ui/View3D.tsx`, iteration 3):
+  - Uses React Three Fiber and drei. It is **lazy-loaded** (`React.lazy`), so three.js (≈ 260 kB gzip) is only downloaded when the "3D view" tab is opened.
+  - The scene uses the board coordinates directly, with `camera.up = +Z`.
+  - Smooth shading on the radius and hard edges at slots and sides come from `toCreasedNormals` (30°).
+  - Orbit controls, an axis gizmo (X red, Y green, Z blue) and optional outer strings.
+  - If WebGL is missing, the view shows a message instead; an error boundary catches rendering errors.
+  - `preserveDrawingBuffer` is on, so the E2E test (and later an image export) can read the pixels.
+- **Testing the 3D view:**
+  - jsdom has no WebGL, so `src/test/setup.ts` replaces `View3D` with a stub in unit and component tests.
+  - Playwright tests the real rendering in headless Chromium (SwiftShader WebGL). The container exposes `data-ready` and `data-triangles`, and the test checks that enough canvas pixels have the wood colour.
 - **Dimensions panel** (`ui/DerivedInfo.tsx`): board length, fret count, max. crown thickness, the nut / 12th / end stations, and a fret table (distance from nut and from the previous fret, slot length).
 
 ## 4. Conventions
@@ -189,6 +199,8 @@ interpolation values in mm. The rules are:
   checking both ends suffices.
 - Slot depth, or fret line depth on fretless boards with lines, must be less than the edge thickness `T`.
 - Blind binding width must be positive and smaller than the narrowest half width.
+- Slots (fret slots, or fret lines on fretless boards) must not overlap: their width must be smaller than the smallest fret spacing, which is between the last two frets.
+- The extra length after the last fret must be more than half the slot width, so the last slot ends inside the board. A fretless board without lines has no minimum.
 
 ### 6.7 Module layout (iteration 1)
 
@@ -212,6 +224,30 @@ invariants such as edge thickness = T, frets strictly increasing, slots within t
 
 By default a fretless board has no slots. Optionally it gets **fret lines**: shallow engraved or inlay slots of
 configurable width and depth at the fret positions.
+
+### 6.9 Triangle mesh (iteration 3)
+
+`core/mesh/fretboardMesh.ts` builds the board as a **closed, consistently oriented triangle mesh**. The same mesh serves the 3D view and, from iteration 4, the STL export.
+
+- **Grid:**
+  - **Rows** (Y) lie exactly on every slot edge (`y_n ± w/2`), the nut and the board end. They are subdivided so they are at most 10 mm apart.
+  - **Columns** are given as `u ∈ [−1, 1]`, a fraction of the local half width, so the tapered board edges are exact (`u = ±1`). There are 24 uniform segments for the radius, plus the blind slot end columns.
+- **Cells:** every grid cell is either solid (top = `surfaceZ`) or part of a slot (top = `surfaceZ − depth`).
+- **Vertices:** each grid point has up to three vertices: **T** (top), **B** (slot bottom) and **D** (z = 0).
+- **Faces:** top cells, slot bottoms, the bottom face, vertical walls between solid and slot cells (along rows: slot walls; along columns: blind slot ends), and the four side walls. The side walls are triangulated as "ladders" between the vertical T/B/D chains of neighbouring boundary points, so there are no T-junctions.
+- Every triangle is oriented by comparing its normal with the known outward direction of its face.
+- **Blind slot ends** lie on the column `u = xMax / hw_narrow`. They are exact at the slot's narrower edge and at most a few µm further out at the wider edge, so the binding is never thinner than configured. Columns closer than `1e-5` in `u` are merged to avoid sliver triangles.
+- **Tests** (`core/mesh/analysis.ts`):
+  - Every undirected edge is shared by exactly 2 triangles and no directed edge is used twice (closed and consistently oriented).
+  - The Euler characteristic is `V − E + F = 2`.
+  - There are no degenerate triangles.
+  - The bounds are right, and slot bottoms lie exactly `depth` below the surface.
+  - The mesh volume (divergence theorem) matches the **analytic volume** (`core/geometry/volume.ts`: the exact section area of the circular arc, integrated with Simpson's rule, minus `depth × slot footprint`). It matches to 1e-6 for flat boards and 1e-3 for radiused boards (chord error). A convergence test checks that the error shrinks as the resolution grows.
+  - All of this also runs as a property test over random valid parameter sets.
+
+### 6.10 Profiles
+
+`core/geometry/section.ts` computes the board profile (without slots) at a position y. The UI shows the profiles at the nut, the 12th fret and the board end at true scale, all with the same scale. Each shows its crown thickness, width and edge thickness.
 
 ## 7. Exports
 
@@ -343,8 +379,8 @@ npm run build && npm run preview
 | 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs | done   |
 | 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding       | done   |
 | 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                      | done   |
-| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                   | next   |
-| 4   | DXF + STL export                                                                             |        |
+| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                   | done   |
+| 4   | DXF + STL export                                                                             | next   |
 | 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                   |        |
 | 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck             |        |
 | 7   | Front: thicknessing + outline profile                                                        |        |

@@ -34,7 +34,7 @@ describe('validateParams', () => {
     expect(codes({ ...nylon, edgeToTrebleString: -0.1 })).toContain(
       'edgeToTrebleString:mustNotBeNegative',
     );
-    expect(codes({ ...nylon, extraLength: 0 })).toEqual([]);
+    expect(codes({ ...nylon, extraLength: 0, fretless: true })).toEqual([]);
   });
 
   it.each([0, 37, 12.5])('rejects fret count %d', (fretCount) => {
@@ -90,6 +90,27 @@ describe('validateParams', () => {
     expect(codes({ ...fretless, fretLineDepth: 6 })).toEqual(['fretLineDepth:slotDepthTooDeep']);
     expect(codes({ ...fretless, fretLineWidth: 0 })).toEqual(['fretLineWidth:mustBePositive']);
     expect(codes({ ...nylon, fretLineWidth: 0 })).toEqual([]);
+  });
+
+  it('requires the extra length to hold the last slot', () => {
+    expect(codes({ ...nylon, extraLength: 0.3 })).toEqual(['extraLength:extraLengthTooShort']);
+    expect(codes({ ...nylon, extraLength: 0.31 })).toEqual([]);
+    // Fretless without lines has no slots, so no minimum applies.
+    expect(codes({ ...nylon, extraLength: 0, fretless: true })).toEqual([]);
+    expect(codes({ ...nylon, extraLength: 0.2, fretless: true, fretLines: true })).toEqual([
+      'extraLength:extraLengthTooShort',
+    ]);
+  });
+
+  it('rejects slots wider than the smallest fret spacing', () => {
+    // 650 mm scale, 19 frets: spacing between fret 18 and 19 = 650·(2^(−18/12) − 2^(−19/12)) ≈ 12.898 mm.
+    expect(codes({ ...nylon, fretSlotWidth: 12.95, extraLength: 20 })).toEqual([
+      'fretSlotWidth:slotsOverlap',
+    ]);
+    expect(codes({ ...nylon, fretSlotWidth: 12.85, extraLength: 20 })).toEqual([]);
+    expect(
+      codes({ ...nylon, fretless: true, fretLines: true, fretLineWidth: 12.95, extraLength: 20 }),
+    ).toEqual(['fretLineWidth:slotsOverlap']);
   });
 
   it('reports values in mm for message interpolation', () => {

@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { createElement } from 'react';
 import { cleanup } from '@testing-library/react';
 import i18n from '../i18n';
 import { initialDesign, useDesignStore } from '../state/designStore';
@@ -14,3 +15,8 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
 });
+
+// jsdom has no WebGL: the 3D view is replaced by a stub in unit/component tests and covered by Playwright.
+vi.mock('../ui/View3D', () => ({
+  View3D: () => createElement('div', { 'data-testid': 'view-3d-stub' }),
+}));

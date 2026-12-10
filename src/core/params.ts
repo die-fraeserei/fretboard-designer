@@ -89,6 +89,8 @@ export const VALIDATION_CODES = [
   'slotDepthTooDeep',
   'bindingTooWide',
   'boardTooNarrow',
+  'extraLengthTooShort',
+  'slotsOverlap',
 ] as const;
 
 export type ValidationCode = (typeof VALIDATION_CODES)[number];

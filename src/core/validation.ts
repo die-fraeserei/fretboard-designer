@@ -1,5 +1,6 @@
 import { MAX_FRETS, type FretboardParams, type ValidationIssue } from './params';
 import { boardLength, halfWidthAt } from './geometry/outline';
+import { fretDistance } from './geometry/scale';
 import { radiusAt } from './geometry/surface';
 
 const POSITIVE_FIELDS = [
@@ -79,6 +80,30 @@ export function validateParams(p: FretboardParams): ValidationIssue[] {
       code: 'slotDepthTooDeep',
       values: { max: p.thickness },
     });
+  }
+
+  // Slots (fret slots or fret lines) must not overlap each other, the nut edge or the board end.
+  const slotWidth = !p.fretless ? p.fretSlotWidth : p.fretLines ? p.fretLineWidth : null;
+  if (slotWidth !== null && slotWidth > 0) {
+    const n = p.fretCount;
+    const smallestGap =
+      n >= 2
+        ? fretDistance(p.scaleLength, n) - fretDistance(p.scaleLength, n - 1)
+        : 2 * fretDistance(p.scaleLength, 1);
+    if (slotWidth >= smallestGap) {
+      issues.push({
+        field: p.fretless ? 'fretLineWidth' : 'fretSlotWidth',
+        code: 'slotsOverlap',
+        values: { max: smallestGap },
+      });
+    }
+    if (p.extraLength <= slotWidth / 2) {
+      issues.push({
+        field: 'extraLength',
+        code: 'extraLengthTooShort',
+        values: { min: slotWidth / 2 },
+      });
+    }
   }
 
   if (p.blindBinding) {
