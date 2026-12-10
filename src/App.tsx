@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { computeFretboard } from './core/fretboard';
 import { useDesignStore } from './state/designStore';
+import { CamPanel } from './ui/CamPanel';
 import { CrossSections } from './ui/CrossSections';
 import { DerivedInfo } from './ui/DerivedInfo';
 import { ExportPanel } from './ui/ExportPanel';
@@ -15,8 +16,8 @@ import { UnitToggle } from './ui/UnitToggle';
 // three.js is large: load the 3D view only when it is first shown.
 const View3D = lazy(() => import('./ui/View3D').then((m) => ({ default: m.View3D })));
 
-type ViewTab = 'top' | '3d';
-const TABS: ViewTab[] = ['top', '3d'];
+type ViewTab = 'top' | '3d' | 'cam';
+const TABS: ViewTab[] = ['top', '3d', 'cam'];
 
 export function App() {
   const { t } = useTranslation();
@@ -60,6 +61,8 @@ export function App() {
               <div role="tabpanel" id="view-panel" aria-labelledby={`tab-${tab}`}>
                 {tab === 'top' ? (
                   <TopView2D geometry={result.geometry} unit={unit} />
+                ) : tab === 'cam' ? (
+                  <CamPanel params={result.params} geometry={result.geometry} unit={unit} />
                 ) : (
                   <Suspense fallback={<p className="view-message">{t('view.loading3d')}</p>}>
                     <View3D params={result.params} geometry={result.geometry} />

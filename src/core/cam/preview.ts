@@ -1,0 +1,177 @@
+import { CAM_CONFIG, type CamConfig } from '../../config/cam';
+import { CAM_STRATEGY, type CamStrategy } from '../../config/camStrategy';
+import type { FretboardGeometry } from '../fretboard';
+import type { FretboardParams } from '../params';
+import { buildBacksideProgram, buildFretSlotProgram, frontStockTop, stockRect } from './job';
+import type { Rect } from './ops/backside';
+import { postMasso } from './post/masso';
+import { simulateGcode } from './sim/gcode';
+import type { CamIssue } from './toolpath';
+
+/**
+ * Toolpath preview data for one setup (iteration 7, docs/design.md §8.9). The preview is built
+ * from the **posted G-code** (in mm), interpreted by the simulator, so it shows exactly what the
+ * machine receives. Segments to or from machine home (G28) are not drawable and are skipped.
+ */
+export type CamSide = 'back' | 'front';
+
+export type Vec3 = [number, number, number];
+
+export interface PreviewSegment {
+  from: Vec3;
+  to: Vec3;
+  rapid: boolean;
+  /** mm/min; 0 for rapids. */
+  feed: number;
+  /** 1-based G-code line number. */
+  line: number;
+  /** Operation id, e.g. `B1`. */
+  op: string;
+}
+
+export interface OperationStats {
+  id: string;
+  name: string;
+  toolNumber: number;
+  toolDiameter: number;
+  toolType: string;
+  spindleRpm: number;
+  /** First G-code line of the operation (its section comment). */
+  line: number;
+  cutLength: number;
+  rapidLength: number;
+  /** Estimated time in minutes: cuts at their feed, rapids at the machine's rapid rate. */
+  minutes: number;
+  zMin: number;
+  zMax: number;
+}
+
+export interface CamPreview {
+  side: CamSide;
+  gcode: string;
+  lines: string[];
+  segments: PreviewSegment[];
+  operations: OperationStats[];
+  toolChanges: number;
+  minutes: number;
+  /** Board placement: Z of the stock top (board coordinates are mapped as in `boardToMachine`). */
+  stockTop: number;
+  blankThickness: number;
+  stock: Rect;
+}
+
+export type CamPreviewResult =
+  { ok: true; preview: CamPreview } | { ok: false; issues: CamIssue[] };
+
+export interface CamPreviewOptions {
+  strategy?: CamStrategy;
+  config?: CamConfig;
+}
+
+const toVec = (p: { x: number; y: number; z: number }): Vec3 => [p.x, p.y, p.z];
+const finite = (v: Vec3) => v.every(Number.isFinite);
+const length3 = (a: Vec3, b: Vec3) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+
+export function buildCamPreview(
+  params: FretboardParams,
+  geometry: FretboardGeometry,
+  side: CamSide,
+  { strategy = CAM_STRATEGY, config = CAM_CONFIG }: CamPreviewOptions = {},
+): CamPreviewResult {
+  const build = side === 'back' ? buildBacksideProgram : buildFretSlotProgram;
+  const result = build(params, geometry, { strategy, config });
+  if (!result.ok) return result;
+  const { program } = result;
+  const gcode = postMasso(program, 'mm');
+  const lines = gcode.split('\n');
+  if (lines.at(-1) === '') lines.pop();
+
+  // Each section starts with the comment `(<id> <name>)` written by the post.
+  const starts = program.sections.map((s) => {
+    const index = lines.indexOf(`(${s.id} ${s.name})`);
+    if (index < 0) throw new Error(`section comment for ${s.id} not found`);
+    return { section: s, line: index + 1 };
+  });
+  const opAt = (line: number) => {
+    let current = starts[0]!;
+    for (const s of starts) if (s.line <= line) current = s;
+    return current.section.id;
+  };
+
+  const sim = simulateGcode(gcode);
+  if (sim.errors.length > 0) throw new Error(`generated G-code is invalid: ${sim.errors[0]}`);
+  const segments: PreviewSegment[] = sim.segments
+    .map((s) => ({
+      from: toVec(s.from),
+      to: toVec(s.to),
+      rapid: s.rapid,
+      feed: s.feed,
+      line: s.line,
+      op: opAt(s.line),
+    }))
+    .filter((s) => finite(s.from) && finite(s.to));
+
+  const operations: OperationStats[] = starts.map(({ section: s, line }) => {
+    const own = segments.filter((seg) => seg.op === s.id);
+    const zs = own.flatMap((seg) => [seg.from[2], seg.to[2]]);
+    let cutLength = 0;
+    let rapidLength = 0;
+    let minutes = 0;
+    for (const seg of own) {
+      const len = length3(seg.from, seg.to);
+      if (seg.rapid) {
+        rapidLength += len;
+        minutes += len / config.machine.rapidFeedrate;
+      } else {
+        cutLength += len;
+        minutes += seg.feed > 0 ? len / seg.feed : 0;
+      }
+    }
+    return {
+      id: s.id,
+      name: s.name,
+      toolNumber: s.tool.number,
+      toolDiameter: s.tool.diameter,
+      toolType: s.tool.type,
+      spindleRpm: s.spindleRpm,
+      line,
+      cutLength,
+      rapidLength,
+      minutes,
+      zMin: Math.min(...zs),
+      zMax: Math.max(...zs),
+    };
+  });
+
+  return {
+    ok: true,
+    preview: {
+      side,
+      gcode,
+      lines,
+      segments,
+      operations,
+      toolChanges: lines.filter((l) => / M6$/.test(l)).length,
+      minutes: operations.reduce((sum, o) => sum + o.minutes, 0),
+      stockTop: frontStockTop(geometry, config),
+      blankThickness: config.stock.blankThickness,
+      stock: stockRect(geometry, config),
+    },
+  };
+}
+
+/** Number of segments up to and including G-code line `line` (for clicking a listing line). */
+export function segmentsUpToLine(segments: PreviewSegment[], line: number): number {
+  let n = 0;
+  while (n < segments.length && segments[n]!.line <= line) n++;
+  return n;
+}
+
+/** Formats minutes as `m:ss`, or `h:mm:ss` from one hour. */
+export function formatDuration(minutes: number): string {
+  const total = Math.round(minutes * 60);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}

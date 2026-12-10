@@ -87,7 +87,8 @@
     "tabsLabel": "View",
     "tab": {
       "top": "Top view",
-      "3d": "3D view"
+      "3d": "3D view",
+      "cam": "CAM"
     },
     "loading3d": "Loading 3D view…",
     "noWebGL": "Your browser does not support WebGL, so the 3D view is not available.",
@@ -131,5 +132,38 @@
       "pinOutsideBoard": "The index pin at {{x}} / {{y}} from the centerline / nut does not fit inside the board.",
       "pinHoleTooDeep": "The index pin holes ({{depth}}) are as deep as the edge thickness ({{thickness}}) or deeper."
     }
+  },
+  "camView": {
+    "setup": "Setup",
+    "side": {
+      "back": "Backside (B1–B3)",
+      "front": "Frontside (fret slots)"
+    },
+    "operations": "Operations",
+    "opLabel": "{{id}} {{name}} – T{{tool}} Ø {{diameter}}",
+    "legend": "Solid: cutting moves, dashed: rapid moves.",
+    "toStart": "Back to start",
+    "stepBack": "Step back",
+    "stepForward": "Step forward",
+    "play": "Play",
+    "pause": "Pause",
+    "progress": "Toolpath progress",
+    "position": "Line {{line}} of {{total}}",
+    "listing": "G-code (mm)",
+    "canvasLabel": "Toolpath view: fixture, board and toolpaths in machine coordinates",
+    "stats": {
+      "title": "Statistics",
+      "op": "Operation",
+      "tool": "Tool",
+      "rpm": "RPM",
+      "cut": "Cutting length",
+      "rapid": "Rapid length",
+      "z": "Z range",
+      "time": "Est. time",
+      "total": "Total",
+      "toolChanges_one": "{{count}} tool change",
+      "toolChanges_other": "{{count}} tool changes"
+    },
+    "hint": "The preview shows the posted G-code (in mm) in machine coordinates: X0 Y0 is the fixture corner, Z0 the fixture top. Times are estimates from the feeds and a rapid rate of {{rapid}} mm/min, without acceleration or tool changes."
   }
 }

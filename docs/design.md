@@ -438,6 +438,7 @@ The stock and material values are temporary. They will move to material paramete
 | `units`                            | `mm`                   | Unit of all values in this file. The G-code output unit is chosen separately.                                                                                                                              |
 | `wcs.workOffset`                   | `G54`                  | Work offset used in both setups. Fusion WCS offset 0 equals G54.                                                                                                                                           |
 | `wcs.programNumber`                | `1001`                 | Program number (`O1001`), as in Fusion.                                                                                                                                                                    |
+| `machine.rapidFeedrate`            | `5000`                 | Rapid traverse rate in mm/min, only used for the time estimates in the CAM tab (§8.9). 5000 is the `highFeedrate` of the Fusion MASSO post; set it to the machine's real rapid rate.                       |
 | `fixture.name`                     | `Fretboard_Fixture v1` | Fixture name, as in Fusion.                                                                                                                                                                                |
 | `fixture.sizeX/Y/Z`                | `150 / 534.51 / 20`    | Fixture plate size. **Workpiece zero** is the corner of the fixture top at X 0, Y 0, which is the bass-side, body-end corner. Z 0 is the fixture top, which is also the glue face in the frontside setup.  |
 | `fixture.nut.x`, `fixture.nut.y`   | `75.0`, `494.51`       | **Distance from workpiece zero to the nut-side end of the board, on the centerline.** The board centerline is at X = 75.0.                                                                                 |
@@ -581,6 +582,36 @@ Comparisons allow for the 0.001 mm rounding of the G-code. Golden files (`core/c
 `steel-backside.nc`) catch unintended changes in the output; update them with `npx vitest run -u` after an intended
 change, and review the diff.
 
+### 8.9 Toolpath visualization (iteration 7)
+
+The **CAM** tab (next to Top view and 3D view) previews the programs of one setup at a time: **Backside (B1–B3)** or
+**Frontside (fret slots)**.
+
+- **Source:** `core/cam/preview.ts` posts the program **in mm** with the MASSO post and interprets it with the G-code
+  simulator, so the preview shows exactly what the machine receives (rounding included). Moves to and from machine home
+  (`G28`) are not drawn. Segments are assigned to operations by the section comments the post writes
+  (`(<id> <name>)`).
+- **Scene** (`ui/CamScene.tsx`, three.js, lazy-loaded like the 3D view), in machine coordinates with Z up:
+  - the fixture plate (top at Z 0) and the WCS axes at X0 Y0 Z0 (X red, Y green, Z blue);
+  - the board, semi-transparent, placed as in the setup: frontside as `boardToMachine` (§8.3); backside mirrored and
+    upside down, with its glue face at the faced thickness; on the backside also the blank (stock rectangle × blank
+    thickness);
+  - toolpaths coloured per operation, cuts solid and rapids dashed; the tool as a cylinder of its diameter at the
+    current position.
+- **Controls** (`ui/CamPanel.tsx`): operation toggles with colour legend (`id name – T# Ø`), a scrubber over the
+  segments with start / step / play-pause buttons (playback takes about 20 s for any program), and the G-code listing
+  next to the scene. The listing highlights the line of the current segment and follows playback; clicking a line moves
+  the playback position there.
+- **Statistics** per operation: tool, spindle speed, cutting and rapid length, Z range and estimated time; plus the
+  total time and the number of tool changes. Times are cut length / feed plus rapid length / `machine.rapidFeedrate`,
+  without acceleration and tool change times, so they are lower bounds.
+- When the program cannot be generated, the CAM issues (§8.1) are shown instead.
+- No material removal simulation (decided 2026-12-10); it can be added later as a heightfield.
+
+Tests: `core/cam/preview.test.ts` (posted G-code, operation assignment, stats, time estimate), `ui/CamPanel.test.tsx`
+(setup switch, toggles, scrubber, stepping, playback with fake timers, listing clicks, issues; the scene is stubbed) and
+`tests/e2e/cam.spec.ts` (real WebGL scene: drawn segment count follows the scrubber and listing clicks, both setups).
+
 ## 9. Internationalisation
 
 - All UI text goes through i18next keys; English (`en.json`) is the source of truth.
@@ -670,8 +701,8 @@ npm run build && npm run preview
 | 4   | DXF + STL export                                                                                                            | done   |
 | 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                  | done   |
 | 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                            | done   |
-| 7   | Toolpath visualization (details to be discussed when we get there)                                                          | next   |
-| 8   | Front: thicknessing + outline profile                                                                                       |        |
+| 7   | Toolpath visualization: CAM tab with fixture, board, toolpaths, playback, G-code listing and statistics                     | done   |
+| 8   | Front: thicknessing + outline profile                                                                                       | next   |
 | 9   | Radius surfacing                                                                                                            |        |
 | 10  | Fretless + fret lines, German translation, bass preset                                                                      |        |
 | 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns), replacing `src/config/cam.json` values |        |

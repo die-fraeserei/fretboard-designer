@@ -5,6 +5,9 @@
     "workOffset": "G54",
     "programNumber": 1001
   },
+  "machine": {
+    "rapidFeedrate": 5000
+  },
   "fixture": {
     "name": "Fretboard_Fixture v1",
     "sizeX": 150,

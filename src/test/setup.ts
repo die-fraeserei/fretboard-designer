@@ -20,3 +20,13 @@ afterEach(() => {
 vi.mock('../ui/View3D', () => ({
   View3D: () => createElement('div', { 'data-testid': 'view-3d-stub' }),
 }));
+
+// The CAM tab's three.js scene is stubbed the same way; it exposes its props for assertions.
+vi.mock('../ui/CamScene', () => ({
+  CamScene: (props: { cursor: number; visibleOps: string[] }) =>
+    createElement('div', {
+      'data-testid': 'cam-scene-stub',
+      'data-cursor': props.cursor,
+      'data-ops': props.visibleOps.join(','),
+    }),
+}));

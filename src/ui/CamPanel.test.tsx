@@ -1,0 +1,96 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { computeFretboard } from '../core/fretboard';
+import type { FretboardParams } from '../core/params';
+import { paramsFromPreset } from '../core/presets';
+import { CamPanel } from './CamPanel';
+
+function renderPanel(params: FretboardParams = paramsFromPreset('steel')) {
+  const r = computeFretboard(params);
+  if (!r.ok) throw new Error('invalid');
+  return render(<CamPanel params={params} geometry={r.geometry} unit="mm" />);
+}
+
+const scene = async () => screen.findByTestId('cam-scene-stub');
+const listing = () => screen.getByRole('list', { name: 'G-code (mm)' });
+const currentLine = () =>
+  within(listing())
+    .getAllByRole('listitem')
+    .find((li) => li.getAttribute('aria-current'));
+
+describe('CamPanel', () => {
+  it('shows the backside program by default with all operations', async () => {
+    renderPanel();
+    expect(screen.getByRole('radio', { name: 'Backside (B1–B3)' })).toBeChecked();
+    expect((await scene()).dataset.ops).toBe('B1,B2,B3');
+    expect(within(listing()).getAllByRole('listitem')[0]).toHaveTextContent('(1001)');
+    const stats = screen.getByRole('table', { name: 'Statistics' });
+    expect(within(stats).getByRole('rowheader', { name: 'B1 Planer' })).toBeInTheDocument();
+    expect(within(stats).getByText('2 tool changes')).toBeInTheDocument();
+  });
+
+  it('switches to the frontside program', async () => {
+    renderPanel();
+    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (fret slots)' }));
+    expect((await scene()).dataset.ops).toBe('F2');
+    expect(screen.getByRole('checkbox', { name: /F2 Fret Slots – T18 Ø 0.60 mm/ })).toBeChecked();
+  });
+
+  it('hides an operation when its checkbox is cleared', async () => {
+    renderPanel();
+    await userEvent.click(screen.getByRole('checkbox', { name: /B2 Index Pins/ }));
+    expect((await scene()).dataset.ops).toBe('B1,B3');
+  });
+
+  it('scrubs the playback position and highlights the G-code line', async () => {
+    renderPanel();
+    const slider = screen.getByRole('slider', { name: 'Toolpath progress' });
+    const total = Number(slider.getAttribute('max'));
+    expect((await scene()).dataset.cursor).toBe(String(total));
+    fireEvent.change(slider, { target: { value: '3' } });
+    expect((await scene()).dataset.cursor).toBe('3');
+    const line = currentLine();
+    expect(line).toBeDefined();
+    expect(screen.getByText(/^Line \d+ of \d+$/)).toHaveTextContent(
+      `Line ${line!.querySelector('.line-number')!.textContent} of`,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Step forward' }));
+    expect((await scene()).dataset.cursor).toBe('4');
+    await userEvent.click(screen.getByRole('button', { name: 'Step back' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to start' }));
+    expect((await scene()).dataset.cursor).toBe('0');
+  });
+
+  it('jumps to a G-code line when it is clicked', async () => {
+    renderPanel();
+    const items = within(listing()).getAllByRole('listitem');
+    const target = items.find((li) => li.textContent?.endsWith('T1 M6'))!;
+    await userEvent.click(target);
+    expect(target).toHaveAttribute('aria-current', 'true');
+    expect(Number((await scene()).dataset.cursor)).toBeGreaterThan(0);
+  });
+
+  it('plays the toolpath from the start', async () => {
+    vi.useFakeTimers();
+    try {
+      renderPanel();
+      fireEvent.click(screen.getByRole('button', { name: 'Back to start' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(500));
+      const cursor = Number(screen.getByTestId('cam-scene-stub').dataset.cursor);
+      expect(cursor).toBeGreaterThan(0);
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows CAM issues instead of the preview', async () => {
+    renderPanel({ ...paramsFromPreset('steel'), fretSlotWidth: 0.5 });
+    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (fret slots)' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('wider than the slot');
+    expect(screen.queryByTestId('cam-scene-stub')).not.toBeInTheDocument();
+  });
+});

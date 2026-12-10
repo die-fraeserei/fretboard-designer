@@ -257,3 +257,108 @@ aside {
   color: #666;
   font-size: 0.85rem;
 }
+.cam-panel {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 0 6px 6px 6px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.cam-ops {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+}
+.cam-ops legend {
+  float: left;
+  margin-right: 0.5rem;
+}
+.cam-ops label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.cam-ops .swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 2px;
+}
+.cam-playback {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.cam-playback input[type='range'] {
+  flex: 1;
+}
+.cam-position {
+  font-variant-numeric: tabular-nums;
+  min-width: 10rem;
+  text-align: right;
+}
+.cam-main {
+  display: grid;
+  grid-template-columns: 1fr 22rem;
+  gap: 0.75rem;
+}
+@media (max-width: 1100px) {
+  .cam-main {
+    grid-template-columns: 1fr;
+  }
+}
+.cam-main .canvas-container {
+  height: min(60vh, 520px);
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.gcode-listing {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  height: min(60vh, 520px);
+  overflow: auto;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  white-space: pre;
+}
+.gcode-listing li {
+  padding: 0 0.4rem;
+  cursor: pointer;
+}
+.gcode-listing li.current {
+  background: #fde68a;
+}
+.gcode-listing .line-number {
+  display: inline-block;
+  width: 3.5rem;
+  color: #999;
+  text-align: right;
+  margin-right: 0.75rem;
+  user-select: none;
+}
+.cam-stats {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.cam-stats caption {
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+.cam-stats th,
+.cam-stats td {
+  border-bottom: 1px solid #eee;
+  padding: 0.2rem 0.6rem;
+  text-align: left;
+}

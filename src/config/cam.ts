@@ -17,6 +17,10 @@ export const camConfigSchema = z.object({
     workOffset: z.string().regex(/^G5[4-9]$/),
     programNumber: z.number().int().positive(),
   }),
+  machine: z.object({
+    /** Rapid traverse rate (mm/min), only used to estimate machining times. */
+    rapidFeedrate: positive,
+  }),
   fixture: z.object({
     name: z.string().min(1),
     sizeX: positive,
