@@ -60,6 +60,28 @@ params ──► core/geometry ──► 2D SVG view
 
 As a result, almost all correctness can be verified with fast unit tests without a browser.
 
+### 3.1 UI and state (iteration 2)
+
+- **State** lives in one zustand store, `state/designStore.ts`. It holds `params` (always mm) and `unit` (display unit only). It is persisted to `localStorage` under `fretboard-designer.design`, and data loaded from storage is validated with the zod schema. Invalid stored data is discarded.
+- **Shareable URL:** the URL hash always contains the current design as `#design=<base64url(JSON)>`, with a format version (`core/share.ts`). The address bar is therefore always a share link; "Copy share link" copies it. On startup, a valid design in the URL wins over `localStorage`.
+- **Language** is persisted separately (`fretboard-designer.language`) and also sets `<html lang>`.
+- **Number inputs** (`ui/NumberField.tsx`):
+  - Values are shown in the display unit, with up to 3 decimals for mm and 4 for inches, without trailing zeros.
+  - While a field has focus, the raw text is kept, so partial input like `6.` is not reformatted. Every parseable keystroke updates the model (live preview). On blur the field shows the formatted value.
+  - A **decimal comma** is accepted as well as a point.
+  - Non-numeric text shows "Please enter a number." and leaves the model unchanged.
+- **Validation messages** appear at the field (`aria-invalid` and `aria-describedby`). The main area lists all issues instead of the drawing. Interpolated lengths are shown in the display unit.
+- **Radius:** a single "Flat (no radius)" checkbox switches both ends together, so the invalid mixed state can't be selected in the UI. Switching to radiused uses 406.4 mm (16″), or keeps existing values.
+- **Conditional fields:**
+  - The binding width is shown only with blind binding.
+  - On fretless boards the slot width and depth are hidden. Fret line width and depth appear once fret lines are enabled.
+- **Presets:** choosing a preset replaces all parameters. If the values differ from the preset, the panel shows "Modified from preset" with a reset button.
+- **2D top view** (`ui/TopView2D.tsx`, SVG):
+  - It is drawn directly in board millimetres via the group transform `matrix(0,-1,1,0,0,0)`: board Y maps to screen right (nut on the left) and board X maps to screen up (treble on top). This is the board seen from above (+Z).
+  - It shows the outline, centerline, slots as rectangles (with blind-binding ends visible), outer strings, fret numbers, overall length and the widths at nut and end.
+  - On a plain fretless board, dashed lines show the fret positions.
+- **Dimensions panel** (`ui/DerivedInfo.tsx`): board length, fret count, max. crown thickness, the nut / 12th / end stations, and a fret table (distance from nut and from the previous fret, slot length).
+
 ## 4. Conventions
 
 ### 4.1 Units
@@ -320,8 +342,8 @@ npm run build && npm run preview
 | --- | -------------------------------------------------------------------------------------------- | ------ |
 | 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs | done   |
 | 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding       | done   |
-| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                      | next   |
-| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                   |        |
+| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                      | done   |
+| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                   | next   |
 | 4   | DXF + STL export                                                                             |        |
 | 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                   |        |
 | 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck             |        |

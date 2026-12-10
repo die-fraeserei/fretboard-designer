@@ -26,32 +26,160 @@ body {
 main {
   padding: 1.25rem;
 }
-.status {
-  color: #777;
-  font-style: italic;
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
 }
-.geometry-debug dl.summary {
+.unit-toggle {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.5rem;
+}
+.unit-toggle legend {
+  float: left;
+  margin-right: 0.5rem;
+}
+.share-status {
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 22rem 1fr;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+aside {
+  padding: 1rem;
+  border-right: 1px solid #ddd;
+}
+.parameter-panel fieldset {
+  border: 1px solid #d8d4cc;
+  border-radius: 6px;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  background: #fff;
+}
+.parameter-panel legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+.field {
+  display: grid;
+  grid-template-columns: 1fr 9rem;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0.35rem 0;
+}
+.field.checkbox {
+  display: flex;
+  gap: 0.5rem;
+}
+.input-with-unit {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.input-with-unit input {
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.input-with-unit input[aria-invalid='true'] {
+  border-color: #b3261e;
+  background: #fdeceb;
+}
+.unit {
+  width: 2rem;
+  color: #666;
+  font-size: 0.85rem;
+}
+.field-error {
+  grid-column: 1 / -1;
+  color: #b3261e;
+  font-size: 0.85rem;
+}
+.modified {
+  font-size: 0.85rem;
+  color: #6a4b00;
+}
+.top-view {
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+.top-view .board {
+  fill: #6b4226;
+  stroke: #2b1a0e;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.top-view .slot {
+  fill: #e8e2d6;
+}
+.top-view .slot.fretLine {
+  fill: #c9b48a;
+}
+.top-view .fret-position {
+  stroke: #c9b48a;
+  stroke-dasharray: 2 2;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.top-view .centerline {
+  stroke: #e0c9a6;
+  stroke-dasharray: 6 3 1 3;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.top-view .string {
+  stroke: #d0d0d0;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.top-view text {
+  fill: #444;
+  font-family: system-ui, sans-serif;
+}
+.top-view .dimension line {
+  stroke: #666;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.derived-info table {
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+.derived-info th,
+.derived-info td {
+  padding: 0.2rem 0.75rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.derived-info th[scope='row'] {
+  text-align: left;
+}
+.derived-info dl.summary {
   display: grid;
   grid-template-columns: max-content max-content;
   gap: 0.25rem 1rem;
 }
-.geometry-debug dd {
+.derived-info dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-.geometry-debug table {
-  border-collapse: collapse;
-  margin: 1rem 0;
-}
-.geometry-debug th,
-.geometry-debug td {
-  padding: 0.25rem 0.75rem;
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-.geometry-debug pre {
-  max-height: 24rem;
-  overflow: auto;
-  background: #fff;
-  padding: 0.5rem;
+.invalid {
+  color: #b3261e;
 }

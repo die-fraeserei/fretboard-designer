@@ -1,8 +1,6 @@
 {
   "app": {
-    "title": "Fretboard Designer",
-    "tagline": "Design fretboards for guitars, basses and other fretted (or fretless) instruments.",
-    "status": "Work in progress: iteration 1 (geometry core). Below is a debug view of the computed geometry."
+    "title": "Fretboard Designer"
   },
   "language": {
     "label": "Language",
@@ -12,7 +10,8 @@
   "presets": {
     "label": "Instrument type",
     "nylon": "Nylon-string guitar",
-    "steel": "Steel-string guitar"
+    "steel": "Steel-string guitar",
+    "custom": "Custom"
   },
   "params": {
     "instrumentType": "Instrument type",
@@ -44,19 +43,54 @@
     "radiusTooSmall": "Radius must be larger than half the board width ({{min}}) along the whole board.",
     "slotDepthTooDeep": "Must be less than the edge thickness ({{max}}).",
     "bindingTooWide": "Must be less than half the narrowest board width ({{max}}).",
-    "boardTooNarrow": "The width taper makes the board too narrow (zero or negative width)."
+    "boardTooNarrow": "The width taper makes the board too narrow (zero or negative width).",
+    "notANumber": "Please enter a number."
   },
   "geometry": {
     "length": "Board length",
     "frets": "Frets",
-    "slots": "Slots",
     "nut": "Nut",
     "twelfth": "12th fret",
     "end": "Board end",
     "width": "Width",
     "crownThickness": "Crown thickness",
     "maxCrownThickness": "Max. crown thickness",
-    "rawData": "Raw geometry data (JSON, mm)",
     "invalid": "The parameters are invalid:"
+  },
+  "panel": {
+    "title": "Fretboard parameters",
+    "instrument": "Instrument",
+    "modified": "Modified from preset.",
+    "reset": "Reset to preset",
+    "scale": "Scale & frets",
+    "widths": "Width & strings",
+    "radius": "Radius & thickness",
+    "flat": "Flat (no radius)",
+    "slots": "Fret slots"
+  },
+  "units": {
+    "label": "Units",
+    "mm": "mm",
+    "in": "inch"
+  },
+  "share": {
+    "button": "Copy share link",
+    "copied": "Link copied to clipboard.",
+    "failed": "Could not copy. Please copy the address from the browser bar."
+  },
+  "view": {
+    "topViewLabel": "Top view of the fretboard",
+    "treble": "Treble",
+    "bass": "Bass"
+  },
+  "info": {
+    "title": "Dimensions",
+    "station": "Position",
+    "position": "Distance from nut",
+    "fretTable": "Fret positions",
+    "fret": "Fret",
+    "fromNut": "From nut",
+    "fromPrevious": "From previous fret",
+    "slotLength": "Slot length"
   }
 }
