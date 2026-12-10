@@ -352,7 +352,7 @@ mm. Fixture coordinates are **machine WCS** coordinates. The operations themselv
 - `boardToMachine` maps board coordinates to machine coordinates.
 - `indexPinsOnBoard` reports the pin positions relative to the nut.
 
-The stock and material values are temporary. They will move to material parameters in the UI (iteration 10, §12).
+The stock and material values are temporary. They will move to material parameters in the UI (iteration 11, §12).
 
 | Key                                | Value                  | Meaning                                                                                                                                                                                                    |
 | ---------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -411,7 +411,7 @@ differ, and the schema rejects stock to leave on operations that are not marked 
 | --- | ------------------- | ----------------- | --------------------- | --- | ----- | ----------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- | ---------------------- |
 | B1  | Fretboard Backside  | Planer            | face                  | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Faces the glue side flat across the whole stock, down to the facing target (§8.6).                       | stock top → facing target (§8.6)                     | ≤ 1 + finishing 0.5 (`material` in cam.json) | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
 | B2  | Fretboard Backside  | Index Pins        | drill                 | 1   | 24000 | – / 1000 / –                  | Drills the index pin holes (tool Ø = pin Ø) with a plain drilling cycle.                                 | hole top → pin hole depth (`indexPins.depthInBoard`) | one level                                    | –                            | –                                                                   | 0 / 0                  |
-| B3  | Fretboard Backside  | Rough Contour     | 2D contour (roughing) | 1   | 24000 | 1500 / 1500 / 1500            | Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours. | stock top → fixture top (Z 0)                        | one level                                    | 2 × 0.6 finishing            | profile ramp 2°, ≤ 3 per ramp                                       | 3 / 0                  |
+| B3  | Fretboard Backside  | Rough Contour     | 2D contour (roughing) | 1   | 24000 | 1500 / 500 / 1500             | Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours. | stock top → fixture top (Z 0)                        | one level                                    | –                            | profile ramp 2°, ≤ 3 per ramp                                       | 3 / 0                  |
 | F1  | Fretboard Frontside | Fretboard Radius  | parallel              | 9   | 24000 | 2000 / 500 / 1000             | Machines the radiused top surface, removing the backside allowance.                                      | stock top → surface                                  | one level                                    | 0.75, passes along Y, zigzag | lead arcs R 0.8                                                     | 0 / 0                  |
 | F2  | Fretboard Frontside | Fret Slots        | slot                  | 18  | 24000 | 1000 / 333 / 1000             | Cuts the fret slots at constant depth below the radiused surface; blind slots stop at the binding.       | surface → slot depth below the surface               | ≤ 0.5                                        | –                            | profile ramp 2°, ≤ 0.75 per ramp; retract 1; feed height 0.5        | 0 / 0                  |
 | F3  | Fretboard Frontside | Contour Soundhole | 2D contour            | 1   | 24000 | 1000 / 1500 / –               | Cuts the body end of the board as an open contour.                                                       | stock top → fixture top (Z 0)                        | ≤ 2, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
@@ -490,7 +490,7 @@ In addition, golden-file snapshots are kept for each preset.
 
 - All UI text goes through i18next keys; English (`en.json`) is the source of truth.
 - Other locales may be partial and fall back to English.
-- A unit test ensures that no locale contains keys that are missing in English. Once German is complete (iteration 9),
+- A unit test ensures that no locale contains keys that are missing in English. Once German is complete (iteration 10),
   the test will also require full coverage.
 
 ## 10. Testing strategy
@@ -575,8 +575,9 @@ npm run build && npm run preview
 | 4   | DXF + STL export                                                                                                            | done   |
 | 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                  | next   |
 | 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                            |        |
-| 7   | Front: thicknessing + outline profile                                                                                       |        |
-| 8   | Radius surfacing                                                                                                            |        |
-| 9   | Fretless + fret lines, German translation, bass preset                                                                      |        |
-| 10  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns), replacing `src/config/cam.json` values |        |
-| 11  | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                                                         |        |
+| 7   | Toolpath visualization (details to be discussed when we get there)                                                          |        |
+| 8   | Front: thicknessing + outline profile                                                                                       |        |
+| 9   | Radius surfacing                                                                                                            |        |
+| 10  | Fretless + fret lines, German translation, bass preset                                                                      |        |
+| 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns), replacing `src/config/cam.json` values |        |
+| 12  | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                                                         |        |
