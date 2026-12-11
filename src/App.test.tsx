@@ -18,9 +18,25 @@ describe('App', () => {
 
   it('switches the language to German and remembers it', async () => {
     render(<App />);
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: /language/i }), 'de');
+    const languages = screen.getByRole('group', { name: 'Language' });
+    expect(within(languages).getByRole('button', { name: 'English' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await userEvent.click(within(languages).getByRole('button', { name: 'Deutsch' }));
     expect(screen.getByRole('heading', { name: 'Griffbrett-Designer' })).toBeInTheDocument();
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('de');
+    const sprachen = screen.getByRole('group', { name: 'Sprache' });
+    expect(within(sprachen).getByRole('button', { name: 'Deutsch' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // German comes first, the UK flag stands for English.
+    expect(
+      within(sprachen)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('lang')),
+    ).toEqual(['de', 'en']);
   });
 
   it('updates the drawing when a parameter changes', async () => {

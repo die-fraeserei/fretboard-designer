@@ -2,6 +2,7 @@ import en from './locales/en.json';
 import de from './locales/de.json';
 import { PARAM_KEYS, VALIDATION_CODES } from '../core/params';
 import { presetIds } from '../core/presets';
+import { DEFAULT_LANGUAGE, initialLanguage, LANGUAGE_STORAGE_KEY } from '.';
 
 type Tree = { [key: string]: string | Tree };
 
@@ -12,6 +13,21 @@ function keys(tree: Tree, prefix = ''): string[] {
 }
 
 const enKeys = new Set(keys(en));
+
+describe('initial language', () => {
+  it('is German when nothing is stored', () => {
+    localStorage.clear();
+    expect(DEFAULT_LANGUAGE).toBe('de');
+    expect(initialLanguage()).toBe('de');
+  });
+
+  it('is the stored language if it is supported', () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
+    expect(initialLanguage()).toBe('en');
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'fr');
+    expect(initialLanguage()).toBe('de');
+  });
+});
 
 describe('locales', () => {
   it('German has no keys that are missing in English (English is the source)', () => {

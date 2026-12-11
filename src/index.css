@@ -362,3 +362,29 @@ aside {
   padding: 0.2rem 0.6rem;
   text-align: left;
 }
+.language-select {
+  display: flex;
+  gap: 0.35rem;
+}
+.language-select button {
+  display: inline-flex;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  opacity: 0.55;
+}
+.language-select button:hover,
+.language-select button:focus-visible {
+  opacity: 0.85;
+}
+.language-select button[aria-pressed='true'] {
+  border-color: #fff;
+  opacity: 1;
+}
+.language-select svg {
+  display: block;
+  width: 30px;
+  height: 18px;
+}

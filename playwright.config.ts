@@ -12,6 +12,17 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}${BASE_PATH}`,
     trace: 'on-first-retry',
+    // The app starts in German; the specs are written against the English texts, so they start
+    // with English stored. tests/e2e/i18n.spec.ts checks the German default with empty storage.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://localhost:${PORT}`,
+          localStorage: [{ name: 'fretboard-designer.language', value: 'en' }],
+        },
+      ],
+    },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // E2E runs against the production build to also verify the GitHub Pages base path.

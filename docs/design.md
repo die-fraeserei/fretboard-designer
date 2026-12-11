@@ -693,7 +693,14 @@ Tests (`core/cam/frontside.test.ts`, on the posted G-code):
 - Terminology: Sattel (nut), Mensur (scale length), Bundschlitz (fret slot), Diskant/Bass (treble/bass side),
   Rückseite/Vorderseite (backside/frontside), Aufspannung (setup). Operation names (`B1 Planer`, …) come from
   `cam-strategy.json` and are not translated.
-- The language is chosen in the header, stored in `localStorage` and set as `<html lang>`.
+- **German is the default language** (decided 2026-12-11); English is used only when stored. `index.html` declares
+  `lang="de"`, and the active language is set as `<html lang>`.
+- The language is chosen in the header with **flag buttons** (inline SVG, since emoji flags do not render on Windows):
+  the German flag for German (first), the UK flag for English. The buttons are a labelled group (`Sprache` /
+  `Language`); each has the language name as its accessible name and `aria-pressed` for the active one. The choice is
+  stored in `localStorage`.
+- The Playwright specs are written against the English texts, so `playwright.config.ts` starts them with English
+  stored; `tests/e2e/i18n.spec.ts` checks the German default with empty storage.
 - Numbers keep the decimal point in every language; input fields accept only the point.
 
 ## 10. Testing strategy

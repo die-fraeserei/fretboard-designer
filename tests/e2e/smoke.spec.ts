@@ -10,11 +10,3 @@ test('app loads under the GitHub Pages base path without errors', async ({ page 
   await expect(page.getByTestId('top-view')).toBeVisible();
   expect(errors).toEqual([]);
 });
-
-test('language can be switched to German and is remembered', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('combobox', { name: /language/i }).selectOption('de');
-  await expect(page.getByRole('heading', { name: 'Griffbrett-Designer' })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole('heading', { name: 'Griffbrett-Designer' })).toBeVisible();
-});
