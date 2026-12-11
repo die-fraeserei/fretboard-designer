@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "units": "mm",
   "wcs": {
     "workOffset": "G54",
@@ -8,48 +8,67 @@
   "machine": {
     "rapidFeedrate": 5000
   },
-  "fixture": {
-    "name": "Fretboard_Fixture v1",
-    "sizeX": 150,
-    "sizeY": 534.51,
-    "sizeZ": 20,
-    "nut": {
-      "x": 75.0,
-      "y": 494.51
-    },
-    "boardDirection": "-Y",
-    "trebleSide": "+X",
-    "indexPins": {
-      "diameter": 6,
-      "depthInBoard": 3.5,
-      "positions": [
-        {
-          "x": 62.0,
-          "y": 480.86
-        },
-        {
-          "x": 88.0,
-          "y": 480.86
-        },
-        {
-          "x": 59.141,
-          "y": 137.992
-        },
-        {
-          "x": 90.859,
-          "y": 137.992
-        }
-      ]
+  "fixtures": [
+    {
+      "id": "guitar",
+      "name": "Fretboard_Fixture v1",
+      "sizeX": 150,
+      "sizeY": 534.51,
+      "sizeZ": 20,
+      "nut": {
+        "x": 75.0,
+        "y": 494.51
+      },
+      "boardDirection": "-Y",
+      "trebleSide": "+X",
+      "indexPins": {
+        "diameter": 6,
+        "depthInBoard": 3.5,
+        "positions": [
+          {
+            "x": 62.0,
+            "y": 480.86
+          },
+          {
+            "x": 88.0,
+            "y": 480.86
+          },
+          {
+            "x": 59.141,
+            "y": 137.992
+          },
+          {
+            "x": 90.859,
+            "y": 137.992
+          }
+        ]
+      }
     }
-  },
+  ],
+  "materials": [
+    {
+      "id": "ebony",
+      "facingMaxStepdown": 1,
+      "facingFinishingStepdown": 0.5
+    },
+    {
+      "id": "rosewood",
+      "facingMaxStepdown": 1,
+      "facingFinishingStepdown": 0.5
+    },
+    {
+      "id": "maple",
+      "facingMaxStepdown": 1.5,
+      "facingFinishingStepdown": 0.5
+    }
+  ],
   "stock": {
-    "blankThickness": 9,
-    "sideOffset": 10,
-    "backsideAllowance": 1
+    "sideOffset": 10
   },
-  "material": {
-    "name": "ebony",
-    "facingMaxStepdown": 1,
-    "facingFinishingStepdown": 0.5
+  "jobDefaults": {
+    "fixture": "guitar",
+    "material": "ebony",
+    "blankThickness": 9,
+    "backsideAllowance": 1
   }
 }

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { computeFretboard } from '../core/fretboard';
 import { paramsFromPreset } from '../core/presets';
+import { useDesignStore } from '../state/designStore';
 import { ExportPanel } from './ExportPanel';
 import * as download from './download';
 
@@ -79,6 +80,19 @@ describe('ExportPanel G-code', () => {
     expect(spy).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Tool T18 (0.60 mm) is wider than the slot (0.50 mm).',
+    );
+  });
+
+  it('refuses G-code while the material & blank settings are invalid', async () => {
+    useDesignStore.setState((st) => ({ job: { ...st.job, blankThickness: -1 } }));
+    const spy = vi.spyOn(download, 'downloadFile').mockImplementation(() => {});
+    render(<ExportPanel params={steel} geometry={steelGeometry()} unit="mm" />);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Download G-code: backside (B1–B3)' }),
+    );
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The material & blank settings are invalid',
     );
   });
 });

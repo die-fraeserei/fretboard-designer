@@ -4,20 +4,32 @@ import { isPresetId, presetIds } from '../core/presets';
 import { currentPresetId, isModified, useDesignStore } from '../state/designStore';
 import { CheckboxField } from './CheckboxField';
 import { messagesByField } from './issues';
+import { FIXTURES, MATERIALS } from '../config/cam';
+import { JOB_LENGTH_KEYS, validateJob, type JobLengthKey } from '../core/jobParams';
 import { NumberField } from './NumberField';
+import { Section } from './Section';
+import { formatInputValue } from '../core/units';
 
 type NumericKey = {
   [K in ParamKey]: NonNullable<FretboardParams[K]> extends number ? K : never;
 }[ParamKey];
 
-export function ParameterPanel({ issues }: { issues: ValidationIssue[] }) {
+interface ParameterPanelProps {
+  issues: ValidationIssue[];
+  /** Max. crown thickness of the (valid) board, to check the blank thickness; null if invalid. */
+  maxCrownThickness?: number | null;
+}
+
+export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPanelProps) {
   const { t } = useTranslation();
-  const { params, unit, setParam, setFlat, applyPreset } = useDesignStore();
+  const { params, unit, job, setParam, setFlat, applyPreset } = useDesignStore();
+  const { setJobValue, setFixture, setMaterial } = useDesignStore();
+  const jobErrors = messagesByField(validateJob(job, maxCrownThickness), unit, t);
   const errors = messagesByField(issues, unit, t);
   const presetId = currentPresetId(params);
   const flat = params.radiusAtNut === null && params.radiusAt12 === null;
 
-  const num = (key: NumericKey, kind: 'length' | 'count' = 'length') => {
+  const num = (key: NumericKey, kind: 'length' | 'count' = 'length', wide = false) => {
     const value = params[key];
     if (value === null) return null;
     return (
@@ -28,11 +40,30 @@ export function ParameterPanel({ issues }: { issues: ValidationIssue[] }) {
         value={value}
         kind={kind}
         unit={unit}
+        wide={wide}
         errors={errors[key]}
         onChange={(v) => setParam(key, v)}
       />
     );
   };
+  const jobNum = (key: JobLengthKey) => (
+    <NumberField
+      key={key}
+      testId={`job-${key}`}
+      label={t(`job.${key}`)}
+      value={job[key]}
+      kind="length"
+      unit={unit}
+      errors={jobErrors[key]}
+      onChange={(v) => setJobValue(key, v)}
+    />
+  );
+  const hasError = (...keys: ParamKey[]) => keys.some((k) => (errors[k]?.length ?? 0) > 0);
+  const slotSummary = params.fretless
+    ? params.fretLines
+      ? `${t('params.fretLines')}`
+      : t('params.fretless')
+    : `${formatInputValue(params.fretSlotWidth, unit)} × ${formatInputValue(params.fretSlotDepth, unit)} ${unit}`;
 
   return (
     <form
@@ -40,9 +71,8 @@ export function ParameterPanel({ issues }: { issues: ValidationIssue[] }) {
       onSubmit={(e) => e.preventDefault()}
       aria-label={t('panel.title')}
     >
-      <fieldset>
-        <legend>{t('panel.instrument')}</legend>
-        <div className="field">
+      <Section id="instrument" title={t('panel.instrument')}>
+        <div className="field framed full">
           <label htmlFor="preset">{t('presets.label')}</label>
           <select
             id="preset"
@@ -58,40 +88,60 @@ export function ParameterPanel({ issues }: { issues: ValidationIssue[] }) {
           </select>
         </div>
         {presetId !== null && isModified(params) && (
-          <div className="modified">
+          <div className="modified full">
             <span>{t('panel.modified')}</span>{' '}
             <button type="button" onClick={() => applyPreset(presetId)}>
               {t('panel.reset')}
             </button>
           </div>
         )}
-      </fieldset>
+      </Section>
 
-      <fieldset>
-        <legend>{t('panel.scale')}</legend>
+      <Section
+        id="scale"
+        title={t('panel.scale')}
+        forceOpen={hasError('scaleLength', 'fretCount', 'extraLength')}
+      >
         {num('scaleLength')}
         {num('fretCount', 'count')}
-        {num('extraLength')}
-      </fieldset>
+        {num('extraLength', 'length', true)}
+      </Section>
 
-      <fieldset>
-        <legend>{t('panel.widths')}</legend>
+      <Section
+        id="widths"
+        title={t('panel.widths')}
+        forceOpen={hasError('widthAtNut', 'widthAt12', 'edgeToBassString', 'edgeToTrebleString')}
+      >
         {num('widthAtNut')}
         {num('widthAt12')}
         {num('edgeToBassString')}
         {num('edgeToTrebleString')}
-      </fieldset>
+      </Section>
 
-      <fieldset>
-        <legend>{t('panel.radius')}</legend>
+      <Section
+        id="radius"
+        title={t('panel.radius')}
+        forceOpen={hasError('radiusAtNut', 'radiusAt12', 'thickness')}
+      >
         <CheckboxField label={t('panel.flat')} checked={flat} onChange={setFlat} />
         {num('radiusAtNut')}
         {num('radiusAt12')}
-        {num('thickness')}
-      </fieldset>
+        {num('thickness', 'length', true)}
+      </Section>
 
-      <fieldset>
-        <legend>{t('panel.slots')}</legend>
+      <Section
+        id="slots"
+        title={t('panel.slots')}
+        defaultOpen={false}
+        summary={slotSummary}
+        forceOpen={hasError(
+          'fretSlotWidth',
+          'fretSlotDepth',
+          'fretLineWidth',
+          'fretLineDepth',
+          'bindingWidth',
+        )}
+      >
         <CheckboxField
           label={t('params.fretless')}
           checked={params.fretless}
@@ -118,8 +168,38 @@ export function ParameterPanel({ issues }: { issues: ValidationIssue[] }) {
           checked={params.blindBinding}
           onChange={(v) => setParam('blindBinding', v)}
         />
-        {params.blindBinding && num('bindingWidth')}
-      </fieldset>
+        {params.blindBinding && num('bindingWidth', 'length', true)}
+      </Section>
+
+      <Section
+        id="material"
+        title={t('panel.material')}
+        defaultOpen={false}
+        summary={`${t(`materials.${job.material}`)} · ${formatInputValue(job.blankThickness, unit)} ${unit}`}
+        forceOpen={Object.keys(jobErrors).length > 0}
+      >
+        <div className="field framed full">
+          <label htmlFor="fixture">{t('job.fixture')}</label>
+          <select id="fixture" value={job.fixture} onChange={(e) => setFixture(e.target.value)}>
+            {FIXTURES.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field framed full">
+          <label htmlFor="material">{t('job.material')}</label>
+          <select id="material" value={job.material} onChange={(e) => setMaterial(e.target.value)}>
+            {MATERIALS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {t(`materials.${m.id}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {JOB_LENGTH_KEYS.map(jobNum)}
+      </Section>
     </form>
   );
 }

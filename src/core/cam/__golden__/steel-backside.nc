@@ -1,5 +1,6 @@
 (1001)
 (Fretboard Designer - steel 645mm - Fretboard Backside)
+(FIXTURE: Fretboard_Fixture v1)
 (SETUP: blank on the fixture, GLUE FACE UP playing side down)
 (Blank at least 78.166 x 476.838 x 9 mm, centred on X75, nut end at Y494.51)
 (G54: X0 Y0 = fixture corner bass side at the body end, Z0 = fixture top)

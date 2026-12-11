@@ -10,49 +10,127 @@ const point = z.object({ x: z.number(), y: z.number() });
 const positive = z.number().positive();
 const nonNegative = z.number().nonnegative();
 
-export const camConfigSchema = z.object({
-  version: z.literal(1),
-  units: z.literal('mm'),
-  wcs: z.object({
-    workOffset: z.string().regex(/^G5[4-9]$/),
-    programNumber: z.number().int().positive(),
+export const fixtureSchema = z.object({
+  /** Stable id, referenced by the job parameters (`JobParams.fixture`). */
+  id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  name: z.string().min(1),
+  sizeX: positive,
+  sizeY: positive,
+  sizeZ: positive,
+  nut: point,
+  boardDirection: z.literal('-Y'),
+  trebleSide: z.literal('+X'),
+  indexPins: z.object({
+    diameter: positive,
+    depthInBoard: positive,
+    positions: z.array(point).min(2),
   }),
-  machine: z.object({
-    /** Rapid traverse rate (mm/min), only used to estimate machining times. */
-    rapidFeedrate: positive,
-  }),
-  fixture: z.object({
-    name: z.string().min(1),
-    sizeX: positive,
-    sizeY: positive,
-    sizeZ: positive,
-    nut: point,
-    boardDirection: z.literal('-Y'),
-    trebleSide: z.literal('+X'),
-    indexPins: z.object({
-      diameter: positive,
-      depthInBoard: positive,
-      positions: z.array(point).min(2),
-    }),
-  }),
-  stock: z.object({
-    blankThickness: positive,
-    /** The blank extends this far beyond the board's bounding box on every side. */
-    sideOffset: nonNegative,
-    backsideAllowance: nonNegative,
-  }),
-  material: z
-    .object({
-      name: z.string().min(1),
-      facingMaxStepdown: positive,
-      facingFinishingStepdown: positive,
-    })
-    .refine((m) => m.facingFinishingStepdown <= m.facingMaxStepdown, {
-      message: 'facingFinishingStepdown must not exceed facingMaxStepdown',
-    }),
 });
 
-export type CamConfig = z.infer<typeof camConfigSchema>;
+const stepdownsSchema = z
+  .object({ facingMaxStepdown: positive, facingFinishingStepdown: positive })
+  .refine((m) => m.facingFinishingStepdown <= m.facingMaxStepdown, {
+    message: 'facingFinishingStepdown must not exceed facingMaxStepdown',
+  });
+
+export const materialSchema = z
+  .object({ id: z.string().regex(/^[a-z][a-z0-9-]*$/) })
+  .and(stepdownsSchema);
+
+/** The file `cam.json`: fixtures and materials to choose from, and the job defaults (§8.3, §8.11). */
+export const camFileSchema = z
+  .object({
+    version: z.literal(2),
+    units: z.literal('mm'),
+    wcs: z.object({
+      workOffset: z.string().regex(/^G5[4-9]$/),
+      programNumber: z.number().int().positive(),
+    }),
+    machine: z.object({
+      /** Rapid traverse rate (mm/min), only used to estimate machining times. */
+      rapidFeedrate: positive,
+    }),
+    fixtures: z.array(fixtureSchema).min(1),
+    materials: z.array(materialSchema).min(1),
+    stock: z.object({
+      /** The blank extends this far beyond the board's bounding box on every side. */
+      sideOffset: nonNegative,
+    }),
+    jobDefaults: z.object({
+      fixture: z.string(),
+      material: z.string(),
+      blankThickness: positive,
+      backsideAllowance: nonNegative,
+    }),
+  })
+  .superRefine((f, ctx) => {
+    const dup = (ids: string[]) => ids.find((id, i) => ids.indexOf(id) !== i);
+    const fixtureDup = dup(f.fixtures.map((x) => x.id));
+    if (fixtureDup) ctx.addIssue({ code: 'custom', message: `duplicate fixture ${fixtureDup}` });
+    const materialDup = dup(f.materials.map((x) => x.id));
+    if (materialDup) ctx.addIssue({ code: 'custom', message: `duplicate material ${materialDup}` });
+    if (!f.fixtures.some((x) => x.id === f.jobDefaults.fixture)) {
+      ctx.addIssue({ code: 'custom', message: `unknown default fixture ${f.jobDefaults.fixture}` });
+    }
+    if (!f.materials.some((x) => x.id === f.jobDefaults.material)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `unknown default material ${f.jobDefaults.material}`,
+      });
+    }
+  });
+
+export type CamFile = z.infer<typeof camFileSchema>;
+export type Fixture = z.infer<typeof fixtureSchema>;
+export type Material = z.infer<typeof materialSchema>;
+
+/**
+ * The configuration of one CAM job, as used by the operations: the selected fixture, the stock
+ * (blank thickness from the job, side offset from the file) and the facing stepdowns of the
+ * material. Built by `camConfigFor` (core/jobParams.ts) from the job parameters.
+ */
+export interface CamConfig {
+  units: 'mm';
+  wcs: CamFile['wcs'];
+  machine: CamFile['machine'];
+  fixture: Fixture;
+  stock: { blankThickness: number; sideOffset: number; backsideAllowance: number };
+  material: { name: string; facingMaxStepdown: number; facingFinishingStepdown: number };
+}
+
+export const CAM_FILE: CamFile = camFileSchema.parse(raw);
+export const FIXTURES: readonly Fixture[] = CAM_FILE.fixtures;
+export const MATERIALS: readonly Material[] = CAM_FILE.materials;
+
+/** Builds a CamConfig from explicit choices (unknown ids fall back to the first entry). */
+export function buildCamConfig(choice: {
+  fixture: string;
+  material: string;
+  blankThickness: number;
+  backsideAllowance: number;
+  facingMaxStepdown?: number;
+  facingFinishingStepdown?: number;
+}): CamConfig {
+  const fixture = FIXTURES.find((f) => f.id === choice.fixture) ?? FIXTURES[0]!;
+  const material = MATERIALS.find((m) => m.id === choice.material) ?? MATERIALS[0]!;
+  return {
+    units: CAM_FILE.units,
+    wcs: CAM_FILE.wcs,
+    machine: CAM_FILE.machine,
+    fixture,
+    stock: {
+      blankThickness: choice.blankThickness,
+      sideOffset: CAM_FILE.stock.sideOffset,
+      backsideAllowance: choice.backsideAllowance,
+    },
+    material: {
+      name: material.id,
+      facingMaxStepdown: choice.facingMaxStepdown ?? material.facingMaxStepdown,
+      facingFinishingStepdown: choice.facingFinishingStepdown ?? material.facingFinishingStepdown,
+    },
+  };
+}
+
 export type BoardSide = 'front' | 'back';
 
 export interface Point3 {
@@ -61,7 +139,8 @@ export interface Point3 {
   z: number;
 }
 
-export const CAM_CONFIG: CamConfig = camConfigSchema.parse(raw);
+/** The configuration with the job defaults of cam.json. */
+export const CAM_CONFIG: CamConfig = buildCamConfig(CAM_FILE.jobDefaults);
 
 /**
  * Maps a point from board coordinates (§4.2: x from the centerline, + treble; y from the nut,

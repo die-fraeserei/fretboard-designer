@@ -8,20 +8,14 @@ test.describe('first visit (nothing stored)', () => {
     await expect(page.getByRole('heading', { name: 'Griffbrett-Designer' })).toBeVisible();
     await expect(page.getByLabel('Mensur')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-    const languages = page.getByRole('group', { name: 'Sprache' });
-    await expect(languages.getByRole('button', { name: 'Deutsch' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(page.getByRole('button', { name: 'Sprache: Deutsch' })).toBeVisible();
   });
 });
 
-test('switches the language with the flags and remembers it', async ({ page }) => {
+test('switches the language in the flag menu and remembers it', async ({ page }) => {
   await page.goto('./');
-  await page
-    .getByRole('group', { name: 'Language' })
-    .getByRole('button', { name: 'Deutsch' })
-    .click();
+  await page.getByRole('button', { name: 'Language: English' }).click();
+  await page.getByRole('menuitemradio', { name: 'Deutsch' }).click();
   await expect(page.getByLabel('Mensur')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Draufsicht' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'DXF herunterladen (2D)' })).toBeVisible();
@@ -29,10 +23,8 @@ test('switches the language with the flags and remembers it', async ({ page }) =
 
   await page.reload();
   await expect(page.getByLabel('Breite am Sattel')).toBeVisible();
-  await page
-    .getByRole('group', { name: 'Sprache' })
-    .getByRole('button', { name: 'English' })
-    .click();
+  await page.getByRole('button', { name: 'Sprache: Deutsch' }).click();
+  await page.getByRole('menuitemradio', { name: 'English' }).click();
   await expect(page.getByLabel('Scale length')).toBeVisible();
 });
 

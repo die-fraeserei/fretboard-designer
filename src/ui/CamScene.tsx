@@ -12,7 +12,6 @@ import {
   Vector2,
   type LineSegments as ThreeLineSegments,
 } from 'three';
-import { CAM_CONFIG } from '../config/cam';
 import type { CamPreview, PreviewSegment } from '../core/cam/preview';
 import type { FretboardParams } from '../core/params';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
@@ -90,7 +89,7 @@ function Path({
 
 /** Board placement in machine coordinates (§8.3): mirrored and upside down on the backside. */
 function boardMatrix(preview: CamPreview): Matrix4 {
-  const { nut } = CAM_CONFIG.fixture;
+  const { nut } = preview.fixture;
   return preview.side === 'front'
     ? new Matrix4().set(1, 0, 0, nut.x, 0, -1, 0, nut.y, 0, 0, 1, 0, 0, 0, 0, 1)
     : new Matrix4().set(-1, 0, 0, nut.x, 0, -1, 0, nut.y, 0, 0, -1, preview.stockTop, 0, 0, 0, 1);
@@ -145,7 +144,7 @@ export function CamScene({ params, preview, visibleOps, colors, cursor }: CamSce
 
   const current = cursor > 0 ? preview.segments[cursor - 1] : undefined;
   const tool = current && preview.operations.find((o) => o.id === current.op);
-  const { sizeX, sizeY, sizeZ } = CAM_CONFIG.fixture;
+  const { sizeX, sizeY, sizeZ } = preview.fixture;
   const drawn = paths
     .filter((p) => visibleOps.includes(p.id))
     .reduce((n, p) => n + countBelow(p.cut.order, cursor) + countBelow(p.rapid.order, cursor), 0);

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { computeFretboard } from '../core/fretboard';
 import type { FretboardParams } from '../core/params';
 import { paramsFromPreset } from '../core/presets';
+import { useDesignStore } from '../state/designStore';
 import { CamPanel } from './CamPanel';
 
 function renderPanel(params: FretboardParams = paramsFromPreset('steel')) {
@@ -92,5 +93,27 @@ describe('CamPanel', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Frontside (F1–F6)' }));
     expect(screen.getByRole('alert')).toHaveTextContent('wider than the slot');
     expect(screen.queryByTestId('cam-scene-stub')).not.toBeInTheDocument();
+  });
+
+  it('names the selected fixture', () => {
+    renderPanel();
+    expect(screen.getByTestId('cam-fixture')).toHaveTextContent(
+      'Fixture: Fretboard_Fixture v1 (150 × 534.51 mm)',
+    );
+  });
+
+  it('shows the invalid material & blank settings instead of the preview', () => {
+    useDesignStore.setState((s) => ({ job: { ...s.job, facingMaxStepdown: 0 } }));
+    renderPanel();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The material & blank settings are invalid',
+    );
+    expect(screen.queryByTestId('cam-scene-stub')).not.toBeInTheDocument();
+  });
+
+  it('uses the blank thickness of the job', async () => {
+    useDesignStore.setState((s) => ({ job: { ...s.job, blankThickness: 6 } }));
+    renderPanel();
+    expect(screen.getByRole('alert')).toHaveTextContent('The blank (6.00 mm) is thinner');
   });
 });

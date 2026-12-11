@@ -1,29 +1,26 @@
 import { useTranslation } from 'react-i18next';
-import { supportedLanguages } from '../i18n';
+import { supportedLanguages, type Language } from '../i18n';
 import { Flag } from './flags/Flags';
+import { MenuButton } from './MenuButton';
 
-/** Language switch: one flag button per language (German first, the default). */
+/** Language dropdown in the header: shows the current flag; German first (the default). */
 export function LanguageSelect() {
   const { t, i18n } = useTranslation();
   const ordered = [...supportedLanguages].sort((a, b) => (a === 'de' ? -1 : b === 'de' ? 1 : 0));
+  const value = (supportedLanguages as string[]).includes(i18n.language)
+    ? (i18n.language as Language)
+    : 'de';
   return (
-    <div className="language-select" role="group" aria-label={t('language.label')}>
-      {ordered.map((lng) => {
-        const label = t(`language.${lng}`);
-        return (
-          <button
-            key={lng}
-            type="button"
-            lang={lng}
-            aria-pressed={i18n.language === lng}
-            aria-label={label}
-            title={label}
-            onClick={() => void i18n.changeLanguage(lng)}
-          >
-            <Flag language={lng} />
-          </button>
-        );
-      })}
-    </div>
+    <MenuButton
+      label={t('language.label')}
+      value={value}
+      iconOnly
+      options={ordered.map((lng) => ({
+        value: lng,
+        label: t(`language.${lng}`),
+        icon: <Flag language={lng} />,
+      }))}
+      onChange={(lng) => void i18n.changeLanguage(lng)}
+    />
   );
 }

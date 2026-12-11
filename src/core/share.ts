@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { jobParamsSchema, type JobParams } from './jobParams';
 import { fretboardParamsSchema, type FretboardParams } from './params';
 import type { LengthUnit } from './units';
 
@@ -9,6 +10,8 @@ import type { LengthUnit } from './units';
 export interface SharedDesign {
   params: FretboardParams;
   unit: LengthUnit;
+  /** Material & blank (iteration 11); links created before have none. */
+  job?: JobParams;
 }
 
 const HASH_KEY = 'design';
@@ -18,6 +21,7 @@ const sharedSchema = z.object({
   v: z.literal(FORMAT_VERSION),
   unit: z.enum(['mm', 'in']),
   params: fretboardParamsSchema,
+  job: jobParamsSchema.optional(),
 });
 
 function toBase64Url(text: string): string {
@@ -35,7 +39,7 @@ function fromBase64Url(encoded: string): string {
 
 /** Returns the hash fragment (including `#`) for a design. */
 export function encodeDesignHash(design: SharedDesign): string {
-  const payload = { v: FORMAT_VERSION, unit: design.unit, params: design.params };
+  const payload = { v: FORMAT_VERSION, unit: design.unit, params: design.params, job: design.job };
   return `#${HASH_KEY}=${toBase64Url(JSON.stringify(payload))}`;
 }
 
@@ -45,7 +49,9 @@ export function decodeDesignHash(hash: string): SharedDesign | null {
   if (!match) return null;
   try {
     const parsed = sharedSchema.safeParse(JSON.parse(fromBase64Url(match[1]!)));
-    return parsed.success ? { params: parsed.data.params, unit: parsed.data.unit } : null;
+    if (!parsed.success) return null;
+    const { params, unit, job } = parsed.data;
+    return job ? { params, unit, job } : { params, unit };
   } catch {
     return null;
   }

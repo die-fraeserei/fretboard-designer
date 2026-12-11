@@ -1,3 +1,4 @@
+import { defaultJobParams } from '../core/jobParams';
 import { paramsFromPreset } from '../core/presets';
 import { decodeDesignHash, encodeDesignHash } from '../core/share';
 import {
@@ -75,6 +76,8 @@ describe('designStore', () => {
     expect(decodeDesignHash(window.location.hash)).toEqual({
       params: { ...shared.params, fretCount: 21 },
       unit: 'in',
+      // A link without job settings (created before iteration 11) gets the defaults.
+      job: defaultJobParams(),
     });
     stop();
   });
@@ -85,5 +88,40 @@ describe('designStore', () => {
     expect(useDesignStore.getState().params).toEqual(paramsFromPreset('nylon'));
     expect(decodeDesignHash(window.location.hash)).toEqual(initialDesign());
     stop();
+  });
+
+  it('selects a material with its stepdowns and keeps edited values otherwise', () => {
+    const { setMaterial, setJobValue, setFixture } = useDesignStore.getState();
+    setJobValue('blankThickness', 8);
+    setMaterial('maple');
+    expect(useDesignStore.getState().job).toMatchObject({
+      material: 'maple',
+      facingMaxStepdown: 1.5,
+      facingFinishingStepdown: 0.5,
+      blankThickness: 8,
+    });
+    setFixture('unknown');
+    expect(useDesignStore.getState().job.fixture).toBe('guitar');
+  });
+
+  it('shares the job settings in the URL', () => {
+    const job = { ...defaultJobParams(), material: 'rosewood', blankThickness: 8.5 };
+    const shared = { params: paramsFromPreset('steel'), unit: 'mm' as const, job };
+    window.history.replaceState(null, '', `/${encodeDesignHash(shared)}`);
+    const stop = initUrlSync();
+    expect(useDesignStore.getState().job).toEqual(job);
+    stop();
+  });
+
+  it('uses the default job for data stored before iteration 11', async () => {
+    // setState persists, so prepare the old stored data afterwards.
+    useDesignStore.setState({ job: { ...defaultJobParams(), blankThickness: 1 } });
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ state: { params: paramsFromPreset('steel'), unit: 'in' }, version: 1 }),
+    );
+    await useDesignStore.persist.rehydrate();
+    expect(useDesignStore.getState().unit).toBe('in');
+    expect(useDesignStore.getState().job).toEqual(defaultJobParams());
   });
 });

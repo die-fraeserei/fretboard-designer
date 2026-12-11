@@ -1,12 +1,14 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { LANGUAGE_STORAGE_KEY } from './i18n';
 import { useDesignStore } from './state/designStore';
 
-/** Radio button of the display unit toggle in the header (the export panel has its own). */
-const displayUnit = (name: string) =>
-  within(screen.getByRole('group', { name: 'Units' })).getByRole('radio', { name });
+/** Picks a display unit from the header menu (the export panel has its own unit choice). */
+async function displayUnit(name: string) {
+  await userEvent.click(screen.getByRole('button', { name: /^Units: / }));
+  await userEvent.click(screen.getByRole('menuitemradio', { name }));
+}
 
 describe('App', () => {
   it('renders the title, the parameter form and the top view', () => {
@@ -18,25 +20,25 @@ describe('App', () => {
 
   it('switches the language to German and remembers it', async () => {
     render(<App />);
-    const languages = screen.getByRole('group', { name: 'Language' });
-    expect(within(languages).getByRole('button', { name: 'English' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await userEvent.click(within(languages).getByRole('button', { name: 'Deutsch' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Language: English' }));
+    // German comes first, the UK flag stands for English.
+    expect(screen.getAllByRole('menuitemradio').map((i) => i.textContent)).toEqual([
+      'Deutsch',
+      'English',
+    ]);
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Deutsch' }));
     expect(screen.getByRole('heading', { name: 'Griffbrett-Designer' })).toBeInTheDocument();
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('de');
-    const sprachen = screen.getByRole('group', { name: 'Sprache' });
-    expect(within(sprachen).getByRole('button', { name: 'Deutsch' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    // German comes first, the UK flag stands for English.
+    expect(screen.getByRole('button', { name: 'Sprache: Deutsch' })).toBeInTheDocument();
+  });
+
+  it('shows the profiles before the export section', () => {
+    render(<App />);
+    const profiles = screen.getByRole('heading', { name: 'Profiles' });
+    const exportHeading = screen.getByRole('heading', { name: 'Export' });
     expect(
-      within(sprachen)
-        .getAllByRole('button')
-        .map((b) => b.getAttribute('lang')),
-    ).toEqual(['de', 'en']);
+      profiles.compareDocumentPosition(exportHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('updates the drawing when a parameter changes', async () => {
@@ -62,7 +64,7 @@ describe('App', () => {
 
   it('switches units: values are shown in inches, stored in mm', async () => {
     render(<App />);
-    await userEvent.click(displayUnit('inch'));
+    await displayUnit('inch');
     const scale = screen.getByLabelText('Scale length');
     expect(scale).toHaveValue('25.5906');
     expect(screen.getByTestId('board-length')).toHaveTextContent('17.641 in');
@@ -71,7 +73,7 @@ describe('App', () => {
     await userEvent.type(scale, '25.5');
     await userEvent.tab();
     expect(scale).toHaveValue('25.5');
-    await userEvent.click(displayUnit('mm'));
+    await displayUnit('mm');
     expect(screen.getByLabelText('Scale length')).toHaveValue('647.7');
   });
 });

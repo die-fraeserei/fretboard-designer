@@ -38,7 +38,10 @@ export function App() {
       </header>
       <div className="layout">
         <aside>
-          <ParameterPanel issues={result.ok ? [] : result.issues} />
+          <ParameterPanel
+            issues={result.ok ? [] : result.issues}
+            maxCrownThickness={result.ok ? result.geometry.maxCrownThickness : null}
+          />
         </aside>
         <main>
           {result.ok ? (
@@ -69,8 +72,8 @@ export function App() {
                   </Suspense>
                 )}
               </div>
-              <ExportPanel params={result.params} geometry={result.geometry} unit={unit} />
               <CrossSections params={result.params} geometry={result.geometry} unit={unit} />
+              <ExportPanel params={result.params} geometry={result.geometry} unit={unit} />
               <DerivedInfo geometry={result.geometry} unit={unit} />
             </>
           ) : (

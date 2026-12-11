@@ -1,4 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Opens the collapsible "Fret slots" section of the parameter panel (collapsed by default). */
+async function openFretSlots(page: Page) {
+  const section = page.getByTestId('section-slots');
+  if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
+}
+
+/** Picks the display unit in the header menu. */
+async function pickUnit(page: Page, name: string) {
+  await page.getByRole('button', { name: /^Units: / }).click();
+  await page.getByRole('menuitemradio', { name }).click();
+}
 
 test('selecting a preset updates form, drawing and dimensions', async ({ page }) => {
   await page.goto('./');
@@ -17,16 +29,14 @@ test('editing parameters, validation and units', async ({ page }) => {
   await expect(page.getByTestId('fret-slot')).toHaveCount(22);
   await expect(page.getByText('Modified from preset.')).toBeVisible();
 
+  await openFretSlots(page);
   await page.getByLabel('Fret slot depth').fill('7');
   await expect(page.getByLabel('Fret slot depth')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByTestId('invalid-design')).toBeVisible();
   await page.getByLabel('Fret slot depth').fill('2.5');
   await expect(page.getByTestId('top-view')).toBeVisible();
 
-  await page
-    .getByRole('group', { name: 'Units', exact: true })
-    .getByRole('radio', { name: 'inch' })
-    .check();
+  await pickUnit(page, 'inch');
   await expect(page.getByLabel('Scale length')).toHaveValue('25.5906');
   await expect(page.getByTestId('dim-width-nut')).toHaveText('2.047 in');
 });
@@ -35,10 +45,7 @@ test('design and unit survive a reload', async ({ page }) => {
   await page.goto('./');
   await page.getByLabel('Instrument type').selectOption('steel');
   await page.getByLabel('Scale length').fill('628');
-  await page
-    .getByRole('group', { name: 'Units', exact: true })
-    .getByRole('radio', { name: 'inch' })
-    .check();
+  await pickUnit(page, 'inch');
   await page.reload();
   await expect(page.getByLabel('Instrument type')).toHaveValue('steel');
   await expect(page.getByLabel('Scale length')).toHaveValue('24.7244');
@@ -52,6 +59,7 @@ test('share link reproduces the design in a fresh browser context', async ({
   await page.goto('./');
   await page.getByLabel('Instrument type').selectOption('steel');
   await page.getByLabel('Number of frets').fill('24');
+  await openFretSlots(page);
   await page.getByLabel('Blind binding', { exact: true }).check();
   const shared = page.url();
   expect(shared).toContain('#design=');
@@ -68,7 +76,9 @@ test('copy share link puts the current URL on the clipboard', async ({ page, con
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('./');
   await page.getByRole('button', { name: 'Copy share link' }).click();
-  await expect(page.getByText('Link copied to clipboard.')).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Link copied to clipboard.' }),
+  ).toBeVisible();
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   expect(clip).toBe(page.url());
 });

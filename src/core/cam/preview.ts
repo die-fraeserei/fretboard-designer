@@ -1,4 +1,4 @@
-import { CAM_CONFIG, type CamConfig } from '../../config/cam';
+import { CAM_CONFIG, type CamConfig, type Fixture } from '../../config/cam';
 import { CAM_STRATEGY, type CamStrategy } from '../../config/camStrategy';
 import type { FretboardGeometry } from '../fretboard';
 import type { FretboardParams } from '../params';
@@ -65,6 +65,8 @@ export interface CamPreview {
   /** Material at the start of the setup: outline in machine XY, from Z 0 to `stockHeight`. */
   stockOutline: Point2[];
   stockHeight: number;
+  /** The fixture the program was generated for. */
+  fixture: Fixture;
 }
 
 export type CamPreviewResult =
@@ -186,6 +188,7 @@ export function buildCamPreview(
       minutes: operations.reduce((sum, o) => sum + o.minutes, 0),
       stockTop: frontStockTop(geometry, config),
       ...stockOf(geometry, side, strategy, config),
+      fixture: config.fixture,
     },
   };
 }

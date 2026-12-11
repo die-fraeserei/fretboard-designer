@@ -1,6 +1,5 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CAM_CONFIG } from '../config/cam';
 import {
   buildCamPreview,
   formatDuration,
@@ -9,8 +8,9 @@ import {
 } from '../core/cam/preview';
 import type { FretboardGeometry } from '../core/fretboard';
 import type { FretboardParams } from '../core/params';
-import { formatLength, type LengthUnit } from '../core/units';
+import { formatLength, type LengthUnit, formatInputValue } from '../core/units';
 import { camIssueMessage } from './camIssues';
+import { useCamJob } from './useCamJob';
 
 // three.js is large: the scene is loaded on demand, like the 3D view.
 const CamScene = lazy(() => import('./CamScene').then((m) => ({ default: m.CamScene })));
@@ -61,7 +61,15 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
   const [clickedLine, setClickedLine] = useState<number | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
 
-  const result = useMemo(() => buildCamPreview(params, geometry, side), [params, geometry, side]);
+  const job = useCamJob();
+  const result = useMemo(
+    () =>
+      job.issues.length > 0
+        ? ({ ok: false, issues: job.issues } as const)
+        : buildCamPreview(params, geometry, side, { config: job.config }),
+    [params, geometry, side, job],
+  );
+  const { fixture } = job.config;
   const preview = result.ok ? result.preview : null;
   const total = preview?.segments.length ?? 0;
   const cursor = Math.min(cursorState ?? total, total);
@@ -146,6 +154,12 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
           </label>
         ))}
       </fieldset>
+      <p className="cam-fixture" data-testid="cam-fixture">
+        {t('camView.fixture', {
+          name: fixture.name,
+          size: `${formatInputValue(fixture.sizeX, unit)} × ${formatInputValue(fixture.sizeY, unit)} ${unit}`,
+        })}
+      </p>
 
       {!preview ? (
         <div role="alert" className="issues">
@@ -287,7 +301,7 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
               </tr>
             </tfoot>
           </table>
-          <p className="hint">{t('camView.hint', { rapid: CAM_CONFIG.machine.rapidFeedrate })}</p>
+          <p className="hint">{t('camView.hint', { rapid: job.config.machine.rapidFeedrate })}</p>
         </>
       )}
     </div>

@@ -1,6 +1,14 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { z } from 'zod';
+import {
+  defaultJobParams,
+  jobParamsSchema,
+  materialStepdowns,
+  sanitizeJob,
+  type JobLengthKey,
+  type JobParams,
+} from '../core/jobParams';
 import { fretboardParamsSchema, type FretboardParams, type ParamKey } from '../core/params';
 import { DEFAULT_PRESET, isPresetId, paramsFromPreset, type PresetId } from '../core/presets';
 import { decodeDesignHash, encodeDesignHash } from '../core/share';
@@ -14,20 +22,28 @@ export const DEFAULT_RADIUS = 406.4;
 export interface DesignState {
   params: FretboardParams;
   unit: LengthUnit;
+  /** Material & blank parameters of the CAM job (they do not change the geometry). */
+  job: JobParams;
   setParam: <K extends ParamKey>(key: K, value: FretboardParams[K]) => void;
   /** Switches between a flat board and a (single) radius, keeping both ends consistent. */
   setFlat: (flat: boolean) => void;
   applyPreset: (id: PresetId) => void;
   setUnit: (unit: LengthUnit) => void;
+  setJobValue: (key: JobLengthKey, value: number) => void;
+  setFixture: (id: string) => void;
+  /** Selects a material and takes over its facing stepdowns. */
+  setMaterial: (id: string) => void;
 }
 
-export function initialDesign(): Pick<DesignState, 'params' | 'unit'> {
-  return { params: paramsFromPreset(DEFAULT_PRESET), unit: 'mm' };
+export function initialDesign(): Pick<DesignState, 'params' | 'unit' | 'job'> {
+  return { params: paramsFromPreset(DEFAULT_PRESET), unit: 'mm', job: defaultJobParams() };
 }
 
 const persistedSchema = z.object({
   params: fretboardParamsSchema,
   unit: z.enum(['mm', 'in']),
+  // Missing in data stored before iteration 11: the defaults are used then.
+  job: jobParamsSchema.optional(),
 });
 
 export const useDesignStore = create<DesignState>()(
@@ -48,16 +64,22 @@ export const useDesignStore = create<DesignState>()(
         }),
       applyPreset: (id) => set({ params: paramsFromPreset(id) }),
       setUnit: (unit) => set({ unit }),
+      setJobValue: (key, value) => set((s) => ({ job: { ...s.job, [key]: value } })),
+      setFixture: (fixture) => set((s) => ({ job: sanitizeJob({ ...s.job, fixture }) })),
+      setMaterial: (material) =>
+        set((s) => ({ job: sanitizeJob({ ...s.job, material, ...materialStepdowns(material) }) })),
     }),
     {
       name: STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ params: s.params, unit: s.unit }),
+      partialize: (s) => ({ params: s.params, unit: s.unit, job: s.job }),
       // Never trust stored data: anything that does not match the schema is discarded.
       merge: (persisted, current) => {
         const parsed = persistedSchema.safeParse(persisted);
-        return parsed.success ? { ...current, ...parsed.data } : current;
+        if (!parsed.success) return current;
+        const { job, ...rest } = parsed.data;
+        return { ...current, ...rest, job: job ? sanitizeJob(job) : defaultJobParams() };
       },
     },
   ),
@@ -82,10 +104,16 @@ export function isModified(params: FretboardParams): boolean {
  */
 export function initUrlSync(win: Window = window): () => void {
   const fromUrl = decodeDesignHash(win.location.hash);
-  if (fromUrl) useDesignStore.setState(fromUrl);
+  if (fromUrl) {
+    useDesignStore.setState({
+      params: fromUrl.params,
+      unit: fromUrl.unit,
+      job: fromUrl.job ? sanitizeJob(fromUrl.job) : defaultJobParams(),
+    });
+  }
 
-  const write = (s: Pick<DesignState, 'params' | 'unit'>) => {
-    const hash = encodeDesignHash({ params: s.params, unit: s.unit });
+  const write = (s: Pick<DesignState, 'params' | 'unit' | 'job'>) => {
+    const hash = encodeDesignHash({ params: s.params, unit: s.unit, job: s.job });
     if (win.location.hash !== hash) {
       win.history.replaceState(null, '', `${win.location.pathname}${win.location.search}${hash}`);
     }

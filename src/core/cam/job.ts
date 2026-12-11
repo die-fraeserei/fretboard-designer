@@ -144,6 +144,7 @@ export function buildBacksideProgram(
       workOffset: config.wcs.workOffset,
       comment: `Fretboard Designer - ${params.instrumentType} ${params.scaleLength}mm - ${setup.name}`,
       notes: [
+        `FIXTURE: ${config.fixture.name}`,
         'SETUP: blank on the fixture, GLUE FACE UP (playing side down)',
         `Blank at least ${fmt(stock.xMax - stock.xMin)} x ${fmt(stock.yMax - stock.yMin)} x ${fmt(blank)} mm, ` +
           `centred on X${fmt(config.fixture.nut.x)}, nut end at Y${fmt(config.fixture.nut.y)}`,
@@ -280,6 +281,7 @@ export function buildFrontsideProgram(
       workOffset: config.wcs.workOffset,
       comment: `Fretboard Designer - ${params.instrumentType} ${params.scaleLength}mm - ${setup.name}`,
       notes: [
+        `FIXTURE: ${config.fixture.name}`,
         'SETUP: board GLUE FACE DOWN on the index pins (after the backside program)',
         `Stock top Z${fmt(stockTop)}, nut end at Y${fmt(config.fixture.nut.y)}, centerline X${fmt(config.fixture.nut.x)}`,
         wcsNote(config),

@@ -44,6 +44,7 @@ test('3D view follows parameter changes', async ({ page }) => {
   await expect(view).toHaveAttribute('data-ready', 'true');
   const before = Number(await view.getAttribute('data-triangles'));
 
+  await page.getByTestId('section-slots').locator('summary').click();
   await page.getByLabel('Blind binding', { exact: true }).check();
   await expect
     .poll(async () => Number(await view.getAttribute('data-triangles')))

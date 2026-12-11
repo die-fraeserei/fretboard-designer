@@ -47,7 +47,9 @@
     "boardTooNarrow": "The width taper makes the board too narrow (zero or negative width).",
     "notANumber": "Please enter a number.",
     "extraLengthTooShort": "Must be more than half the slot width ({{min}}), so the last slot ends inside the board.",
-    "slotsOverlap": "Slots would overlap: must be less than the smallest fret spacing ({{max}})."
+    "slotsOverlap": "Slots would overlap: must be less than the smallest fret spacing ({{max}}).",
+    "finishingExceedsMax": "Must not be larger than the facing stepdown ({{max}}).",
+    "blankTooThin": "Must be at least the crown thickness plus the allowance ({{min}})."
   },
   "geometry": {
     "length": "Board length",
@@ -69,7 +71,8 @@
     "widths": "Width & strings",
     "radius": "Radius & thickness",
     "flat": "Flat (no radius)",
-    "slots": "Fret slots"
+    "slots": "Fret slots",
+    "material": "Material & blank"
   },
   "units": {
     "label": "Units",
@@ -130,7 +133,8 @@
       "boardExceedsFixture": "The board ({{length}}) does not fit on the fixture (at most {{maxLength}} from the nut).",
       "blankTooThin": "The blank ({{blank}}) is thinner than the thickness after the backside ({{required}}: crown + backside allowance).",
       "pinOutsideBoard": "The index pin at {{x}} / {{y}} from the centerline / nut does not fit inside the board.",
-      "pinHoleTooDeep": "The index pin holes ({{depth}}) are as deep as the edge thickness ({{thickness}}) or deeper."
+      "pinHoleTooDeep": "The index pin holes ({{depth}}) are as deep as the edge thickness ({{thickness}}) or deeper.",
+      "invalidJob": "The material & blank settings are invalid (see the parameter panel)."
     }
   },
   "camView": {
@@ -164,6 +168,20 @@
       "toolChanges_one": "{{count}} tool change",
       "toolChanges_other": "{{count}} tool changes"
     },
-    "hint": "The preview shows the posted G-code (in mm) in machine coordinates: X0 Y0 is the fixture corner, Z0 the fixture top. Times are estimates from the feeds and a rapid rate of {{rapid}} mm/min, without acceleration or tool changes."
+    "hint": "The preview shows the posted G-code (in mm) in machine coordinates: X0 Y0 is the fixture corner, Z0 the fixture top. Times are estimates from the feeds and a rapid rate of {{rapid}} mm/min, without acceleration or tool changes.",
+    "fixture": "Fixture: {{name}} ({{size}})"
+  },
+  "job": {
+    "fixture": "Fixture",
+    "material": "Material",
+    "blankThickness": "Blank thickness",
+    "backsideAllowance": "Allowance after backside",
+    "facingMaxStepdown": "Facing stepdown",
+    "facingFinishingStepdown": "Finishing stepdown"
+  },
+  "materials": {
+    "ebony": "Ebony",
+    "rosewood": "Rosewood",
+    "maple": "Maple"
   }
 }

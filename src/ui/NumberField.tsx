@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatInputValue, parseInputValue, type LengthUnit } from '../core/units';
 
@@ -12,6 +12,8 @@ interface NumberFieldProps {
   onChange: (value: number) => void;
   errors?: string[];
   testId?: string;
+  /** Spans both columns of the panel grid (unpaired fields). */
+  wide?: boolean;
 }
 
 /**
@@ -27,6 +29,7 @@ export function NumberField({
   onChange,
   errors = [],
   testId,
+  wide = false,
 }: NumberFieldProps) {
   const { t } = useTranslation();
   const id = useId();
@@ -38,28 +41,44 @@ export function NumberField({
   const allErrors =
     editText !== null && parsed === null ? [t('validation.notANumber'), ...errors] : errors;
   const errorId = `${id}-error`;
+  const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <div className="input-with-unit">
-        <input
-          id={id}
-          data-testid={testId}
-          type="text"
-          inputMode="decimal"
-          value={text}
-          aria-invalid={allErrors.length > 0}
-          aria-describedby={allErrors.length > 0 ? errorId : undefined}
-          onFocus={() => setEditText(formatted)}
-          onBlur={() => setEditText(null)}
-          onChange={(e) => {
-            setEditText(e.target.value);
-            const v = parseInputValue(e.target.value, displayUnit);
-            if (v !== null) onChange(v);
-          }}
-        />
-        {kind === 'length' && <span className="unit">{unit}</span>}
+    <div className={wide ? 'field-wrap full' : 'field-wrap'}>
+      {/* The frame is one unit: a click anywhere in it focuses the input. */}
+      <div
+        className="field framed"
+        data-invalid={allErrors.length > 0 || undefined}
+        onMouseDown={(e) => {
+          if (e.target !== inputRef.current) {
+            e.preventDefault();
+            inputRef.current?.focus();
+          }
+        }}
+      >
+        <label htmlFor={id} title={label}>
+          {label}
+        </label>
+        <div className="field-row">
+          <input
+            ref={inputRef}
+            id={id}
+            data-testid={testId}
+            type="text"
+            inputMode="decimal"
+            value={text}
+            aria-invalid={allErrors.length > 0}
+            aria-describedby={allErrors.length > 0 ? errorId : undefined}
+            onFocus={() => setEditText(formatted)}
+            onBlur={() => setEditText(null)}
+            onChange={(e) => {
+              setEditText(e.target.value);
+              const v = parseInputValue(e.target.value, displayUnit);
+              if (v !== null) onChange(v);
+            }}
+          />
+          {kind === 'length' && <span className="unit">{unit}</span>}
+        </div>
       </div>
       {allErrors.length > 0 && (
         <div id={errorId} className="field-error" role="alert">

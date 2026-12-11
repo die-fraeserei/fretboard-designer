@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import raw from './cam.json';
-import { CAM_CONFIG, boardToMachine, camConfigSchema, indexPinsOnBoard } from './cam';
+import {
+  buildCamConfig,
+  CAM_CONFIG,
+  boardToMachine,
+  camFileSchema,
+  FIXTURES,
+  indexPinsOnBoard,
+  MATERIALS,
+} from './cam';
 
 describe('CAM config', () => {
   it('parses against the schema', () => {
-    expect(camConfigSchema.safeParse(raw).success).toBe(true);
+    expect(camFileSchema.safeParse(raw).success).toBe(true);
   });
 
   it('places the nut centre at the measured WCS position', () => {
@@ -49,8 +57,59 @@ describe('CAM config validation', () => {
   it('rejects a finishing stepdown larger than the maximum stepdown', () => {
     const bad = {
       ...raw,
-      material: { ...raw.material, facingMaxStepdown: 0.5, facingFinishingStepdown: 1 },
+      materials: [{ id: 'ebony', facingMaxStepdown: 0.5, facingFinishingStepdown: 1 }],
     };
-    expect(camConfigSchema.safeParse(bad).success).toBe(false);
+    expect(camFileSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it('rejects duplicate ids and defaults that reference unknown entries', () => {
+    expect(
+      camFileSchema.safeParse({ ...raw, fixtures: [raw.fixtures[0], raw.fixtures[0]] }).success,
+    ).toBe(false);
+    expect(
+      camFileSchema.safeParse({ ...raw, jobDefaults: { ...raw.jobDefaults, material: 'oak' } })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe('fixtures, materials and job defaults', () => {
+  it('offers the guitar fixture and ebony, rosewood and maple', () => {
+    expect(FIXTURES.map((f) => f.id)).toEqual(['guitar']);
+    expect(MATERIALS.map((m) => [m.id, m.facingMaxStepdown, m.facingFinishingStepdown])).toEqual([
+      ['ebony', 1, 0.5],
+      ['rosewood', 1, 0.5],
+      ['maple', 1.5, 0.5],
+    ]);
+  });
+
+  it('builds the default configuration from the job defaults', () => {
+    expect(CAM_CONFIG.fixture.name).toBe('Fretboard_Fixture v1');
+    expect(CAM_CONFIG.stock).toEqual({ blankThickness: 9, sideOffset: 10, backsideAllowance: 1 });
+    expect(CAM_CONFIG.material).toEqual({
+      name: 'ebony',
+      facingMaxStepdown: 1,
+      facingFinishingStepdown: 0.5,
+    });
+  });
+
+  it('takes stepdowns from the material unless given, and falls back for unknown ids', () => {
+    const c = buildCamConfig({
+      fixture: 'nope',
+      material: 'maple',
+      blankThickness: 8,
+      backsideAllowance: 0.5,
+    });
+    expect(c.fixture.id).toBe('guitar');
+    expect(c.material).toEqual({
+      name: 'maple',
+      facingMaxStepdown: 1.5,
+      facingFinishingStepdown: 0.5,
+    });
+    expect(c.stock.blankThickness).toBe(8);
+    expect(
+      buildCamConfig({ ...c.stock, fixture: 'guitar', material: 'maple', facingMaxStepdown: 2 })
+        .material.facingMaxStepdown,
+    ).toBe(2);
   });
 });

@@ -12,6 +12,7 @@ import type { CamIssue } from '../core/cam/toolpath';
 import type { LengthUnit } from '../core/units';
 import { camIssueMessage } from './camIssues';
 import { downloadFile } from './download';
+import { useCamJob } from './useCamJob';
 
 interface ExportPanelProps {
   params: FretboardParams;
@@ -27,11 +28,12 @@ export function ExportPanel({ params, geometry, unit }: ExportPanelProps) {
   const { t } = useTranslation();
   const [exportUnit, setExportUnit] = useState<LengthUnit>(unit);
   const [camIssues, setCamIssues] = useState<CamIssue[]>([]);
+  const job = useCamJob();
 
   const exportDxf = () =>
     downloadFile(
       exportFilename(params, exportUnit, 'dxf'),
-      fretboardToDxf(geometry, exportUnit),
+      fretboardToDxf(geometry, exportUnit, job.config),
       'application/dxf',
     );
   const exportStl = () =>
@@ -57,8 +59,12 @@ export function ExportPanel({ params, geometry, unit }: ExportPanelProps) {
       'text/plain',
     );
   };
-  const exportBack = () => exportGcode(buildBacksideProgram(params, geometry), 'backside');
-  const exportFront = () => exportGcode(buildFrontsideProgram(params, geometry), 'frontside');
+  const build = (builder: typeof buildBacksideProgram): CamResult =>
+    job.issues.length > 0
+      ? { ok: false, issues: job.issues }
+      : builder(params, geometry, { config: job.config });
+  const exportBack = () => exportGcode(build(buildBacksideProgram), 'backside');
+  const exportFront = () => exportGcode(build(buildFrontsideProgram), 'frontside');
 
   return (
     <section className="export-panel" aria-label={t('export.title')}>

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { paramsFromPreset } from '../core/presets';
 import { useDesignStore } from '../state/designStore';
@@ -84,6 +84,85 @@ describe('ParameterPanel', () => {
     );
     expect(screen.getByLabelText('Fret slot depth')).toHaveAccessibleDescription(
       'Must be less than the edge thickness (0.197 in).',
+    );
+  });
+});
+
+describe('ParameterPanel sections', () => {
+  const section = (id: string) => screen.getByTestId(`section-${id}`) as HTMLDetailsElement;
+
+  it('collapses the fret slot section by default and shows a summary', () => {
+    render(<ParameterPanel issues={[]} />);
+    expect(section('scale').open).toBe(true);
+    expect(section('slots').open).toBe(false);
+    expect(section('slots').querySelector('summary')).toHaveTextContent('Fret slots0.6 × 2.5 mm');
+  });
+
+  it('remembers the open state of a section', async () => {
+    const { unmount } = render(<ParameterPanel issues={[]} />);
+    section('slots').open = true;
+    fireEvent(section('slots'), new Event('toggle'));
+    expect(localStorage.getItem('fretboard-designer.section.slots')).toBe('open');
+    unmount();
+    render(<ParameterPanel issues={[]} />);
+    expect(section('slots').open).toBe(true);
+  });
+
+  it('keeps a section with an error open', () => {
+    render(
+      <ParameterPanel
+        issues={[{ field: 'fretSlotDepth', code: 'slotDepthTooDeep', values: { max: 5 } }]}
+      />,
+    );
+    expect(section('slots').open).toBe(true);
+    section('slots').open = false;
+    fireEvent(section('slots'), new Event('toggle'));
+    expect(section('slots').open).toBe(true);
+    expect(localStorage.getItem('fretboard-designer.section.slots')).toBeNull();
+  });
+
+  it('focuses the input when the field frame is clicked', () => {
+    render(<ParameterPanel issues={[]} />);
+    const input = screen.getByLabelText('Scale length');
+    fireEvent.mouseDown(input.closest('.field')!);
+    expect(input).toHaveFocus();
+  });
+});
+
+describe('ParameterPanel material & blank', () => {
+  const section = () => screen.getByTestId('section-material') as HTMLDetailsElement;
+
+  it('is collapsed by default and summarises material and blank thickness', () => {
+    render(<ParameterPanel issues={[]} maxCrownThickness={5} />);
+    expect(section().open).toBe(false);
+    expect(section().querySelector('summary')).toHaveTextContent('Material & blankEbony · 9 mm');
+    expect(screen.getByLabelText('Fixture')).toHaveDisplayValue('Fretboard_Fixture v1');
+  });
+
+  it('takes the stepdowns of the selected material', async () => {
+    render(<ParameterPanel issues={[]} maxCrownThickness={5} />);
+    await userEvent.selectOptions(screen.getByLabelText('Material'), 'maple');
+    expect(screen.getByLabelText('Facing stepdown')).toHaveValue('1.5');
+    expect(screen.getByLabelText('Finishing stepdown')).toHaveValue('0.5');
+    expect(useDesignStore.getState().job.material).toBe('maple');
+  });
+
+  it('opens and shows an error when the blank is too thin for the board', () => {
+    useDesignStore.setState((s) => ({ job: { ...s.job, blankThickness: 6 } }));
+    render(<ParameterPanel issues={[]} maxCrownThickness={6.04} />);
+    expect(section().open).toBe(true);
+    expect(screen.getByLabelText('Blank thickness')).toHaveAccessibleDescription(
+      'Must be at least the crown thickness plus the allowance (7.04 mm).',
+    );
+  });
+
+  it('rejects a finishing stepdown larger than the facing stepdown', async () => {
+    render(<ParameterPanel issues={[]} maxCrownThickness={5} />);
+    const finishing = screen.getByLabelText('Finishing stepdown');
+    await userEvent.clear(finishing);
+    await userEvent.type(finishing, '2');
+    expect(finishing).toHaveAccessibleDescription(
+      'Must not be larger than the facing stepdown (1.00 mm).',
     );
   });
 });

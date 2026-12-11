@@ -32,6 +32,7 @@ export interface CamProgram {
 }
 
 export type CamIssueCode =
+  | 'invalidJob'
   | 'toolWiderThanSlot'
   | 'slotDeeperThanFlute'
   | 'boardExceedsFixture'

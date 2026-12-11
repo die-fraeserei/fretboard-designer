@@ -47,7 +47,9 @@
     "boardTooNarrow": "Durch die Verjüngung wird das Griffbrett zu schmal (Breite null oder negativ).",
     "notANumber": "Bitte eine Zahl eingeben.",
     "extraLengthTooShort": "Muss größer als die halbe Schlitzbreite ({{min}}) sein, damit der letzte Schlitz im Griffbrett endet.",
-    "slotsOverlap": "Die Schlitze würden sich überlappen: muss kleiner als der kleinste Bundabstand ({{max}}) sein."
+    "slotsOverlap": "Die Schlitze würden sich überlappen: muss kleiner als der kleinste Bundabstand ({{max}}) sein.",
+    "finishingExceedsMax": "Darf nicht größer als die Zustellung Planen ({{max}}) sein.",
+    "blankTooThin": "Muss mindestens die Dicke in der Mitte plus Aufmaß ({{min}}) sein."
   },
   "geometry": {
     "length": "Griffbrettlänge",
@@ -69,7 +71,8 @@
     "widths": "Breite & Saiten",
     "radius": "Radius & Dicke",
     "flat": "Flach (kein Radius)",
-    "slots": "Bundschlitze"
+    "slots": "Bundschlitze",
+    "material": "Material & Rohling"
   },
   "units": {
     "label": "Einheiten",
@@ -130,7 +133,8 @@
       "boardExceedsFixture": "Das Griffbrett ({{length}}) passt nicht auf die Vorrichtung (höchstens {{maxLength}} ab dem Sattel).",
       "blankTooThin": "Der Rohling ({{blank}}) ist dünner als die Dicke nach der Rückseite ({{required}}: Mitte + Aufmaß Rückseite).",
       "pinOutsideBoard": "Der Indexstift bei {{x}} / {{y}} von Mittellinie / Sattel passt nicht ins Griffbrett.",
-      "pinHoleTooDeep": "Die Indexstift-Bohrungen ({{depth}}) sind so tief wie die Randdicke ({{thickness}}) oder tiefer."
+      "pinHoleTooDeep": "Die Indexstift-Bohrungen ({{depth}}) sind so tief wie die Randdicke ({{thickness}}) oder tiefer.",
+      "invalidJob": "Die Einstellungen unter Material & Rohling sind ungültig (siehe Parameter)."
     }
   },
   "camView": {
@@ -164,6 +168,20 @@
       "toolChanges_one": "{{count}} Werkzeugwechsel",
       "toolChanges_other": "{{count}} Werkzeugwechsel"
     },
-    "hint": "Die Vorschau zeigt den ausgegebenen G-Code (in mm) in Maschinenkoordinaten: X0 Y0 ist die Ecke der Vorrichtung, Z0 ihre Oberseite. Die Zeiten sind Schätzungen aus den Vorschüben und einem Eilgang von {{rapid}} mm/min, ohne Beschleunigung und Werkzeugwechsel."
+    "hint": "Die Vorschau zeigt den ausgegebenen G-Code (in mm) in Maschinenkoordinaten: X0 Y0 ist die Ecke der Vorrichtung, Z0 ihre Oberseite. Die Zeiten sind Schätzungen aus den Vorschüben und einem Eilgang von {{rapid}} mm/min, ohne Beschleunigung und Werkzeugwechsel.",
+    "fixture": "Vorrichtung: {{name}} ({{size}})"
+  },
+  "job": {
+    "fixture": "Vorrichtung",
+    "material": "Material",
+    "blankThickness": "Rohlingdicke",
+    "backsideAllowance": "Aufmaß nach Rückseite",
+    "facingMaxStepdown": "Zustellung Planen",
+    "facingFinishingStepdown": "Zustellung Schlichten"
+  },
+  "materials": {
+    "ebony": "Ebenholz",
+    "rosewood": "Palisander",
+    "maple": "Ahorn"
   }
 }

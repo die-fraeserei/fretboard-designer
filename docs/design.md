@@ -93,6 +93,33 @@ As a result, almost all correctness can be verified with fast unit tests without
   - Playwright tests the real rendering in headless Chromium (SwiftShader WebGL). The container exposes `data-ready` and `data-triangles`, and the test checks that enough canvas pixels have the wood colour.
 - **Dimensions panel** (`ui/DerivedInfo.tsx`): board length, fret count, max. crown thickness, the nut / 12th / end stations, and a fret table (distance from nut and from the previous fret, slot length).
 
+### 3.2 UI layout (decided 2026-12-11)
+
+The layout was chosen from three rendered mockups (variant C, "compact grid").
+
+- **Parameter panel:**
+  - Each section is a collapsible card (`ui/Section.tsx`, native `<details>/<summary>`). Its open state is remembered
+    per section in `localStorage` (`fretboard-designer.section.<id>`).
+  - Defaults: all sections open, except **Fret slots** and **Material & blank** (§8.11), which show a summary instead
+    (e.g. `0.6 × 2.5 mm`, "Fretless", "Ebony · 9 mm").
+  - A section with a validation error is kept open and cannot be closed until the error is fixed.
+  - **Framed fields** (`NumberField`, `CheckboxField`):
+    - The small label and the borderless input form one framed unit. A click anywhere in the frame focuses the input.
+    - The frame shows focus and errors (red frame, message below).
+    - The unit (mm / in) sits inside the frame on the right and is not editable, so all values align on the right.
+    - Checkboxes are framed rows with a switch on the right (still native checkboxes).
+  - **Two-column grid:** related values are paired (scale length | frets, width at nut | 12th fret, the two edge
+    distances, radius at nut | 12th fret, slot width | depth). Long or unpaired fields span both columns.
+- **Header:**
+  - The display unit and the language are dropdowns (`ui/MenuButton.tsx`): a button showing the current choice (the
+    unit name, or the flag), named e.g. "Units: mm" / "Sprache: Deutsch", that opens a menu of `menuitemradio`
+    items.
+  - Keyboard: ↓ / Enter / Space open the menu, arrows and Home / End move, Esc closes and returns focus; it also
+    closes on an outside click.
+  - **Share** is an icon button (named "Copy share link") with a short toast ("Link copied", 2 s; errors 5 s).
+- **Page order** below the views: Profiles → Export → Dimensions.
+- The export units and the CAM setup choice keep their radio buttons.
+
 ## 4. Conventions
 
 ### 4.1 Units
@@ -423,38 +450,38 @@ surface (§6.5). The app keeps its model; see §8.6.
 
 ### 8.3 CAM configuration (`src/config/cam.json`)
 
-`src/config/cam.json` holds the fixture and work coordinate system, the stock and the material limits. All values are in
-mm. Fixture coordinates are **machine WCS** coordinates. The operations themselves are defined in
+`src/config/cam.json` holds the work coordinate system, the **fixtures** and **materials** to choose from, and the
+defaults of the job parameters (§8.11). All values are in mm. Fixture coordinates are **machine WCS** coordinates. The operations themselves are defined in
 `src/config/cam-strategy.json` (§8.4–8.5).
 
-`src/config/cam.ts` validates the file with zod at load time. It also provides two helpers:
+`src/config/cam.ts` validates the file with zod at load time (unique ids, defaults that reference existing entries,
+finishing ≤ max stepdown). `buildCamConfig` combines the selected fixture and material with the job values into the
+`CamConfig` the operations use. It also provides two helpers:
 
 - `boardToMachine` maps board coordinates to machine coordinates.
 - `indexPinsOnBoard` reports the pin positions relative to the nut.
 
-The stock and material values are temporary. They will move to material parameters in the UI (iteration 11, §12).
+Each entry of `fixtures[]` has an `id` and the keys below (shown for the guitar fixture, `fixtures[0]`); each entry of
+`materials[]` has an `id` and its facing stepdowns.
 
-| Key                                | Value                  | Meaning                                                                                                                                                                                                    |
-| ---------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                          | `1`                    | Schema version of the file.                                                                                                                                                                                |
-| `units`                            | `mm`                   | Unit of all values in this file. The G-code output unit is chosen separately.                                                                                                                              |
-| `wcs.workOffset`                   | `G54`                  | Work offset used in both setups. Fusion WCS offset 0 equals G54.                                                                                                                                           |
-| `wcs.programNumber`                | `1001`                 | Program number (`O1001`), as in Fusion.                                                                                                                                                                    |
-| `machine.rapidFeedrate`            | `5000`                 | Rapid traverse rate in mm/min, only used for the time estimates in the CAM tab (§8.9). 5000 is the `highFeedrate` of the Fusion MASSO post; set it to the machine's real rapid rate.                       |
-| `fixture.name`                     | `Fretboard_Fixture v1` | Fixture name, as in Fusion.                                                                                                                                                                                |
-| `fixture.sizeX/Y/Z`                | `150 / 534.51 / 20`    | Fixture plate size. **Workpiece zero** is the corner of the fixture top at X 0, Y 0, which is the bass-side, body-end corner. Z 0 is the fixture top, which is also the glue face in the frontside setup.  |
-| `fixture.nut.x`, `fixture.nut.y`   | `75.0`, `494.51`       | **Distance from workpiece zero to the nut-side end of the board, on the centerline.** The board centerline is at X = 75.0.                                                                                 |
-| `fixture.boardDirection`           | `-Y`                   | Going from the nut toward the body is machine −Y. So `Y_machine = nut.y − y_board`.                                                                                                                        |
-| `fixture.trebleSide`               | `+X`                   | In the frontside setup the treble edge is at +X ("Contour Right"). So `X_machine = nut.x + x_board`.                                                                                                       |
-| `fixture.indexPins.diameter`       | `6`                    | Diameter of the pins and holes. The holes are drilled with T1, the 6 mm flat end mill.                                                                                                                     |
-| `fixture.indexPins.depthInBoard`   | `3.5`                  | Depth of the blind pin holes in the glue face. The fixture holes go all the way through (20 mm).                                                                                                           |
-| `fixture.indexPins.positions[]`    | see file               | Pin centres in machine coordinates (frontside). Relative to the nut they are at (±13.0, 13.65) and (±15.859, 356.518). They are symmetric about the centerline, so the holes still line up after the flip. |
-| `stock.blankThickness`             | `9`                    | Thickness of the fretboard blank before machining. This is a **placeholder value**; set it to your actual blank thickness.                                                                                 |
-| `stock.sideOffset`                 | `10`                   | The blank extends this far beyond the board's bounding box on every side (as the stock of the Fusion backside setup). Used for the facing area and the minimum blank size in the setup notes.              |
-| `stock.backsideAllowance`          | `1`                    | Material left above the finished board after the backside. Thickness after the backside = crown thickness (`T + max s`) + allowance. The frontside radius pass removes it.                                 |
-| `material.name`                    | `ebony`                | Material the limits below are set for. It is only informational for now.                                                                                                                                   |
-| `material.facingMaxStepdown`       | `1`                    | Maximum depth per facing pass. Hard woods such as ebony allow no more than 1 mm.                                                                                                                           |
-| `material.facingFinishingStepdown` | `0.5`                  | Depth of the final facing pass. It must not be larger than `facingMaxStepdown`.                                                                                                                            |
+| Key                              | Value                            | Meaning                                                                                                                                                                                                    |
+| -------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                        | `2`                              | Schema version of the file (2: fixture and material lists).                                                                                                                                                |
+| `units`                          | `mm`                             | Unit of all values in this file. The G-code output unit is chosen separately.                                                                                                                              |
+| `wcs.workOffset`                 | `G54`                            | Work offset used in both setups. Fusion WCS offset 0 equals G54.                                                                                                                                           |
+| `wcs.programNumber`              | `1001`                           | Program number (`O1001`), as in Fusion.                                                                                                                                                                    |
+| `machine.rapidFeedrate`          | `5000`                           | Rapid traverse rate in mm/min, only used for the time estimates in the CAM tab (§8.9). 5000 is the `highFeedrate` of the Fusion MASSO post; set it to the machine's real rapid rate.                       |
+| `fixture.id`, `fixture.name`     | `guitar`, `Fretboard_Fixture v1` | Id (stored in the job) and name, as in Fusion. The name appears in the CAM tab and the G-code notes.                                                                                                       |
+| `fixture.sizeX/Y/Z`              | `150 / 534.51 / 20`              | Fixture plate size. **Workpiece zero** is the corner of the fixture top at X 0, Y 0, which is the bass-side, body-end corner. Z 0 is the fixture top, which is also the glue face in the frontside setup.  |
+| `fixture.nut.x`, `fixture.nut.y` | `75.0`, `494.51`                 | **Distance from workpiece zero to the nut-side end of the board, on the centerline.** The board centerline is at X = 75.0.                                                                                 |
+| `fixture.boardDirection`         | `-Y`                             | Going from the nut toward the body is machine −Y. So `Y_machine = nut.y − y_board`.                                                                                                                        |
+| `fixture.trebleSide`             | `+X`                             | In the frontside setup the treble edge is at +X ("Contour Right"). So `X_machine = nut.x + x_board`.                                                                                                       |
+| `fixture.indexPins.diameter`     | `6`                              | Diameter of the pins and holes. The holes are drilled with T1, the 6 mm flat end mill.                                                                                                                     |
+| `fixture.indexPins.depthInBoard` | `3.5`                            | Depth of the blind pin holes in the glue face. The fixture holes go all the way through (20 mm).                                                                                                           |
+| `fixture.indexPins.positions[]`  | see file                         | Pin centres in machine coordinates (frontside). Relative to the nut they are at (±13.0, 13.65) and (±15.859, 356.518). They are symmetric about the centerline, so the holes still line up after the flip. |
+| `stock.sideOffset`               | `10`                             | The blank extends this far beyond the board's bounding box on every side (as the stock of the Fusion backside setup). Used for the facing area and the minimum blank size in the setup notes.              |
+| `materials[]`                    | see below                        | `ebony` 1 / 0.5, `rosewood` 1 / 0.5, `maple` 1.5 / 0.5: `facingMaxStepdown` / `facingFinishingStepdown` (mm). The names are translated (`materials.<id>`).                                                 |
+| `jobDefaults`                    | see below                        | `fixture: guitar`, `material: ebony`, `blankThickness: 9`, `backsideAllowance: 1`: the job parameters of a new design (§8.11).                                                                             |
 
 The pins belong to the **fixture**, not to the design, so their machine positions never change. Depending on the scale
 length, a pin can end up under a fret slot. This is accepted and **not validated** (decision 9 in §8.6).
@@ -684,6 +711,34 @@ Tests (`core/cam/frontside.test.ts`, on the posted G-code):
 `job.test.ts` checks the fret slot invariants on the F2 section alone. The golden file is
 `core/cam/__golden__/steel-frontside.nc`.
 
+### 8.11 Material & blank parameters (iteration 11)
+
+The job parameters (`core/jobParams.ts`, `JobParams`) are edited in the parameter panel in the collapsible section
+**Material & blank**, which is closed by default and summarises e.g. "Ebony · 9 mm". The section and its defaults were
+decided by the author on 2026-12-11.
+
+| Field                     | Default | Meaning                                                                                                 |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `fixture`                 | guitar  | Fixture from `cam.json`; its name is shown in the CAM tab and written as `FIXTURE:` into both programs. |
+| `material`                | ebony   | Material from `cam.json`; choosing one sets its facing stepdowns, which stay editable.                  |
+| `blankThickness`          | 9       | Blank thickness before machining.                                                                       |
+| `backsideAllowance`       | 1       | Stock left above the crown after the backside, removed by the frontside surfacing.                      |
+| `facingMaxStepdown`       | 1       | Max. depth per facing pass (B1).                                                                        |
+| `facingFinishingStepdown` | 0.5     | Depth of the final facing pass (B1).                                                                    |
+
+- The parameters are part of the design: stored in `localStorage` and in the share link (optional `job` in the
+  format-1 payload, so older links and stored designs get the defaults). Unknown fixture or material ids fall back to
+  the defaults. Choosing a preset does not change them.
+- `camConfigFor(job)` builds the `CamConfig`; the G-code buttons, the CAM tab and the DXF pin layer use it.
+- **Validation** (`validateJob`), shown at the fields; a section with an error opens:
+  - blank thickness, facing and finishing stepdowns > 0; allowance ≥ 0;
+  - finishing stepdown ≤ facing stepdown (`finishingExceedsMax`);
+  - blank thickness ≥ max. crown thickness + allowance (`blankTooThin`, needs a valid board).
+- Invalid values (except a too-thin blank) block the G-code with the CAM issue `invalidJob`. A too-thin blank is
+  reported by the backside program as `blankTooThin` (§8.1), so the frontside program can still be previewed.
+- **Fixtures for longer boards:** `cam.json` holds a list; for now it contains only the guitar fixture. A bass fixture
+  is added as a new entry once its measurements are known. Until then the bass preset reports `boardExceedsFixture`.
+
 ## 9. Internationalisation
 
 - All UI text goes through i18next keys; English (`en.json`) is the source of truth.
@@ -695,13 +750,12 @@ Tests (`core/cam/frontside.test.ts`, on the posted G-code):
   `cam-strategy.json` and are not translated.
 - **German is the default language** (decided 2026-12-11); English is used only when stored. `index.html` declares
   `lang="de"`, and the active language is set as `<html lang>`.
-- The language is chosen in the header with **flag buttons** (inline SVG, since emoji flags do not render on Windows):
-  the German flag for German (first), the UK flag for English. The buttons are a labelled group (`Sprache` /
-  `Language`); each has the language name as its accessible name and `aria-pressed` for the active one. The choice is
-  stored in `localStorage`.
+- The language is chosen in the header with a **flag dropdown** (§3.2; inline SVG flags, since emoji flags do not
+  render on Windows): the German flag for German (first), the UK flag for English. The choice is stored in
+  `localStorage`.
 - The Playwright specs are written against the English texts, so `playwright.config.ts` starts them with English
   stored; `tests/e2e/i18n.spec.ts` checks the German default with empty storage.
-- Numbers keep the decimal point in every language; input fields accept only the point.
+- Numbers are shown with a decimal point in every language; input fields accept a point or a comma.
 
 ## 10. Testing strategy
 
@@ -789,5 +843,26 @@ npm run build && npm run preview
 | 8   | Frontside program: surfacing (face mill / ball end radius), fret slots, outline contours                                  | done   |
 | 9   | Radius surfacing: merged into iteration 8                                                                                 | done   |
 | 10  | Fretless + fret lines, German translation, bass preset                                                                    | done   |
-| 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns) and fixtures for longer boards (bass) | next   |
-| 12  | Backlog: STEP, fanned frets, nut slot, inlays, side dots, zero fret                                                       |        |
+| 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns) and fixtures for longer boards (bass) | done   |
+
+### 12.1 Backlog
+
+- [ ] Improve styling of "reset" button
+- [ ] Footer "Made with 🤎by die-fraeserei.de"
+- [ ] Move "Dimensions" into a separate tab
+- [ ] Improve styling of CAM tab
+- [ ] Hover images with help for parameters (same like Fusion)
+- [ ] More complex spacing engines (number strings, even / uneven string spacing)
+- [ ] 12-string option
+- [ ] Make CAM simulation follow toolpath with actual feedrate
+- [ ] Make (max) feedrates configurable
+- [ ] Show measures when hovering over frets
+- [ ] Zero fret with variable length before 0 fret
+- [ ] Fanned Frets
+- [ ] Dot Inlays
+- [ ] Side dots
+- [ ] Make current parameters downloadable as presets
+- [ ] Nut slot for electrical guitar boards
+- [ ] Complex inlay positioning
+- [ ] Export of an editable Fusion file
+- [ ] STEP Export
