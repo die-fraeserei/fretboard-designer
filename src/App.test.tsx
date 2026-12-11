@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { LANGUAGE_STORAGE_KEY } from './i18n';
@@ -32,13 +32,17 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Sprache: Deutsch' })).toBeInTheDocument();
   });
 
-  it('shows the profiles before the export section', () => {
+  it('has the export menu in the header and the footer at the bottom', () => {
     render(<App />);
-    const profiles = screen.getByRole('heading', { name: 'Profiles' });
-    const exportHeading = screen.getByRole('heading', { name: 'Export' });
-    expect(
-      profiles.compareDocumentPosition(exportHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const header = screen.getByRole('banner');
+    expect(within(header).getByRole('button', { name: 'Export' })).toBeInTheDocument();
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByRole('link', { name: 'die-fraeserei.de' })).toHaveAttribute(
+      'href',
+      'https://die-fraeserei.de',
+    );
+    expect(footer).toHaveTextContent(/Made with 🤎 by die-fraeserei\.de/);
+    expect(footer).toHaveTextContent(`v${__APP_VERSION__}`);
   });
 
   it('updates the drawing when a parameter changes', async () => {
@@ -48,6 +52,7 @@ describe('App', () => {
     await userEvent.clear(frets);
     await userEvent.type(frets, '21');
     expect(screen.getAllByTestId('fret-slot')).toHaveLength(21);
+    await userEvent.click(screen.getByRole('tab', { name: 'Dimensions' }));
     expect(screen.getByTestId('fret-count')).toHaveTextContent('21');
   });
 
@@ -67,6 +72,7 @@ describe('App', () => {
     await displayUnit('inch');
     const scale = screen.getByLabelText('Scale length');
     expect(scale).toHaveValue('25.5906');
+    await userEvent.click(screen.getByRole('tab', { name: 'Dimensions' }));
     expect(screen.getByTestId('board-length')).toHaveTextContent('17.641 in');
 
     await userEvent.clear(scale);
@@ -79,6 +85,29 @@ describe('App', () => {
 });
 
 describe('App view tabs', () => {
+  it('orders the tabs Top view, 3D view, Dimensions, CAM', () => {
+    render(<App />);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Top view',
+      '3D view',
+      'Dimensions',
+      'CAM',
+    ]);
+  });
+
+  it('shows the measures at every fret in the Dimensions tab', async () => {
+    useDesignStore.getState().applyPreset('steel');
+    render(<App />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Dimensions' }));
+    const table = screen.getByTestId('fret-table');
+    const twelfth = within(table).getByRole('row', { name: /^12 / });
+    expect(twelfth).toHaveTextContent('322.50 mm');
+    expect(twelfth).toHaveTextContent('54.00 mm');
+    expect(twelfth).toHaveTextContent('406.50 mm');
+    expect(twelfth).toHaveTextContent('5.90 mm');
+    expect(screen.getByTestId('max-crown')).toHaveTextContent('6.04 mm');
+  });
+
   it('shows the top view by default and switches to the (lazy) 3D view', async () => {
     render(<App />);
     expect(screen.getByRole('tab', { name: 'Top view' })).toHaveAttribute('aria-selected', 'true');

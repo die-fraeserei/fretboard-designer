@@ -25,7 +25,7 @@ describe('ParameterPanel', () => {
 
   it('marks modified designs and resets them', async () => {
     render(<ParameterPanel issues={[]} />);
-    expect(screen.queryByText('Modified from preset.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Modified from preset')).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Extra length after last fret'), '0');
     expect(params().extraLength).toBe(150);
     await userEvent.click(screen.getByRole('button', { name: 'Reset to preset' }));

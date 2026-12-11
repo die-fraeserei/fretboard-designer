@@ -15,19 +15,24 @@ async function pickUnit(page: Page, name: string) {
 test('selecting a preset updates form, drawing and dimensions', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByTestId('fret-slot')).toHaveCount(19);
-  await expect(page.getByTestId('board-length')).toHaveText('448.09 mm');
 
   await page.getByLabel('Instrument type').selectOption('steel');
   await expect(page.getByTestId('fret-slot')).toHaveCount(20);
   await expect(page.getByLabel('Radius at nut')).toHaveValue('406.5');
+
+  // The measures are in the Dimensions tab (iteration 12), the third of four tabs.
+  await expect(page.getByRole('tab')).toHaveText(['Top view', '3D view', 'Dimensions', 'CAM']);
+  await page.getByRole('tab', { name: 'Dimensions' }).click();
+  await expect(page.getByTestId('board-length')).toHaveText('456.84 mm');
   await expect(page.getByTestId('max-crown')).toHaveText('6.04 mm');
+  await expect(page.getByTestId('fret-table').getByRole('row')).toHaveCount(21);
 });
 
 test('editing parameters, validation and units', async ({ page }) => {
   await page.goto('./');
   await page.getByLabel('Number of frets').fill('22');
   await expect(page.getByTestId('fret-slot')).toHaveCount(22);
-  await expect(page.getByText('Modified from preset.')).toBeVisible();
+  await expect(page.getByText('Modified from preset')).toBeVisible();
 
   await openFretSlots(page);
   await page.getByLabel('Fret slot depth').fill('7');

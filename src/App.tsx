@@ -4,8 +4,9 @@ import { computeFretboard } from './core/fretboard';
 import { useDesignStore } from './state/designStore';
 import { CamPanel } from './ui/CamPanel';
 import { CrossSections } from './ui/CrossSections';
-import { DerivedInfo } from './ui/DerivedInfo';
-import { ExportPanel } from './ui/ExportPanel';
+import { Dimensions } from './ui/Dimensions';
+import { ExportMenu } from './ui/ExportMenu';
+import { Footer } from './ui/Footer';
 import { issueMessage } from './ui/issues';
 import { LanguageSelect } from './ui/LanguageSelect';
 import { ParameterPanel } from './ui/ParameterPanel';
@@ -16,8 +17,8 @@ import { UnitToggle } from './ui/UnitToggle';
 // three.js is large: load the 3D view only when it is first shown.
 const View3D = lazy(() => import('./ui/View3D').then((m) => ({ default: m.View3D })));
 
-type ViewTab = 'top' | '3d' | 'cam';
-const TABS: ViewTab[] = ['top', '3d', 'cam'];
+type ViewTab = 'top' | '3d' | 'dims' | 'cam';
+const TABS: ViewTab[] = ['top', '3d', 'dims', 'cam'];
 
 export function App() {
   const { t } = useTranslation();
@@ -31,6 +32,7 @@ export function App() {
       <header className="app-header">
         <h1>{t('app.title')}</h1>
         <div className="header-controls">
+          <ExportMenu result={result} unit={unit} />
           <UnitToggle />
           <LanguageSelect />
           <ShareButton />
@@ -66,6 +68,8 @@ export function App() {
                   <TopView2D geometry={result.geometry} unit={unit} />
                 ) : tab === 'cam' ? (
                   <CamPanel params={result.params} geometry={result.geometry} unit={unit} />
+                ) : tab === 'dims' ? (
+                  <Dimensions params={result.params} geometry={result.geometry} unit={unit} />
                 ) : (
                   <Suspense fallback={<p className="view-message">{t('view.loading3d')}</p>}>
                     <View3D params={result.params} geometry={result.geometry} />
@@ -73,8 +77,6 @@ export function App() {
                 )}
               </div>
               <CrossSections params={result.params} geometry={result.geometry} unit={unit} />
-              <ExportPanel params={result.params} geometry={result.geometry} unit={unit} />
-              <DerivedInfo geometry={result.geometry} unit={unit} />
             </>
           ) : (
             <div className="invalid" role="alert" data-testid="invalid-design">
@@ -90,6 +92,7 @@ export function App() {
           )}
         </main>
       </div>
+      <Footer />
     </div>
   );
 }

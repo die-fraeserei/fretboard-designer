@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useMenu } from './useMenu';
 
 export interface MenuOption<T extends string> {
   value: T;
@@ -16,11 +17,7 @@ interface MenuButtonProps<T extends string> {
   iconOnly?: boolean;
 }
 
-/**
- * Dropdown in the header: a button showing the current choice and a menu of radio items.
- * Keyboard: Enter / Space / ArrowDown open it, arrows and Home / End move, Escape closes and
- * returns focus to the button; clicking outside closes it.
- */
+/** Dropdown in the header: a button showing the current choice and a menu of radio items. */
 export function MenuButton<T extends string>({
   label,
   value,
@@ -28,64 +25,17 @@ export function MenuButton<T extends string>({
   onChange,
   iconOnly = false,
 }: MenuButtonProps<T>) {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const menuId = useId();
+  const { open, close, wrapRef, buttonProps, menuProps } = useMenu();
   const current = options.find((o) => o.value === value) ?? options[0]!;
-
-  useEffect(() => {
-    if (!open) return;
-    const index = Math.max(
-      0,
-      options.findIndex((o) => o.value === value),
-    );
-    itemRefs.current[index]?.focus();
-    const onDown = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [open, options, value]);
-
-  const close = () => {
-    setOpen(false);
-    buttonRef.current?.focus();
-  };
-
-  const onMenuKey = (e: KeyboardEvent) => {
-    const items = itemRefs.current.filter((x): x is HTMLButtonElement => x !== null);
-    const i = items.indexOf(document.activeElement as HTMLButtonElement);
-    const move = (to: number) => items[(to + items.length) % items.length]?.focus();
-    if (e.key === 'ArrowDown') move(i + 1);
-    else if (e.key === 'ArrowUp') move(i - 1);
-    else if (e.key === 'Home') move(0);
-    else if (e.key === 'End') move(items.length - 1);
-    else if (e.key === 'Escape') close();
-    else if (e.key === 'Tab') setOpen(false);
-    else return;
-    if (e.key !== 'Tab') e.preventDefault();
-  };
 
   return (
     <div className="menu-wrap" ref={wrapRef}>
       <button
-        ref={buttonRef}
+        {...buttonProps}
         type="button"
         className="header-button"
         aria-label={`${label}: ${current.label}`}
         title={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            setOpen(true);
-          }
-        }}
       >
         {current.icon}
         {!iconOnly && <span>{current.label}</span>}
@@ -94,13 +44,10 @@ export function MenuButton<T extends string>({
         </span>
       </button>
       {open && (
-        <div className="menu" role="menu" id={menuId} aria-label={label} onKeyDown={onMenuKey}>
-          {options.map((o, i) => (
+        <div className="menu" aria-label={label} {...menuProps}>
+          {options.map((o) => (
             <button
               key={o.value}
-              ref={(el) => {
-                itemRefs.current[i] = el;
-              }}
               type="button"
               role="menuitemradio"
               aria-checked={o.value === value}

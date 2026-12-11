@@ -89,9 +89,17 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
         </div>
         {presetId !== null && isModified(params) && (
           <div className="modified full">
-            <span>{t('panel.modified')}</span>{' '}
-            <button type="button" onClick={() => applyPreset(presetId)}>
-              {t('panel.reset')}
+            <span>
+              <span className="modified-dot" aria-hidden="true" />
+              {t('panel.modified')}
+            </span>
+            <button
+              type="button"
+              className="link-button"
+              aria-label={t('panel.reset')}
+              onClick={() => applyPreset(presetId)}
+            >
+              {t('panel.resetShort')}
             </button>
           </div>
         )}

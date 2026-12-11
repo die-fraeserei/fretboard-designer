@@ -25,9 +25,11 @@ describe('CamPanel', () => {
     expect(screen.getByRole('radio', { name: 'Backside (B1–B3)' })).toBeChecked();
     expect((await scene()).dataset.ops).toBe('B1,B2,B3');
     expect(within(listing()).getAllByRole('listitem')[0]).toHaveTextContent('(1001)');
+    await userEvent.click(screen.getByRole('tab', { name: 'Statistics' }));
     const stats = screen.getByRole('table', { name: 'Statistics' });
     expect(within(stats).getByRole('rowheader', { name: 'B1 Planer' })).toBeInTheDocument();
     expect(within(stats).getByText('2 tool changes')).toBeInTheDocument();
+    expect(stats).toHaveTextContent('T22 face mill Ø 25.00 mm · 16000 rpm');
   });
 
   it('switches to the frontside program', async () => {
@@ -115,5 +117,38 @@ describe('CamPanel', () => {
     useDesignStore.setState((s) => ({ job: { ...s.job, blankThickness: 6 } }));
     renderPanel();
     expect(screen.getByRole('alert')).toHaveTextContent('The blank (6.00 mm) is thinner');
+  });
+
+  it('lists both setups in the browser; only the selected one can be edited', async () => {
+    renderPanel();
+    const browser = screen.getByRole('navigation', { name: 'Browser' });
+    const front = within(browser).getByRole('button', { name: 'Operations of Frontside (F1–F6)' });
+    expect(front).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(front);
+    expect(front).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('checkbox', { name: /F2 Fret Slots/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (F1–F6)' }));
+    expect(screen.getByRole('checkbox', { name: /F2 Fret Slots/ })).toBeEnabled();
+    expect(screen.getByRole('checkbox', { name: /B2 Index Pins/ })).toBeDisabled();
+    // Collapsing hides the operations of a setup.
+    await userEvent.click(
+      within(browser).getByRole('button', { name: 'Operations of Backside (B1–B3)' }),
+    );
+    expect(screen.queryByRole('checkbox', { name: /B2 Index Pins/ })).not.toBeInTheDocument();
+  });
+
+  it('jumps to the end and switches between G-code and statistics', async () => {
+    renderPanel();
+    const slider = screen.getByRole('slider', { name: 'Toolpath progress' });
+    fireEvent.change(slider, { target: { value: '3' } });
+    await userEvent.click(screen.getByRole('button', { name: 'To the end' }));
+    expect((await scene()).dataset.cursor).toBe(slider.getAttribute('max'));
+    expect(screen.getByRole('tab', { name: 'G-code (mm)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Statistics' }));
+    expect(screen.queryByRole('list', { name: 'G-code (mm)' })).not.toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Statistics' })).toHaveTextContent('16000 rpm');
   });
 });

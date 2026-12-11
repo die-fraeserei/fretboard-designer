@@ -1,14 +1,22 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import DxfParser from 'dxf-parser';
+import type { Page } from '@playwright/test';
+
+/** Downloads one item of the Export menu in the header. */
+async function exportItem(page: Page, name: string) {
+  await page.getByRole('banner').getByRole('button', { name: 'Export' }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name }).click(),
+  ]);
+  return download;
+}
 
 test('DXF download is a parseable R12 file with outline and slots', async ({ page }) => {
   await page.goto('./');
   await page.getByLabel('Instrument type').selectOption('steel');
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download DXF (2D)' }).click(),
-  ]);
+  const download = await exportItem(page, 'DXF – top view (2D)');
   expect(download.suggestedFilename()).toBe('fretboard-steel-645mm.dxf');
   const text = await readFile((await download.path())!, 'utf8');
   const dxf = new DxfParser().parseSync(text)!;
@@ -19,11 +27,15 @@ test('DXF download is a parseable R12 file with outline and slots', async ({ pag
 
 test('STL download in inches has the binary STL layout', async ({ page }) => {
   await page.goto('./');
-  const exportUnits = page.getByRole('group', { name: 'Export units' });
-  await exportUnits.getByRole('radio', { name: 'inch' }).check();
+  await page.getByRole('banner').getByRole('button', { name: 'Export' }).click();
+  await page
+    .getByRole('group', { name: 'Export unit' })
+    .getByRole('menuitemradio', { name: 'inch' })
+    .click();
+  // Choosing the unit keeps the menu open.
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download STL (3D)' }).click(),
+    page.getByRole('menuitem', { name: 'STL – 3D mesh' }).click(),
   ]);
   expect(download.suggestedFilename()).toBe('fretboard-nylon-25.5906in.stl');
   const data = await readFile((await download.path())!);
@@ -37,24 +49,21 @@ test('G-code downloads: backside and frontside MASSO programs', async ({ page })
   await page.goto('./');
   await page.getByLabel('Instrument type').selectOption('steel');
   const nc = async (name: string) => {
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name }).click(),
-    ]);
+    const download = await exportItem(page, name);
     return {
       file: download.suggestedFilename(),
       text: await readFile((await download.path())!, 'utf8'),
     };
   };
 
-  const back = await nc('Download G-code: backside (B1–B3)');
+  const back = await nc('Backside (B1–B3)');
   expect(back.file).toBe('fretboard-steel-645mm-backside.nc');
   expect(back.text.startsWith('(1001)\n')).toBe(true);
   expect(back.text).toContain('T22 M6\nS16000 M3\nG54\n');
   expect(back.text).toContain('(B2 Index Pins)');
   expect(back.text.trimEnd().endsWith('M30')).toBe(true);
 
-  const front = await nc('Download G-code: frontside (F1–F6)');
+  const front = await nc('Frontside (F1–F6)');
   expect(front.file).toBe('fretboard-steel-645mm-frontside.nc');
   expect(front.text).toContain('T18 M6\nS24000 M3\nG54\n');
   expect(front.text.match(/\(Fret \d+\)/g)).toHaveLength(20);

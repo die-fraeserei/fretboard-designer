@@ -65,14 +65,15 @@
   "panel": {
     "title": "Griffbrett-Parameter",
     "instrument": "Instrument",
-    "modified": "Gegenüber der Vorlage geändert.",
+    "modified": "Gegenüber der Vorlage geändert",
     "reset": "Auf Vorlage zurücksetzen",
     "scale": "Mensur & Bünde",
     "widths": "Breite & Saiten",
     "radius": "Radius & Dicke",
     "flat": "Flach (kein Radius)",
     "slots": "Bundschlitze",
-    "material": "Material & Rohling"
+    "material": "Material & Rohling",
+    "resetShort": "Zurücksetzen"
   },
   "units": {
     "label": "Einheiten",
@@ -92,7 +93,8 @@
     "tab": {
       "top": "Draufsicht",
       "3d": "3D-Ansicht",
-      "cam": "CAM"
+      "cam": "CAM",
+      "dims": "Maße"
     },
     "loading3d": "3D-Ansicht wird geladen …",
     "noWebGL": "Dein Browser unterstützt kein WebGL, daher ist die 3D-Ansicht nicht verfügbar.",
@@ -108,7 +110,11 @@
     "fret": "Bund",
     "fromNut": "Vom Sattel",
     "fromPrevious": "Vom vorigen Bund",
-    "slotLength": "Schlitzlänge"
+    "slotLength": "Schlitzlänge",
+    "overview": "Übersicht",
+    "stations": "Stationen",
+    "radius": "Radius",
+    "flat": "flach"
   },
   "sections": {
     "title": "Querschnitte",
@@ -117,13 +123,18 @@
   },
   "export": {
     "title": "Export",
-    "unit": "Export-Einheiten",
-    "dxf": "DXF herunterladen (2D)",
-    "stl": "STL herunterladen (3D)",
-    "hint": "DXF: Draufsicht mit den Layern OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (Indexstift-Bohrungen, z. B. zum Bohren des Halses) (AutoCAD R12). STL: geschlossenes 3D-Netz des Griffbretts mit Schlitzen. Ursprung: Mittellinie am Sattel.",
+    "unit": "Export-Einheit",
+    "dxf": "DXF – Draufsicht (2D)",
+    "stl": "STL – 3D-Netz",
     "gcodeHint": "G-Code für eine MASSO-Steuerung, in der Export-Einheit, Nullpunkt G54 auf der Griffbrett-Vorrichtung. Rückseite: Rohling mit der Leimfläche nach oben; plant die Leimfläche, bohrt die Indexstift-Löcher und schruppt die Kontur. Dann das Griffbrett um die Mittellinie wenden, auf die Indexstifte setzen und das Programm für die Vorderseite fahren: Oberfläche (Planfräser bei flachen, Kugelfräser bei gewölbten Griffbrettern), Bundschlitze und die Außenkonturen. Die Konturen fräsen bis in die Vorrichtung durch, daher das Griffbrett vorher sichern (Stifte, Klebeband). Die Aufspannung steht als Kommentar am Anfang jeder Datei. Jedes Programm vor dem Fräsen in einem Simulator oder mit einem Luftschnitt prüfen.",
-    "gcodeBack": "G-Code herunterladen: Rückseite (B1–B3)",
-    "gcodeFront": "G-Code herunterladen: Vorderseite (F1–F6)"
+    "gcodeBack": "Rückseite (B1–B3)",
+    "gcodeFront": "Vorderseite (F1–F6)",
+    "cad": "CAD",
+    "gcode": "G-Code (MASSO)",
+    "gcodeNote": "Die Aufspannung steht am Anfang jeder G-Code-Datei. Das Griffbrett vor den Konturen sichern und jedes Programm im Simulator oder mit einem Luftschnitt prüfen.",
+    "invalid": "Zum Exportieren die Parameter korrigieren.",
+    "dxfHint": "DXF: Draufsicht mit den Layern OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (Indexstift-Bohrungen, z. B. zum Bohren des Halses) (AutoCAD R12). Ursprung: Mittellinie am Sattel.",
+    "stlHint": "STL: geschlossenes 3D-Netz des Griffbretts mit Schlitzen. Ursprung: Mittellinie am Sattel."
   },
   "cam": {
     "title": "G-Code kann nicht erzeugt werden",
@@ -138,12 +149,10 @@
     }
   },
   "camView": {
-    "setup": "Aufspannung",
     "side": {
       "back": "Rückseite (B1–B3)",
       "front": "Vorderseite (F1–F6)"
     },
-    "operations": "Operationen",
     "opLabel": "{{id}} {{name}} – T{{tool}} Ø {{diameter}}",
     "legend": "Durchgezogen: Fräsbewegungen, gestrichelt: Eilgang.",
     "toStart": "Zum Anfang",
@@ -166,10 +175,17 @@
       "time": "Geschätzte Zeit",
       "total": "Gesamt",
       "toolChanges_one": "{{count}} Werkzeugwechsel",
-      "toolChanges_other": "{{count}} Werkzeugwechsel"
+      "toolChanges_other": "{{count}} Werkzeugwechsel",
+      "rpmValue": "{{rpm}} min⁻¹"
     },
     "hint": "Die Vorschau zeigt den ausgegebenen G-Code (in mm) in Maschinenkoordinaten: X0 Y0 ist die Ecke der Vorrichtung, Z0 ihre Oberseite. Die Zeiten sind Schätzungen aus den Vorschüben und einem Eilgang von {{rapid}} mm/min, ohne Beschleunigung und Werkzeugwechsel.",
-    "fixture": "Vorrichtung: {{name}} ({{size}})"
+    "fixture": "Vorrichtung: {{name}} ({{size}})",
+    "browser": "Browser",
+    "showOperations": "Operationen von {{setup}}",
+    "unavailable": "Nicht verfügbar, siehe Aufspannung.",
+    "playback": "Wiedergabe",
+    "toEnd": "Zum Ende",
+    "details": "Programmdetails"
   },
   "job": {
     "fixture": "Vorrichtung",
@@ -183,5 +199,8 @@
     "ebony": "Ebenholz",
     "rosewood": "Palisander",
     "maple": "Ahorn"
+  },
+  "footer": {
+    "madeBy": "Made with 🤎 by"
   }
 }

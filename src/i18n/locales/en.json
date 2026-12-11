@@ -65,14 +65,15 @@
   "panel": {
     "title": "Fretboard parameters",
     "instrument": "Instrument",
-    "modified": "Modified from preset.",
+    "modified": "Modified from preset",
     "reset": "Reset to preset",
     "scale": "Scale & frets",
     "widths": "Width & strings",
     "radius": "Radius & thickness",
     "flat": "Flat (no radius)",
     "slots": "Fret slots",
-    "material": "Material & blank"
+    "material": "Material & blank",
+    "resetShort": "Reset"
   },
   "units": {
     "label": "Units",
@@ -92,7 +93,8 @@
     "tab": {
       "top": "Top view",
       "3d": "3D view",
-      "cam": "CAM"
+      "cam": "CAM",
+      "dims": "Dimensions"
     },
     "loading3d": "Loading 3D view…",
     "noWebGL": "Your browser does not support WebGL, so the 3D view is not available.",
@@ -108,7 +110,11 @@
     "fret": "Fret",
     "fromNut": "From nut",
     "fromPrevious": "From previous fret",
-    "slotLength": "Slot length"
+    "slotLength": "Slot length",
+    "overview": "Overview",
+    "stations": "Stations",
+    "radius": "Radius",
+    "flat": "flat"
   },
   "sections": {
     "title": "Profiles",
@@ -117,13 +123,18 @@
   },
   "export": {
     "title": "Export",
-    "unit": "Export units",
-    "dxf": "Download DXF (2D)",
-    "stl": "Download STL (3D)",
-    "hint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (index pin holes, e.g. for drilling the neck) (AutoCAD R12). STL: closed 3D mesh of the board including slots. Origin: centerline at the nut.",
+    "unit": "Export unit",
+    "dxf": "DXF – top view (2D)",
+    "stl": "STL – 3D mesh",
     "gcodeHint": "G-code for a MASSO controller, in the export unit, work offset G54 on the fretboard fixture. Backside: blank glue face up; faces the glue side, drills the index pin holes and roughs the outline. Then flip the board about its centerline onto the index pins and run the frontside program: surfacing (face mill on flat boards, ball end mill on radiused ones), fret slots and the outline contours, which cut through to the fixture, so secure the board (pins, tape) before them. The setup is repeated as comments at the top of each file. Check each program in a simulator or with an air cut before machining.",
-    "gcodeBack": "Download G-code: backside (B1–B3)",
-    "gcodeFront": "Download G-code: frontside (F1–F6)"
+    "gcodeBack": "Backside (B1–B3)",
+    "gcodeFront": "Frontside (F1–F6)",
+    "cad": "CAD",
+    "gcode": "G-code (MASSO)",
+    "gcodeNote": "Setup notes are at the top of each G-code file. Secure the board before the contours and check each program with a simulator or an air cut.",
+    "invalid": "Fix the parameters to export.",
+    "dxfHint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (index pin holes, e.g. for drilling the neck) (AutoCAD R12). Origin: centerline at the nut.",
+    "stlHint": "STL: closed 3D mesh of the board including slots. Origin: centerline at the nut."
   },
   "cam": {
     "title": "G-code cannot be generated",
@@ -138,12 +149,10 @@
     }
   },
   "camView": {
-    "setup": "Setup",
     "side": {
       "back": "Backside (B1–B3)",
       "front": "Frontside (F1–F6)"
     },
-    "operations": "Operations",
     "opLabel": "{{id}} {{name}} – T{{tool}} Ø {{diameter}}",
     "legend": "Solid: cutting moves, dashed: rapid moves.",
     "toStart": "Back to start",
@@ -166,10 +175,17 @@
       "time": "Est. time",
       "total": "Total",
       "toolChanges_one": "{{count}} tool change",
-      "toolChanges_other": "{{count}} tool changes"
+      "toolChanges_other": "{{count}} tool changes",
+      "rpmValue": "{{rpm}} rpm"
     },
     "hint": "The preview shows the posted G-code (in mm) in machine coordinates: X0 Y0 is the fixture corner, Z0 the fixture top. Times are estimates from the feeds and a rapid rate of {{rapid}} mm/min, without acceleration or tool changes.",
-    "fixture": "Fixture: {{name}} ({{size}})"
+    "fixture": "Fixture: {{name}} ({{size}})",
+    "browser": "Browser",
+    "showOperations": "Operations of {{setup}}",
+    "unavailable": "Not available, see the setup.",
+    "playback": "Playback",
+    "toEnd": "To the end",
+    "details": "Program details"
   },
   "job": {
     "fixture": "Fixture",
@@ -183,5 +199,8 @@
     "ebony": "Ebony",
     "rosewood": "Rosewood",
     "maple": "Maple"
+  },
+  "footer": {
+    "madeBy": "Made with 🤎 by"
   }
 }

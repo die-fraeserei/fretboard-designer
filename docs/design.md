@@ -91,7 +91,7 @@ As a result, almost all correctness can be verified with fast unit tests without
 - **Testing the 3D view:**
   - jsdom has no WebGL, so `src/test/setup.ts` replaces `View3D` with a stub in unit and component tests.
   - Playwright tests the real rendering in headless Chromium (SwiftShader WebGL). The container exposes `data-ready` and `data-triangles`, and the test checks that enough canvas pixels have the wood colour.
-- **Dimensions panel** (`ui/DerivedInfo.tsx`): board length, fret count, max. crown thickness, the nut / 12th / end stations, and a fret table (distance from nut and from the previous fret, slot length).
+- **Dimensions tab** (`ui/Dimensions.tsx`, iteration 12): board length, fret count, max. crown thickness, the nut / 12th / end stations, and a fret table with the measures of `core/geometry/measures.ts` (`fretMeasures`): distance from the nut and from the previous fret, board width, slot length, radius and crown thickness.
 
 ### 3.2 UI layout (decided 2026-12-11)
 
@@ -117,8 +117,23 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
   - Keyboard: ↓ / Enter / Space open the menu, arrows and Home / End move, Esc closes and returns focus; it also
     closes on an outside click.
   - **Share** is an icon button (named "Copy share link") with a short toast ("Link copied", 2 s; errors 5 s).
-- **Page order** below the views: Profiles → Export → Dimensions.
-- The export units and the CAM setup choice keep their radio buttons.
+- **View tabs** (iteration 12): Top view, 3D view, Dimensions, CAM. Below the views: the profiles only.
+  - The tabs are plain text on one line (as in the mockups); the selected tab is bold and underlined in the accent
+    colour. The top view, Dimensions and CAM hang from that line without a top border; the 3D view keeps its frame
+    because the "Show outer strings" checkbox sits above the canvas.
+- **Header** (iteration 12, mockup variant A): a light **Export ▾** button (`ui/ExportMenu.tsx`) before the unit,
+  language and share buttons. Its menu (shared behaviour in `ui/useMenu.ts`) has:
+  - the export unit as a segmented `menuitemradio` pair at the top. It follows the display unit until it is changed in
+    the menu, and resets when the display unit changes. Choosing it keeps the menu open.
+  - the groups CAD (DXF – top view, STL – 3D mesh) and G-code (MASSO) (backside, frontside), each item with its file
+    extension and its description as a tooltip;
+  - a short safety note (setup notes in the file, secure the board, air cut).
+  - A G-code export that fails keeps the menu open and lists the CAM issues in it. While the design is invalid, the
+    button is disabled.
+- **Reset** (variant C): below the preset select, "● Modified from preset" and a link-style "Reset" button (named
+  "Reset to preset").
+- **Footer** (variant B): "Made with 🤎 by die-fraeserei.de" on the left; the GitHub link and the app version
+  (`package.json`, injected by Vite as `__APP_VERSION__`) on the right.
 
 ## 4. Conventions
 
@@ -282,7 +297,7 @@ configurable width and depth at the fret positions.
 
 ## 7. Exports
 
-All exports are generated in the browser on click, from the same validated geometry as the views. Each export uses its own unit (mm or inch). It starts as the display unit but can be changed in the export panel. Coordinates are board coordinates (§4.2): the origin is on the centerline at the nut, X is the width and Y the length. The DXF and the later G-code share this origin.
+All exports are generated in the browser on click, from the same validated geometry as the views. Each export uses its own unit (mm or inch). It starts as the display unit but can be changed in the Export menu (§3.2). Coordinates are board coordinates (§4.2): the origin is on the centerline at the nut, X is the width and Y the length. The DXF and the later G-code share this origin.
 
 File names look like `fretboard-<type>-<scale><unit>.<ext>`, e.g. `fretboard-steel-645mm.dxf`.
 
@@ -350,7 +365,7 @@ params + geometry ──► core/cam/job.ts ──► ops/*.ts ──► CamProg
 
 Arcs (`G2/G3`) are not part of the IR yet; no operation needs them so far.
 
-**CAM checks** (reported in the export panel instead of generating code):
+**CAM checks** (reported in the Export menu and the CAM tab instead of generating code):
 
 | Code                  | When                                                                                 |
 | --------------------- | ------------------------------------------------------------------------------------ |
@@ -631,18 +646,27 @@ The **CAM** tab (next to Top view and 3D view) previews the programs of one setu
     thickness);
   - toolpaths coloured per operation, cuts solid and rapids dashed; the tool as a cylinder of its diameter at the
     current position.
-- **Controls** (`ui/CamPanel.tsx`): operation toggles with colour legend (`id name – T# Ø`), a scrubber over the
-  segments with start / step / play-pause buttons (playback takes about 20 s for any program), and the G-code listing
-  next to the scene. The listing highlights the line of the current segment and follows playback; clicking a line moves
-  the playback position there.
-- **Statistics** per operation: tool, spindle speed, cutting and rapid length, Z range and estimated time; plus the
+- **Layout** (`ui/CamPanel.tsx`, redesigned in iteration 12, mockup variant 2): three columns.
+  - **Browser** on the left, like the browser in Fusion: a tree with the setups as level-1 nodes. A radio button
+    selects the setup shown (one at a time); a twisty expands or collapses it. The operations are its children, with
+    a colour swatch, a checkbox to show or hide their toolpaths (named `id name – T# Ø`) and the tool number. Only the
+    operations of the selected setup can be toggled. The operations of the other setup are listed from its program
+    without posting it.
+  - **Scene** in the middle, with the work offset and the fixture in the top-left corner and a flat **playback bar**
+    centred at the bottom: to start, step back, play / pause, step forward, to end, a scrubber over the segments
+    (playback takes about 20 s for any program) and the current line.
+  - On the right, the tabs **G-code (mm)** and **Statistics**. The listing highlights the line of the current segment
+    and follows playback; clicking a line moves the playback position there.
+  - Below 1100 px the three columns stack.
+- **Statistics** per operation: cutting and rapid length and estimated time, with the tool, spindle speed and Z range in
+  a line below; plus the
   total time and the number of tool changes. Times are cut length / feed plus rapid length / `machine.rapidFeedrate`,
   without acceleration and tool change times, so they are lower bounds.
 - When the program cannot be generated, the CAM issues (§8.1) are shown instead.
 - No material removal simulation (decided 2026-12-10); it can be added later as a heightfield.
 
 Tests: `core/cam/preview.test.ts` (posted G-code, operation assignment, stats, time estimate), `ui/CamPanel.test.tsx`
-(setup switch, toggles, scrubber, stepping, playback with fake timers, listing clicks, issues; the scene is stubbed) and
+(setup switch, browser tree, toggles, scrubber, stepping, to end, playback with fake timers, listing clicks, G-code / statistics tabs, issues; the scene is stubbed) and
 `tests/e2e/cam.spec.ts` (real WebGL scene: drawn segment count follows the scrubber and listing clicks, both setups).
 
 ### 8.10 Frontside program (iteration 8)
@@ -844,8 +868,8 @@ npm run build && npm run preview
 | 9   | Radius surfacing: merged into iteration 8                                                                                 | done   |
 | 10  | Fretless + fret lines, German translation, bass preset                                                                    | done   |
 | 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns) and fixtures for longer boards (bass) | done   |
-| 12  | UI polish I: Dimensions tab, Export dropdown in the header, reset button, footer, CAM tab redesign (mockups first)        | next   |
-| 13  | Presets as JSON files with a preset config, download current parameters as preset, fret hover measures                    | open   |
+| 12  | UI polish I: Dimensions tab, Export dropdown in the header, reset button, footer, CAM tab redesign (mockups first)        | done   |
+| 13  | Presets as JSON files with a preset config, download current parameters as preset, fret hover measures                    | next   |
 | 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | open   |
 | 15  | Strings: string count, spacing engine, 12-string                                                                          | open   |
 | 16  | Zero fret and nut slot for electric boards                                                                                | open   |
@@ -862,8 +886,8 @@ questions to settle when its iteration starts.
 
 #### Iteration 12: UI polish I
 
-Mockups first (as for §3.2), then implementation. Chosen from the mockups on 2026-12-11: Export variant A, reset
-variant C, footer variant B, CAM layout variant 2.
+Done; see §3.2 and §8.9. Chosen from the mockups on 2026-12-11: Export variant A, reset variant C, footer variant B,
+CAM layout variant 2. The app version is 0.12.0 (shown in the footer).
 
 - **Dimensions tab:** "Dimensions" moves from below the views into a view tab. Tab order: Top view, 3D view,
   Dimensions, CAM. The area below the views then shows the profiles only.
@@ -892,7 +916,8 @@ variant C, footer variant B, CAM layout variant 2.
 - **Download current parameters as preset:** download only. The file has the preset format; it is added to the app
   by dropping it into the presets folder and listing it in the configuration.
 - **Fret hover measures** (top view): distance from the nut, distance to the previous fret, board width at the fret,
-  and the local radius and crown thickness.
+  and the local radius and crown thickness. `fretMeasures` (`core/geometry/measures.ts`, iteration 12) already
+  computes them for the Dimensions tab.
 - Open: whether a preset file also carries the material & blank settings; where preset labels come from (the file or
   the locales).
 

@@ -18,7 +18,11 @@ test('switches the language in the flag menu and remembers it', async ({ page })
   await page.getByRole('menuitemradio', { name: 'Deutsch' }).click();
   await expect(page.getByLabel('Mensur')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Draufsicht' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'DXF herunterladen (2D)' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Maße' })).toBeVisible();
+  await page.getByRole('button', { name: 'Export' }).click();
+  await expect(page.getByRole('menuitem', { name: 'DXF – Draufsicht (2D)' })).toBeVisible();
+  await expect(page.getByRole('contentinfo')).toContainText('Made with 🤎 by die-fraeserei.de');
+  await page.keyboard.press('Escape');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
 
   await page.reload();
