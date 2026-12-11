@@ -27,3 +27,8 @@ brew install prek   # or: uv tool install prek
 prek install        # once per clone
 prek run --all-files
 ```
+
+## References
+
+- https://fretboard-designer.mathesonmd.workers.dev/
+- https://lab.stringpluckery.com/fretboard
