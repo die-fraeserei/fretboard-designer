@@ -844,25 +844,107 @@ npm run build && npm run preview
 | 9   | Radius surfacing: merged into iteration 8                                                                                 | done   |
 | 10  | Fretless + fret lines, German translation, bass preset                                                                    | done   |
 | 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns) and fixtures for longer boards (bass) | done   |
+| 12  | UI polish I: Dimensions tab, Export dropdown in the header, reset button, footer, CAM tab redesign (mockups first)        | next   |
+| 13  | Presets as JSON files with a preset config, download current parameters as preset, fret hover measures                    | open   |
+| 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | open   |
+| 15  | Strings: string count, spacing engine, 12-string                                                                          | open   |
+| 16  | Zero fret and nut slot for electric boards                                                                                | open   |
+| 17  | Fanned frets                                                                                                              | open   |
+| 18  | Dot inlays and complex inlay positioning                                                                                  | open   |
+| 19  | Side dots (separate CAM setup)                                                                                            | open   |
+| 20  | CAM: simulation at real feedrate, configurable max feedrates                                                              | open   |
+| 21  | Exports: STEP and editable Fusion file (Python script)                                                                    | open   |
 
 ### 12.1 Backlog
 
-- [ ] Improve styling of "reset" button
-- [ ] Footer "Made with 🤎by die-fraeserei.de"
-- [ ] Move "Dimensions" into a separate tab
-- [ ] Improve styling of CAM tab
-- [ ] Hover images with help for parameters (same like Fusion)
-- [ ] More complex spacing engines (number strings, even / uneven string spacing)
-- [ ] 12-string option
-- [ ] Make CAM simulation follow toolpath with actual feedrate
-- [ ] Make (max) feedrates configurable
-- [ ] Show measures when hovering over frets
-- [ ] Zero fret with variable length before 0 fret
-- [ ] Fanned Frets
-- [ ] Dot Inlays
-- [ ] Side dots
-- [ ] Make current parameters downloadable as presets
-- [ ] Nut slot for electrical guitar boards
-- [ ] Complex inlay positioning
-- [ ] Export of an editable Fusion file
-- [ ] STEP Export
+The author's backlog, refined into iterations 12–21 on 2026-12-11. Each entry lists the decisions so far and the
+questions to settle when its iteration starts.
+
+#### Iteration 12: UI polish I
+
+Mockups first (as for §3.2), then implementation. Chosen from the mockups on 2026-12-11: Export variant A, reset
+variant C, footer variant B, CAM layout variant 2.
+
+- **Dimensions tab:** "Dimensions" moves from below the views into a view tab. Tab order: Top view, 3D view,
+  Dimensions, CAM. The area below the views then shows the profiles only.
+- **Export dropdown in the header:** the export section is replaced by a light "Export ▾" text button (download icon)
+  before the unit, language and share buttons. Its menu has a segmented export-unit switch at the top (default: the
+  display unit), then the groups CAD (DXF – top view, STL – 3D mesh) and G-code (MASSO) (backside B1–B3, frontside
+  F1–F6), each item with its file extension.
+- **Reset button:** when the parameters differ from the preset, a quiet line below the preset select shows "● Modified
+  from preset" on the left and a link-style "Reset" button on the right.
+- **Footer:** a light line below the page: "Made with 🤎 by die-fraeserei.de" (linked) on the left, a GitHub link and
+  the app version on the right.
+- **CAM tab redesign:**
+  - A browser on the left of the CAM window, like the browser in Fusion. It is a tree: the setups are level-1 nodes
+    selected with radio buttons (only one setup visible at a time); their operations are child nodes with
+    checkboxes.
+  - The playback controls are flat buttons (in the style of the parameter fields), centred at the bottom of the CAM
+    window.
+  - The statistics and the G-code listing go into a third column on the right, with the tabs "G-code | Statistics".
+  - The fixture name and the work offset are shown in the top-left corner of the scene.
+
+#### Iteration 13: presets and fret hover measures
+
+- **Presets as files:** the built-in presets (nylon, steel, bass) move from `core/presets.ts` into JSON files
+  (e.g. `src/config/presets/<id>.json`), validated with zod when the app starts. A configuration file lists the
+  presets to load and their order.
+- **Download current parameters as preset:** download only. The file has the preset format; it is added to the app
+  by dropping it into the presets folder and listing it in the configuration.
+- **Fret hover measures** (top view): distance from the nut, distance to the previous fret, board width at the fret,
+  and the local radius and crown thickness.
+- Open: whether a preset file also carries the material & blank settings; where preset labels come from (the file or
+  the locales).
+
+#### Iteration 14: parameter help
+
+- Hovering (or focusing) a parameter shows a tooltip with a schematic SVG illustration and a short text, like the
+  tooltips in Fusion. The SVGs are drawn for this app: top view or cross-section with the dimension highlighted, in
+  the app's colours. Texts in en and de.
+- Open: the delay and placement, and how it works on touch devices.
+
+#### Iteration 15: strings and spacing
+
+- String count, a spacing engine (even / uneven string spacing) and a 12-string option (courses).
+- Open: what "uneven" means (compensated for string gauges vs. equal centre-to-centre); whether the strings appear in
+  the top view, the DXF and CAM, or only matter for inlays.
+
+#### Iteration 16: zero fret and nut slot
+
+- **Zero fret:** a fret slot at the nut position, with a variable board length before it.
+- **Nut slot** for electric guitar boards: a pocket at the nut end of the board.
+- Open: the zero-fret slot width; the nut slot size, the tool, and which setup cuts it.
+
+#### Iteration 17: fanned frets
+
+- Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
+- Open: which fret is perpendicular (configurable?); how the outline and the radius behave along slanted frets.
+
+#### Iteration 18: inlays
+
+- **Dot inlays** in the playing surface, including pocket CAM.
+- **Complex inlay positioning.**
+- Open: layout presets (single / double dots, positions), dot diameter and depth, the tool, and the operation order
+  relative to the slots.
+
+#### Iteration 19: side dots
+
+- Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
+- Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
+
+#### Iteration 20: CAM simulation and feedrates
+
+- The CAM simulation follows the toolpath at the actual feedrate (time-based playback with a speed factor).
+- Configurable (max.) feedrates.
+- Open: which limits are configurable (per tool, per operation, machine maximum) and where (`cam-strategy.json` or
+  the UI).
+
+#### Iteration 21: STEP and Fusion exports
+
+- **STEP:** first an exact B-rep writer of our own (planes and the conical compound-radius surface, slots as cuts).
+  If the results are not convincing, fall back to opencascade.js (LGPL-2.1), loaded only after the user ticks an
+  "acknowledge" checkbox before the download. The project's own code can stay MIT-licensed; the OCCT WASM must stay a
+  separate, replaceable file shipped with the LGPL text, its copyright notice and a link to its source.
+- **Editable Fusion file:** a downloadable Fusion Python script that rebuilds the board parametrically (user
+  parameters, sketch, bodies, slots). Fusion's `.f3d` format cannot be written directly.
+- Open: the STEP scope (slots, binding, fret lines) and the user parameters of the Fusion script.
