@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { computeFretboard } from '../core/fretboard';
 import type { FretboardParams } from '../core/params';
@@ -134,5 +134,60 @@ describe('ExportMenu G-code', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'The material & blank settings are invalid',
     );
+  });
+});
+
+describe('ExportMenu preset', () => {
+  const openDialog = async () => {
+    await openMenu();
+    await userEvent.click(item('Preset (JSON)'));
+    return screen.getByRole('dialog', { name: 'Download as preset' });
+  };
+
+  it('asks for a name and downloads the geometry as <id>.json', async () => {
+    const spy = spyDownload();
+    renderMenu({ ...steel, scaleLength: 648 });
+    const dialog = await openDialog();
+    const name = within(dialog).getByLabelText('Name');
+    expect(name).toHaveFocus();
+    expect(within(dialog).getByRole('button', { name: 'Download' })).toBeDisabled();
+    await userEvent.type(name, 'Meine Jumbo');
+    expect(dialog).toHaveTextContent('File: meine-jumbo.json');
+    expect(dialog).toHaveTextContent('add "meine-jumbo" to the list in src/config/presets.json');
+    await userEvent.keyboard('{Enter}');
+    const [file, text, mime] = spy.mock.calls[0]!;
+    expect(file).toBe('meine-jumbo.json');
+    expect(mime).toBe('application/json');
+    const preset = JSON.parse(text as string);
+    expect(preset).toMatchObject({
+      version: 1,
+      id: 'meine-jumbo',
+      label: { de: 'Meine Jumbo', en: 'Meine Jumbo' },
+      params: { scaleLength: 648, widthAtNut: 44 },
+    });
+    expect(preset.params).not.toHaveProperty('instrumentType');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('warns when the id is a preset that exists and refuses names without letters', async () => {
+    renderMenu();
+    const dialog = await openDialog();
+    const name = within(dialog).getByLabelText('Name');
+    await userEvent.type(name, 'Steel');
+    expect(dialog).toHaveTextContent('A preset with the id "steel" already exists');
+    await userEvent.clear(name);
+    await userEvent.type(name, '?!');
+    expect(dialog).toHaveTextContent('The name needs at least one letter or digit.');
+    expect(within(dialog).getByRole('button', { name: 'Download' })).toBeDisabled();
+  });
+
+  it('closes on Escape and returns the focus to the Export button', async () => {
+    const spy = spyDownload();
+    renderMenu();
+    await openDialog();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export' })).toHaveFocus();
+    expect(spy).not.toHaveBeenCalled();
   });
 });

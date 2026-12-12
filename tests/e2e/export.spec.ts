@@ -77,3 +77,20 @@ test('G-code downloads: backside and frontside MASSO programs', async ({ page })
   }
   expect(front.text.trimEnd().endsWith('M30')).toBe(true);
 });
+
+test('downloads the current parameters as a preset file', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Instrument type').selectOption('steel');
+  await page.getByLabel('Number of frets').fill('22');
+  await page.getByRole('banner').getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitem', { name: 'Preset (JSON)' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Download as preset' });
+  await dialog.getByLabel('Name').fill('Steel 22');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    dialog.getByRole('button', { name: 'Download' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('steel-22.json');
+  const preset = JSON.parse(await readFile((await download.path())!, 'utf8'));
+  expect(preset).toMatchObject({ version: 1, id: 'steel-22', params: { fretCount: 22 } });
+});

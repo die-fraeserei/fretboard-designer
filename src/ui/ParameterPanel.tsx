@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { FretboardParams, ParamKey, ValidationIssue } from '../core/params';
-import { isPresetId, presetIds } from '../core/presets';
+import { isPresetId, presetIds, presetLabel } from '../core/presets';
 import { currentPresetId, isModified, useDesignStore } from '../state/designStore';
 import { CheckboxField } from './CheckboxField';
 import { messagesByField } from './issues';
@@ -21,7 +21,7 @@ interface ParameterPanelProps {
 }
 
 export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { params, unit, job, setParam, setFlat, applyPreset } = useDesignStore();
   const { setJobValue, setFixture, setMaterial } = useDesignStore();
   const jobErrors = messagesByField(validateJob(job, maxCrownThickness), unit, t);
@@ -82,7 +82,7 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
             {presetId === null && <option value="">{t('presets.custom')}</option>}
             {presetIds.map((id) => (
               <option key={id} value={id}>
-                {t(`presets.${id}`)}
+                {presetLabel(id, i18n.language)}
               </option>
             ))}
           </select>

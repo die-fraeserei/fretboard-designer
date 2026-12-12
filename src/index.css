@@ -971,10 +971,148 @@ input.switch:focus-visible {
 }
 
 /* The view below the tabs hangs from the tab line (no top border). */
-#view-panel > .top-view,
+#view-panel > .top-view-wrap > .top-view,
 #view-panel > .view-message,
 .dimensions,
 .cam-panel {
   border-top: none;
   border-radius: 0 0 6px 6px;
+}
+
+/* Fret hover in the top view (iteration 13) */
+.top-view-wrap {
+  position: relative;
+}
+.top-view .fret-hit {
+  fill: transparent;
+  outline: none;
+}
+.top-view .fret-highlight {
+  stroke: #e9a93b;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.fret-card {
+  position: absolute;
+  z-index: 5;
+  transform: translateX(12px);
+  min-width: 13rem;
+  padding: 0.5rem 0.7rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+.fret-card.flip {
+  transform: translateX(calc(-100% - 12px));
+}
+.fret-card-title {
+  margin: 0 0 0.3rem;
+  font-weight: 600;
+}
+.fret-card dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 1rem;
+  margin: 0;
+}
+.fret-card dt {
+  color: #666;
+}
+.fret-card dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Modal dialog (download as preset) */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+.dialog {
+  --accent: #8a5a36;
+  color: #222;
+  width: min(30rem, 92vw);
+  padding: 1.1rem 1.25rem 1rem;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+}
+.dialog h2 {
+  margin: 0 0 0.8rem;
+  font-size: 1.1rem;
+}
+.dialog .field.framed input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.1rem 0;
+}
+.dialog-hint {
+  margin: 0.6rem 0 0;
+  font-size: 0.82rem;
+  color: #666;
+}
+.dialog-hint p {
+  margin: 0.3rem 0;
+}
+.dialog-hint .warning {
+  color: #8a5a00;
+}
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.dialog-buttons button {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.dialog-buttons button.primary {
+  border-color: #8a5a36;
+  background: #8a5a36;
+  color: #fff;
+}
+.dialog-buttons button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Configuration error at startup */
+.startup-error {
+  max-width: 48rem;
+  margin: 3rem auto;
+  padding: 1.25rem 1.5rem;
+  background: #fff;
+  border: 1px solid #e3b4ae;
+  border-radius: 10px;
+}
+.startup-error h1 {
+  margin: 0 0 0.8rem;
+  font-size: 1.2rem;
+  color: #b3261e;
+}
+.startup-error pre {
+  margin: 0;
+  padding: 0.75rem;
+  background: #fbf3f2;
+  border-radius: 6px;
+  white-space: pre-wrap;
+  font-size: 0.85rem;
 }

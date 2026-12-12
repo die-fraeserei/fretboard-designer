@@ -81,6 +81,10 @@ As a result, almost all correctness can be verified with fast unit tests without
   - It is drawn directly in board millimetres via the group transform `matrix(0,-1,1,0,0,0)`: board Y maps to screen right (nut on the left) and board X maps to screen up (treble on top). This is the board seen from above (+Z).
   - It shows the outline, centerline, slots as rectangles (with blind-binding ends visible), outer strings, fret numbers, overall length and the widths at nut and end.
   - On a plain fretless board, dashed lines show the fret positions.
+  - **Fret hover** (iteration 13): each fret has an invisible zone reaching halfway to its neighbours. Hovering a fret,
+    or focusing it with the keyboard (named "Fret n"), highlights it. A card next to it then shows the distance from
+    the nut, the distance from the previous fret, the board width, the radius and the crown thickness
+    (`fretMeasures`). In the right half of the view the card opens to the left.
 - **3D view** (`ui/View3D.tsx`, iteration 3):
   - Uses React Three Fiber and drei. It is **lazy-loaded** (`React.lazy`), so three.js (≈ 260 kB gzip) is only downloaded when the "3D view" tab is opened.
   - The scene uses the board coordinates directly, with `camera.up = +Z`.
@@ -125,8 +129,8 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
   language and share buttons. Its menu (shared behaviour in `ui/useMenu.ts`) has:
   - the export unit as a segmented `menuitemradio` pair at the top. It follows the display unit until it is changed in
     the menu, and resets when the display unit changes. Choosing it keeps the menu open.
-  - the groups CAD (DXF – top view, STL – 3D mesh) and G-code (MASSO) (backside, frontside), each item with its file
-    extension and its description as a tooltip;
+  - the groups CAD (DXF – top view, STL – 3D mesh), G-code (MASSO) (backside, frontside) and Design (Preset (JSON),
+    §5), each item with its file extension and its description as a tooltip;
   - a short safety note (setup notes in the file, secure the board, air cut).
   - A G-code export that fails keeps the menu open and lists the CAM issues in it. While the design is invalid, the
     button is disabled.
@@ -184,8 +188,33 @@ is a Precision-style 34" board, chosen by the author on 2026-12-10. At about 607
 fixture allows (494.5 mm from the nut), so its G-code reports `boardExceedsFixture`; fixtures for longer boards are part
 of iteration 11.
 
-The presets are a **registry**. Adding a type (e.g. a 34" bass) means adding one entry. Selecting a preset overwrites
-all parameters with its defaults; after that, each value can be edited freely.
+Selecting a preset overwrites all geometry parameters with its defaults; after that, each value can be edited freely.
+Material & blank (§8.11) are not part of a preset and stay as they are.
+
+**Preset files** (iteration 13, decided 2026-12-12):
+
+- Each preset is a JSON file `src/config/presets/<id>.json`:
+  `{ "version": 1, "id": "<id>", "label": { "de": "…", "en": "…" }, "params": { … } }`.
+  - `params` holds all fretboard parameters except `instrumentType`, which is the preset id.
+  - The labels are shown in the instrument dropdown. A missing language falls back to the other one.
+- `src/config/presets.json` (`{ "version": 1, "presets": ["nylon", "steel", "bass"] }`) lists the presets to load and
+  their order. The first one is the default. Files that are not listed are not loaded.
+- `core/presets.ts` (`loadPresets`) validates everything when the app starts. Any of the following stops the app with
+  an error that names the file:
+  - a listed preset without a file;
+  - a malformed file (unknown keys, missing values, wrong id);
+  - geometry that `validateParams` rejects.
+
+  The app then shows a page with the message instead of the app (`ui/StartupError.tsx`; `main.tsx` imports the app
+  dynamically so it can catch the error). When a listed file is missing but another file carries that id, the message
+  names it and the rename that fixes it.
+
+- **Download as preset:** "Export → Design → Preset (JSON)" asks for a name and downloads the current geometry as
+  `<id>.json` in the same format.
+  - The id is derived from the name: lowercase, umlauts transliterated, other characters → `-`.
+  - The name becomes the label in both languages.
+  - The dialog warns when the id is an existing preset.
+  - To add the preset to the app, put the file into `src/config/presets/` and add its id to `presets.json`.
 
 ## 6. Geometry
 
@@ -869,8 +898,8 @@ npm run build && npm run preview
 | 10  | Fretless + fret lines, German translation, bass preset                                                                    | done   |
 | 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns) and fixtures for longer boards (bass) | done   |
 | 12  | UI polish I: Dimensions tab, Export dropdown in the header, reset button, footer, CAM tab redesign (mockups first)        | done   |
-| 13  | Presets as JSON files with a preset config, download current parameters as preset, fret hover measures                    | next   |
-| 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | open   |
+| 13  | Presets as JSON files with a preset config, download current parameters as preset, fret hover measures                    | done   |
+| 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | next   |
 | 15  | Strings: string count, spacing engine, 12-string                                                                          | open   |
 | 16  | Zero fret and nut slot for electric boards                                                                                | open   |
 | 17  | Fanned frets                                                                                                              | open   |
@@ -910,16 +939,12 @@ CAM layout variant 2. The app version is 0.12.0 (shown in the footer).
 
 #### Iteration 13: presets and fret hover measures
 
-- **Presets as files:** the built-in presets (nylon, steel, bass) move from `core/presets.ts` into JSON files
-  (e.g. `src/config/presets/<id>.json`), validated with zod when the app starts. A configuration file lists the
-  presets to load and their order.
-- **Download current parameters as preset:** download only. The file has the preset format; it is added to the app
-  by dropping it into the presets folder and listing it in the configuration.
-- **Fret hover measures** (top view): distance from the nut, distance to the previous fret, board width at the fret,
-  and the local radius and crown thickness. `fretMeasures` (`core/geometry/measures.ts`, iteration 12) already
-  computes them for the Dimensions tab.
-- Open: whether a preset file also carries the material & blank settings; where preset labels come from (the file or
-  the locales).
+Done; see §5 (preset files, download as preset) and §3.1 (fret hover). Decided on 2026-12-12:
+
+- Preset files hold the geometry only.
+- The labels are in the preset files.
+- The download sits in the Export menu, with a name dialog.
+- The fret measures appear as a tooltip on hover and on keyboard focus.
 
 #### Iteration 14: parameter help
 
@@ -982,3 +1007,5 @@ CAM layout variant 2. The app version is 0.12.0 (shown in the footer).
 - [ ] Allow for configuring custom positions for the index pins
 - [ ] Allow for an index-pin free variant - only backside face operation, no backside contour, no index pins - pure
       vacuum clamping
+- [ ] Version preset formats, have migration paths / defaults for older versions
+- [ ] Improve naming of preset selection (you don't select an instrument)

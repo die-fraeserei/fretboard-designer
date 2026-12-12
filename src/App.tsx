@@ -65,7 +65,7 @@ export function App() {
               </div>
               <div role="tabpanel" id="view-panel" aria-labelledby={`tab-${tab}`}>
                 {tab === 'top' ? (
-                  <TopView2D geometry={result.geometry} unit={unit} />
+                  <TopView2D params={result.params} geometry={result.geometry} unit={unit} />
                 ) : tab === 'cam' ? (
                   <CamPanel params={result.params} geometry={result.geometry} unit={unit} />
                 ) : tab === 'dims' ? (

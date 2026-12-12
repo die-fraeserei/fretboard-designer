@@ -9,9 +9,6 @@
   },
   "presets": {
     "label": "Instrumententyp",
-    "nylon": "Konzertgitarre (Nylon)",
-    "steel": "Westerngitarre (Stahlsaiten)",
-    "bass": "E-Bass (34\")",
     "custom": "Benutzerdefiniert"
   },
   "params": {
@@ -100,7 +97,8 @@
     "noWebGL": "Dein Browser unterstützt kein WebGL, daher ist die 3D-Ansicht nicht verfügbar.",
     "error3d": "Die 3D-Ansicht konnte nicht angezeigt werden.",
     "showStrings": "Äußere Saiten anzeigen",
-    "canvasLabel": "Interaktive 3D-Ansicht des Griffbretts. Ziehen zum Drehen, Scrollen zum Zoomen, mit rechter Maustaste ziehen zum Verschieben."
+    "canvasLabel": "Interaktive 3D-Ansicht des Griffbretts. Ziehen zum Drehen, Scrollen zum Zoomen, mit rechter Maustaste ziehen zum Verschieben.",
+    "fretLabel": "Bund {{n}}"
   },
   "info": {
     "title": "Maße",
@@ -134,7 +132,10 @@
     "gcodeNote": "Die Aufspannung steht am Anfang jeder G-Code-Datei. Das Griffbrett vor den Konturen sichern und jedes Programm im Simulator oder mit einem Luftschnitt prüfen.",
     "invalid": "Zum Exportieren die Parameter korrigieren.",
     "dxfHint": "DXF: Draufsicht mit den Layern OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (Indexstift-Bohrungen, z. B. zum Bohren des Halses) (AutoCAD R12). Ursprung: Mittellinie am Sattel.",
-    "stlHint": "STL: geschlossenes 3D-Netz des Griffbretts mit Schlitzen. Ursprung: Mittellinie am Sattel."
+    "stlHint": "STL: geschlossenes 3D-Netz des Griffbretts mit Schlitzen. Ursprung: Mittellinie am Sattel.",
+    "design": "Entwurf",
+    "preset": "Vorlage (JSON)",
+    "presetHint": "Die aktuellen Parameter (nur die Geometrie) als Vorlagen-Datei für src/config/presets/."
   },
   "cam": {
     "title": "G-Code kann nicht erzeugt werden",
@@ -202,5 +203,16 @@
   },
   "footer": {
     "madeBy": "Made with 🤎 by"
+  },
+  "presetDialog": {
+    "title": "Als Vorlage herunterladen",
+    "name": "Name",
+    "placeholder": "z. B. Jumbo 25,5\"",
+    "file": "Datei: {{file}}",
+    "exists": "Eine Vorlage mit der Kennung „{{id}}“ gibt es schon; die Datei würde sie ersetzen.",
+    "invalid": "Der Name braucht mindestens einen Buchstaben oder eine Ziffer.",
+    "howTo": "Um sie in die App aufzunehmen, die Datei nach src/config/presets/ legen und „{{id}}“ in die Liste in src/config/presets.json eintragen. Material & Rohling gehören nicht zur Vorlage.",
+    "cancel": "Abbrechen",
+    "download": "Herunterladen"
   }
 }

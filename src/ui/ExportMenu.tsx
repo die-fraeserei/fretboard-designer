@@ -11,6 +11,7 @@ import type { CamIssue } from '../core/cam/toolpath';
 import type { LengthUnit } from '../core/units';
 import { camIssueMessage } from './camIssues';
 import { downloadFile } from './download';
+import { PresetDialog } from './PresetDialog';
 import { useCamJob } from './useCamJob';
 import { useMenu } from './useMenu';
 
@@ -23,8 +24,8 @@ interface ExportMenuProps {
 }
 
 /**
- * "Export" dropdown in the header (docs/design.md §12.1, iteration 12): the export unit, then the
- * CAD files and the G-code programs. Files are generated on click, entirely in the browser. A
+ * "Export" dropdown in the header (docs/design.md §3.2): the export unit, then the CAD files, the
+ * G-code programs and the current parameters as a preset (iteration 13). Files are generated on click, entirely in the browser. A
  * G-code export that fails keeps the menu open and shows why.
  */
 export function ExportMenu({ result, unit }: ExportMenuProps) {
@@ -40,6 +41,7 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
     setExportUnit(unit);
   }
   const [camIssues, setCamIssues] = useState<CamIssue[]>([]);
+  const [presetOpen, setPresetOpen] = useState(false);
 
   if (!result.ok) {
     return (
@@ -140,6 +142,15 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
               exportGcode(buildFrontsideProgram, 'frontside'),
             )}
           </div>
+          <div role="group" aria-labelledby="export-design">
+            <div className="menu-group" id="export-design">
+              {t('export.design')}
+            </div>
+            {item(t('export.preset'), '.json', t('export.presetHint'), () => {
+              done();
+              setPresetOpen(true);
+            })}
+          </div>
           <p className="menu-note">{t('export.gcodeNote')}</p>
           {camIssues.length > 0 && (
             <div role="alert" className="issues">
@@ -152,6 +163,15 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
             </div>
           )}
         </div>
+      )}
+      {presetOpen && (
+        <PresetDialog
+          params={params}
+          onClose={() => {
+            setPresetOpen(false);
+            buttonProps.ref.current?.focus();
+          }}
+        />
       )}
     </div>
   );

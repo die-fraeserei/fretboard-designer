@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { computeFretboard } from '../core/fretboard';
 import type { FretboardParams } from '../core/params';
 import { paramsFromPreset } from '../core/presets';
@@ -7,7 +8,7 @@ import { TopView2D } from './TopView2D';
 function renderView(params: FretboardParams, unit: 'mm' | 'in' = 'mm') {
   const r = computeFretboard(params);
   if (!r.ok) throw new Error('invalid params');
-  render(<TopView2D geometry={r.geometry} unit={unit} />);
+  render(<TopView2D params={params} geometry={r.geometry} unit={unit} />);
   return r.geometry;
 }
 
@@ -40,5 +41,44 @@ describe('TopView2D', () => {
     renderView(paramsFromPreset('nylon'), 'in');
     expect(screen.getByTestId('dim-length')).toHaveTextContent('17.641 in');
     expect(screen.getByTestId('dim-width-nut')).toHaveTextContent('2.047 in');
+  });
+
+  it('shows the measures of a fret on hover and hides them when the pointer leaves', () => {
+    renderView(paramsFromPreset('steel'));
+    const hits = screen.getAllByTestId('fret-hit');
+    expect(hits).toHaveLength(20);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    fireEvent.mouseEnter(hits[11]!);
+    const card = screen.getByRole('tooltip');
+    expect(within(card).getByText('Fret 12')).toBeInTheDocument();
+    expect(card).toHaveTextContent('From nut322.50 mm');
+    expect(card).toHaveTextContent('From previous fret19.18 mm');
+    expect(card).toHaveTextContent('Width54.00 mm');
+    expect(card).toHaveTextContent('Radius406.50 mm');
+    expect(card).toHaveTextContent('Crown thickness5.90 mm');
+    expect(hits[11]).toHaveAttribute('aria-describedby', card.id);
+    expect(document.querySelector('.fret-highlight')).not.toBeNull();
+    fireEvent.mouseLeave(hits[11]!);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(document.querySelector('.fret-highlight')).toBeNull();
+  });
+
+  it('shows the card on keyboard focus, in the display unit', async () => {
+    renderView(paramsFromPreset('nylon'), 'in');
+    await userEvent.tab();
+    expect(document.activeElement).toHaveAttribute('aria-label', 'Fret 1');
+    const card = screen.getByRole('tooltip');
+    expect(card).toHaveTextContent('Fret 1');
+    expect(card).toHaveTextContent('Radiusflat');
+    expect(card).toHaveTextContent(/From nut1\.\d{3} in/);
+    await userEvent.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Fret 2');
+  });
+
+  it('covers the fret positions of a fretless board', () => {
+    renderView(paramsFromPreset('nylon', { fretless: true }));
+    expect(screen.queryAllByTestId('fret-slot')).toHaveLength(0);
+    fireEvent.focus(screen.getAllByTestId('fret-hit')[4]!);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Fret 5');
   });
 });

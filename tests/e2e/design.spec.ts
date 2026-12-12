@@ -87,3 +87,21 @@ test('copy share link puts the current URL on the clipboard', async ({ page, con
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   expect(clip).toBe(page.url());
 });
+
+test('hovering a fret in the top view shows its measures', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Instrument type').selectOption('steel');
+  const fret12 = page.getByTestId('fret-hit').nth(11);
+  await fret12.hover();
+  const card = page.getByRole('tooltip');
+  await expect(card).toContainText('Fret 12');
+  await expect(card).toContainText('322.50 mm');
+  await expect(card).toContainText('406.50 mm');
+  // The card stays inside the view.
+  const view = (await page.getByTestId('top-view').boundingBox())!;
+  const box = (await card.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(view.x);
+  expect(box.x + box.width).toBeLessThanOrEqual(view.x + view.width);
+  await page.mouse.move(0, 0);
+  await expect(card).toBeHidden();
+});

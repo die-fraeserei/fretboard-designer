@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "nylon",
+  "label": {
+    "de": "Konzertgitarre (Nylon)",
+    "en": "Nylon-string guitar"
+  },
+  "params": {
+    "scaleLength": 650,
+    "fretCount": 19,
+    "widthAtNut": 52,
+    "widthAt12": 62,
+    "edgeToBassString": 4.5,
+    "edgeToTrebleString": 4.5,
+    "radiusAtNut": null,
+    "radiusAt12": null,
+    "thickness": 5,
+    "fretSlotWidth": 0.6,
+    "fretSlotDepth": 2.5,
+    "blindBinding": false,
+    "bindingWidth": 2,
+    "extraLength": 15,
+    "fretless": false,
+    "fretLines": false,
+    "fretLineWidth": 0.6,
+    "fretLineDepth": 1
+  }
+}

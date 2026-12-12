@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "martin-d28",
+  "label": {
+    "de": "Martin D28",
+    "en": "Martin D28"
+  },
+  "params": {
+    "scaleLength": 645,
+    "fretCount": 20,
+    "widthAtNut": 44.45,
+    "widthAt12": 54,
+    "edgeToBassString": 4.5,
+    "edgeToTrebleString": 4.5,
+    "radiusAtNut": 406.5,
+    "radiusAt12": 406.5,
+    "thickness": 5.5,
+    "fretSlotWidth": 0.6,
+    "fretSlotDepth": 2.5,
+    "blindBinding": false,
+    "bindingWidth": 0,
+    "extraLength": 40,
+    "fretless": false,
+    "fretLines": false,
+    "fretLineWidth": 0.6,
+    "fretLineDepth": 1
+  }
+}

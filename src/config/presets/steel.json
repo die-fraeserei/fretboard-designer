@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "steel",
+  "label": {
+    "de": "Westerngitarre (Stahlsaiten)",
+    "en": "Steel-string guitar"
+  },
+  "params": {
+    "scaleLength": 645,
+    "fretCount": 20,
+    "widthAtNut": 44,
+    "widthAt12": 54,
+    "edgeToBassString": 4.5,
+    "edgeToTrebleString": 4.5,
+    "radiusAtNut": 406.5,
+    "radiusAt12": 406.5,
+    "thickness": 5,
+    "fretSlotWidth": 0.6,
+    "fretSlotDepth": 2.5,
+    "blindBinding": false,
+    "bindingWidth": 2,
+    "extraLength": 15,
+    "fretless": false,
+    "fretLines": false,
+    "fretLineWidth": 0.6,
+    "fretLineDepth": 1
+  }
+}

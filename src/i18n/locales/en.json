@@ -9,9 +9,6 @@
   },
   "presets": {
     "label": "Instrument type",
-    "nylon": "Nylon-string guitar",
-    "steel": "Steel-string guitar",
-    "bass": "Electric bass (34\")",
     "custom": "Custom"
   },
   "params": {
@@ -100,7 +97,8 @@
     "noWebGL": "Your browser does not support WebGL, so the 3D view is not available.",
     "error3d": "The 3D view could not be displayed.",
     "showStrings": "Show outer strings",
-    "canvasLabel": "Interactive 3D view of the fretboard. Drag to rotate, scroll to zoom, right-drag to pan."
+    "canvasLabel": "Interactive 3D view of the fretboard. Drag to rotate, scroll to zoom, right-drag to pan.",
+    "fretLabel": "Fret {{n}}"
   },
   "info": {
     "title": "Dimensions",
@@ -134,7 +132,10 @@
     "gcodeNote": "Setup notes are at the top of each G-code file. Secure the board before the contours and check each program with a simulator or an air cut.",
     "invalid": "Fix the parameters to export.",
     "dxfHint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (index pin holes, e.g. for drilling the neck) (AutoCAD R12). Origin: centerline at the nut.",
-    "stlHint": "STL: closed 3D mesh of the board including slots. Origin: centerline at the nut."
+    "stlHint": "STL: closed 3D mesh of the board including slots. Origin: centerline at the nut.",
+    "design": "Design",
+    "preset": "Preset (JSON)",
+    "presetHint": "The current parameters (geometry only) as a preset file for src/config/presets/."
   },
   "cam": {
     "title": "G-code cannot be generated",
@@ -202,5 +203,16 @@
   },
   "footer": {
     "madeBy": "Made with 🤎 by"
+  },
+  "presetDialog": {
+    "title": "Download as preset",
+    "name": "Name",
+    "placeholder": "e.g. Jumbo 25.5\"",
+    "file": "File: {{file}}",
+    "exists": "A preset with the id \"{{id}}\" already exists; the file would replace it.",
+    "invalid": "The name needs at least one letter or digit.",
+    "howTo": "To add it to the app, put the file into src/config/presets/ and add \"{{id}}\" to the list in src/config/presets.json. Material & blank are not part of a preset.",
+    "cancel": "Cancel",
+    "download": "Download"
   }
 }

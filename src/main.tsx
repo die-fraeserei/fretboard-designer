@@ -1,14 +1,13 @@
-import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './i18n';
 import './index.css';
-import { App } from './App';
-import { initUrlSync } from './state/designStore';
+import { StartupError } from './ui/StartupError';
 
-initUrlSync();
+const root = createRoot(document.getElementById('root')!);
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The app module validates the configuration while loading; show its errors on the page.
+import('./start')
+  .then(({ start }) => start(root))
+  .catch((error: unknown) => {
+    console.error(error);
+    root.render(<StartupError error={error} />);
+  });

@@ -1,7 +1,6 @@
 import en from './locales/en.json';
 import de from './locales/de.json';
 import { PARAM_KEYS, VALIDATION_CODES } from '../core/params';
-import { presetIds } from '../core/presets';
 import { MATERIALS } from '../config/cam';
 import { JOB_LENGTH_KEYS, JOB_VALIDATION_CODES } from '../core/jobParams';
 import { DEFAULT_LANGUAGE, initialLanguage, LANGUAGE_STORAGE_KEY } from '.';
@@ -71,9 +70,5 @@ describe('locales', () => {
     expect(JOB_LENGTH_KEYS.filter((k) => !enKeys.has(`job.${k}`))).toEqual([]);
     expect(MATERIALS.filter((m) => !enKeys.has(`materials.${m.id}`)).map((m) => m.id)).toEqual([]);
     expect(JOB_VALIDATION_CODES.filter((c) => !enKeys.has(`validation.${c}`))).toEqual([]);
-  });
-
-  it('English has a label for every preset', () => {
-    expect(presetIds.filter((id) => !enKeys.has(`presets.${id}`))).toEqual([]);
   });
 });
