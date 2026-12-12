@@ -117,4 +117,28 @@ describe('validateParams', () => {
     const [issue] = validateParams({ ...nylon, fretSlotDepth: 6 });
     expect(issue).toEqual({ field: 'fretSlotDepth', code: 'slotDepthTooDeep', values: { max: 5 } });
   });
+
+  it('checks the string count, the number of gauges and that the gauges are positive', () => {
+    const steel = paramsFromPreset('steel');
+    const codes = (p: Partial<FretboardParams>) =>
+      validateParams({ ...steel, ...p }).map((i) => `${i.field}:${i.code}`);
+    expect(codes({ stringCount: 3, stringGauges: [0.3, 0.4, 0.6] })).toEqual([
+      'stringCount:stringCountRange',
+    ]);
+    expect(codes({ stringCount: 9 })).toEqual(['stringCount:stringCountRange']);
+    expect(codes({ stringCount: 5 })).toEqual(['stringGauges:gaugeCountMismatch']);
+    expect(codes({ stringGauges: [0.3, 0.4, 0, 0.8, 1, 1.3] })).toEqual([
+      'stringGauges:mustBePositive',
+    ]);
+  });
+
+  it('rejects strings that touch, with either spacing', () => {
+    // 35 mm between the outer strings: 7 mm per space, so 8 mm strings overlap.
+    const fat = { stringGauges: [8, 8, 8, 8, 8, 8] };
+    for (const stringSpacing of ['equal', 'compensated'] as const) {
+      expect(validateParams(paramsFromPreset('steel', { ...fat, stringSpacing }))).toEqual([
+        { field: 'stringGauges', code: 'stringsTooTight' },
+      ]);
+    }
+  });
 });

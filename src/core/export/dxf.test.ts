@@ -71,10 +71,16 @@ describe('fretboardToDxf', () => {
     expect(onLayer(dxf, DXF_LAYERS.fretPositions, 'LINE')).toHaveLength(0);
   });
 
-  it('writes reference lines and fret number labels', () => {
+  it('writes reference lines, all strings, measures and fret number labels', () => {
     const dxf = parse(fretboardToDxf(steel, 'mm'));
     expect(onLayer(dxf, DXF_LAYERS.centerline, 'LINE')).toHaveLength(1);
-    expect(onLayer(dxf, DXF_LAYERS.strings, 'LINE')).toHaveLength(2);
+    expect(onLayer(dxf, DXF_LAYERS.strings, 'LINE')).toHaveLength(6);
+    const measures = onLayer<ITextEntity>(dxf, DXF_LAYERS.dimensions, 'TEXT').map((e) => e.text);
+    expect(measures).toEqual([
+      `${steel.length.toFixed(2)} mm`,
+      '44.00 mm',
+      `${steel.stations.end.width.toFixed(2)} mm`,
+    ]);
     const labels = onLayer<ITextEntity>(dxf, DXF_LAYERS.labels, 'TEXT');
     expect(labels.map((l) => l.text)).toEqual(steel.frets.map((f) => String(f.number)));
   });
@@ -98,5 +104,25 @@ describe('fretboardToDxf', () => {
     const circles = onLayer<ICircleEntity>(dxf, DXF_LAYERS.pins, 'CIRCLE');
     expect(circles).toHaveLength(4);
     expect(circles.map((e) => [e.center.x, e.center.y, e.radius])).toContainEqual([-13, 13.65, 3]);
+  });
+
+  it('leaves out the reference elements that are switched off in the top view', () => {
+    const refs = { strings: false, centerline: false, fretNumbers: false, measures: false };
+    const dxf = parse(fretboardToDxf(steel, 'mm', undefined, refs));
+    for (const layer of [
+      DXF_LAYERS.strings,
+      DXF_LAYERS.centerline,
+      DXF_LAYERS.labels,
+      DXF_LAYERS.dimensions,
+    ]) {
+      expect(
+        dxf.entities.filter((e) => e.layer === layer),
+        layer,
+      ).toHaveLength(0);
+    }
+    // The board, the slots and the pins are always there.
+    expect(onLayer(dxf, DXF_LAYERS.outline, 'POLYLINE')).toHaveLength(1);
+    expect(onLayer(dxf, DXF_LAYERS.slots, 'POLYLINE')).toHaveLength(20);
+    expect(onLayer(dxf, DXF_LAYERS.pins, 'CIRCLE')).toHaveLength(4);
   });
 });

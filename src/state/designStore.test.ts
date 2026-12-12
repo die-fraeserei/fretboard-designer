@@ -1,3 +1,4 @@
+import { withoutStrings } from '../core/test-utils';
 import { defaultJobParams } from '../core/jobParams';
 import { paramsFromPreset } from '../core/presets';
 import { decodeDesignHash, encodeDesignHash } from '../core/share';
@@ -123,5 +124,46 @@ describe('designStore', () => {
     await useDesignStore.persist.rehydrate();
     expect(useDesignStore.getState().unit).toBe('in');
     expect(useDesignStore.getState().job).toEqual(defaultJobParams());
+  });
+
+  it('changes the string count, applies string sets and edits single gauges', () => {
+    const store = () => useDesignStore.getState();
+    store().applyPreset('steel');
+    store().setStringCount(4);
+    expect(store().params.stringCount).toBe(4);
+    expect(store().params.stringGauges).toEqual([1.143, 1.651, 2.032, 2.667]);
+    store().applyStringSet('electric-10-46');
+    expect(store().params.stringCount).toBe(6);
+    expect(store().params.stringGauges[0]).toBe(0.254);
+    store().setGauge(0, 0.3);
+    expect(store().params.stringGauges[0]).toBe(0.3);
+    expect(isModified(store().params)).toBe(true);
+    store().applyStringSet('acoustic-12-53');
+    expect(isModified(store().params)).toBe(false);
+  });
+
+  it('completes stored designs from before iteration 15 with the strings of their preset', async () => {
+    const old = withoutStrings(paramsFromPreset('steel'));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ state: { params: old, unit: 'mm' }, version: 1 }),
+    );
+    await useDesignStore.persist.rehydrate();
+    expect(useDesignStore.getState().params).toEqual(paramsFromPreset('steel'));
+  });
+
+  it('switches the width mode without changing the board', () => {
+    const store = () => useDesignStore.getState();
+    store().applyPreset('steel');
+    store().setWidthMode('strings');
+    expect(store().params).toMatchObject({
+      widthMode: 'strings',
+      stringSpreadAtNut: 35,
+      stringSpreadAtSaddle: 55,
+    });
+    expect(isModified(store().params)).toBe(true);
+    store().setParam('stringSpreadAtNut', 37);
+    store().setWidthMode('width');
+    expect(store().params).toMatchObject({ widthMode: 'width', widthAtNut: 46, widthAt12: 55 });
   });
 });

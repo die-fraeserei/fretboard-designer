@@ -20,3 +20,18 @@ export const sectionTop =
     Number.isFinite(R)
       ? yb - edge - (Math.sqrt(R * R - (x - cx) ** 2) - Math.sqrt(R * R - hw * hw))
       : yb - edge;
+
+/** Y of string i (0 = top, treble) of n at x, as drawn by TopBoard with these board values. */
+export function boardStringY(
+  b: { x0: number; x1: number; cy: number; hw0: number; hw1: number },
+  i: number,
+  n: number,
+  x: number,
+): number {
+  const e0 = b.hw0 * 0.2;
+  const e1 = b.hw1 * 0.17;
+  const t = (i + 0.5) / n;
+  const ya = b.cy - b.hw0 + e0 + t * (2 * b.hw0 - 2 * e0);
+  const yEnd = b.cy - b.hw1 + e1 + t * (2 * b.hw1 - 2 * e1);
+  return ya + ((yEnd - ya) * (x - b.x0)) / (b.x1 - b.x0);
+}

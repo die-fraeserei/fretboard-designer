@@ -30,7 +30,13 @@
     "fretless": "Bundlos",
     "fretLines": "Bundlinien (bundlos)",
     "fretLineWidth": "Bundlinienbreite",
-    "fretLineDepth": "Bundlinientiefe"
+    "fretLineDepth": "Bundlinientiefe",
+    "stringCount": "Anzahl Saiten",
+    "stringSpacing": "Verteilung",
+    "stringGauges": "Saitenstärken",
+    "widthMode": "Breite festlegen",
+    "stringSpreadAtNut": "Abstand am Sattel",
+    "stringSpreadAtSaddle": "Abstand am Steg"
   },
   "validation": {
     "mustBePositive": "Muss größer als null sein.",
@@ -46,7 +52,10 @@
     "extraLengthTooShort": "Muss größer als die halbe Schlitzbreite ({{min}}) sein, damit der letzte Schlitz im Griffbrett endet.",
     "slotsOverlap": "Die Schlitze würden sich überlappen: muss kleiner als der kleinste Bundabstand ({{max}}) sein.",
     "finishingExceedsMax": "Darf nicht größer als die Zustellung Planen ({{max}}) sein.",
-    "blankTooThin": "Muss mindestens die Dicke in der Mitte plus Aufmaß ({{min}}) sein."
+    "blankTooThin": "Muss mindestens die Dicke in der Mitte plus Aufmaß ({{min}}) sein.",
+    "stringCountRange": "Muss eine ganze Zahl zwischen {{min}} und {{max}} sein.",
+    "gaugeCountMismatch": "Für jede Saite wird eine Stärke gebraucht.",
+    "stringsTooTight": "Die Saiten berühren sich: mehr Breite, kleinere Randabstände oder dünnere Saiten."
   },
   "geometry": {
     "length": "Griffbrettlänge",
@@ -96,7 +105,7 @@
     "loading3d": "3D-Ansicht wird geladen …",
     "noWebGL": "Dein Browser unterstützt kein WebGL, daher ist die 3D-Ansicht nicht verfügbar.",
     "error3d": "Die 3D-Ansicht konnte nicht angezeigt werden.",
-    "showStrings": "Äußere Saiten anzeigen",
+    "showStrings": "Saiten anzeigen",
     "canvasLabel": "Interaktive 3D-Ansicht des Griffbretts. Ziehen zum Drehen, Scrollen zum Zoomen, mit rechter Maustaste ziehen zum Verschieben.",
     "fretLabel": "Bund {{n}}"
   },
@@ -224,8 +233,8 @@
       "extraLength": "Holz hinter dem letzten Bund, z. B. bis zum Schallloch oder zum Hals-Korpus-Übergang. Muss mehr als die halbe Schlitzbreite sein.",
       "widthAtNut": "Breite des Griffbretts an der Sattelkante, von Rand zu Rand. Zusammen mit der Breite am 12. Bund bestimmt sie, wie das Griffbrett breiter wird.",
       "widthAt12": "Breite am 12. Bund (halbe Mensur), von Rand zu Rand. Die Breite verläuft linear und wird bis zum Griffbrettende verlängert.",
-      "edgeToBassString": "Abstand vom Rand auf der Bassseite bis zur Mitte der tiefsten Saite. Er bleibt über die ganze Länge gleich.",
-      "edgeToTrebleString": "Abstand vom Rand auf der Diskantseite bis zur Mitte der höchsten Saite. Er bleibt über die ganze Länge gleich.",
+      "edgeToBassString": "Abstand vom Rand auf der Bassseite bis zur Mitte der tiefsten Saite. Er bleibt über die ganze Länge gleich. Wird die Breite über den Saitenabstand festgelegt, kommt er zur Breite hinzu.",
+      "edgeToTrebleString": "Abstand vom Rand auf der Diskantseite bis zur Mitte der höchsten Saite. Er bleibt über die ganze Länge gleich. Wird die Breite über den Saitenabstand festgelegt, kommt er zur Breite hinzu.",
       "flat": "Ohne Wölbung: die Oberfläche ist eben, wie bei vielen klassischen Gitarren. Die Radiusfelder werden ausgeblendet.",
       "radiusAtNut": "Wölbungsradius der Oberfläche am Sattel. Je kleiner der Radius, desto stärker gewölbt. Unterschiedliche Radien an Sattel und 12. Bund ergeben einen konischen Radius (Compound Radius).",
       "radiusAt12": "Wölbungsradius am 12. Bund. Dazwischen und dahinter ändert sich der Radius linear; meist ist er hier größer als am Sattel (flacher).",
@@ -243,7 +252,14 @@
       "blankThickness": "Dicke des Rohlings vor dem Fräsen. Er muss dicker sein als das fertige Griffbrett plus Aufmaß.",
       "backsideAllowance": "Material, das nach dem Planfräsen der Rückseite über der höchsten Stelle (Wölbung) stehen bleibt. Die Vorderseite fräst es beim Wölben ab.",
       "facingMaxStepdown": "Größte Zustellung je Schruppdurchgang beim Planfräsen der Rückseite. Das Abzutragende wird in gleich tiefe Ebenen aufgeteilt.",
-      "facingFinishingStepdown": "Tiefe des letzten Durchgangs beim Planfräsen (Schlichten). Ein dünner letzter Schnitt gibt eine saubere Klebefläche."
+      "facingFinishingStepdown": "Tiefe des letzten Durchgangs beim Planfräsen (Schlichten). Ein dünner letzter Schnitt gibt eine saubere Klebefläche.",
+      "stringCount": "Anzahl der Saiten. Saite 1 ist die höchste (Diskantseite). Beim Ändern werden die Stärken aus dem ersten passenden Saitensatz übernommen.",
+      "stringSpacing": "Wie die inneren Saiten zwischen den äußeren verteilt werden: gleichmäßig (gleicher Mittenabstand) oder nach Stärke, mit gleichen Lücken zwischen den Saiten, sodass dicke Saiten mehr Platz bekommen.",
+      "stringSet": "Gängige Saitensätze für Konzert-, Western- und E-Gitarre sowie E-Bass. Die Auswahl füllt die Stärken, die sich danach frei ändern lassen. Die Sätze stehen in src/config/string-sets.json.",
+      "stringGauges": "Durchmesser jeder Saite, von Saite 1 (hoch) bis zur tiefsten, wie auf der Saitenpackung. Sie bestimmen den ausgeglichenen Abstand und wie dick die Saiten gezeichnet werden.",
+      "widthMode": "Wie die Breite des Griffbretts festgelegt wird: mit festen Breiten am Sattel und am 12. Bund, oder aus dem Saitenabstand (Abstand der äußeren Saiten am Sattel und am Steg) plus den beiden Randabständen. Beim Umschalten bleibt das Griffbrett gleich; die Werte werden umgerechnet.",
+      "stringSpreadAtNut": "Abstand der Mitten der beiden äußeren Saiten am Sattel. Breite am Sattel = dieser Abstand + beide Randabstände.",
+      "stringSpreadAtSaddle": "Abstand der Mitten der beiden äußeren Saiten an der Stegeinlage, also bei der Mensur. Zusammen mit dem Abstand am Sattel bestimmt er, wie das Griffbrett breiter wird."
     },
     "ill": {
       "nut": "Sattel",
@@ -289,7 +305,52 @@
       "removedByBackside": "Planfräsen der Rückseite",
       "roughing": "Schruppen",
       "finishing": "Schlichten",
-      "blankTop": "Oberseite Rohling"
+      "blankTop": "Oberseite Rohling",
+      "sixStrings": "6 Saiten",
+      "stringNumbers": "Saite 1 = höchste Saite",
+      "spacingEqual": "Gleicher Mittenabstand",
+      "spacingCompensated": "Ausgeglichen: gleiche Lücken",
+      "bassToTreble": "Bass → Diskant",
+      "setExample": "Light 12–53 (Zoll)",
+      "fillsGauges": "füllt die Saitenstärken",
+      "diameter": "Durchmesser",
+      "stringOne": "Saite 1 = höchste",
+      "packOrder": "wie auf der Packung",
+      "unitHint": "in der Anzeigeeinheit",
+      "modeWidth": "Feste Breiten: Breite am Sattel und am 12. Bund",
+      "modeStrings": "Saitenabstand: Abstand der äußeren Saiten",
+      "plusEdges": "+ Randabstände = Breite",
+      "spreadAtNut": "Abstand am Sattel",
+      "outerCentres": "Mitte bis Mitte der äußeren Saiten",
+      "spreadAtSaddle": "Abstand am Steg",
+      "atScaleLength": "bei der Mensur"
     }
+  },
+  "strings": {
+    "custom": "Eigene Stärken",
+    "set": "Saitensatz",
+    "gauge": "Saite {{n}}",
+    "spacing": {
+      "equal": "Gleichmäßig",
+      "compensated": "Nach Stärke"
+    },
+    "category": {
+      "classical": "Konzertgitarre",
+      "steel": "Westerngitarre",
+      "electric": "E-Gitarre",
+      "bass": "E-Bass"
+    }
+  },
+  "display": {
+    "title": "Anzeige",
+    "strings": "Saiten",
+    "centerline": "Mittellinie",
+    "fretNumbers": "Bundnummern",
+    "measures": "Maße",
+    "exportHint": "Gilt auch für den DXF-Export: er enthält nur die eingeschalteten Elemente."
+  },
+  "widthMode": {
+    "width": "Feste Breiten",
+    "strings": "Über Saitenabstand"
   }
 }

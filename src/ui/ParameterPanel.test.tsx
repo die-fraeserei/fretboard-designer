@@ -189,4 +189,59 @@ describe('ParameterPanel material & blank', () => {
     await userEvent.click(screen.getByText('Flat (no radius)'));
     expect(flat()).not.toBeChecked();
   });
+
+  it('shows either the widths or the string parameters, depending on the width mode', async () => {
+    useDesignStore.getState().applyPreset('steel');
+    render(<ParameterPanel issues={[]} />);
+    const mode = screen.getByRole('combobox', { name: 'Width from' });
+    expect(mode).toHaveDisplayValue('Fixed widths');
+    expect(screen.getByRole('textbox', { name: 'Width at nut' })).toHaveValue('44');
+    expect(screen.queryByRole('textbox', { name: 'Spread at nut' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'String set' })).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(mode, 'strings');
+    expect(screen.queryByRole('textbox', { name: 'Width at nut' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Spread at nut' })).toHaveValue('35');
+    expect(screen.getByRole('textbox', { name: 'Spread at saddle' })).toHaveValue('55');
+    expect(screen.getByRole('combobox', { name: 'String set' })).toBeInTheDocument();
+    // Edge distances belong to both modes.
+    expect(screen.getByRole('textbox', { name: 'Edge to bass string' })).toBeInTheDocument();
+  });
+
+  it('edits the strings: count, set, single gauges and spacing', async () => {
+    useDesignStore.getState().applyPreset('steel');
+    useDesignStore.getState().setWidthMode('strings');
+    render(<ParameterPanel issues={[]} />);
+    const set = screen.getByRole('combobox', { name: 'String set' });
+    expect(set).toHaveDisplayValue('Light (12–53)');
+    expect(screen.getAllByRole('textbox', { name: /^String \d$/ })).toHaveLength(6);
+    expect(screen.getByRole('textbox', { name: 'String 1' })).toHaveValue('0.305');
+
+    await userEvent.selectOptions(set, 'electric-10-46');
+    expect(params().stringGauges[5]).toBeCloseTo(1.1684, 6);
+
+    await userEvent.clear(screen.getByRole('textbox', { name: 'String 1' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'String 1' }), '0.3');
+    expect(params().stringGauges[0]).toBe(0.3);
+    expect(set).toHaveDisplayValue('Custom gauges');
+
+    const count = screen.getByRole('textbox', { name: 'Number of strings' });
+    await userEvent.clear(count);
+    await userEvent.type(count, '4');
+    expect(screen.getAllByRole('textbox', { name: /^String \d$/ })).toHaveLength(4);
+    expect(set).toHaveDisplayValue('4-string medium (45–105)');
+
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Distribution' }),
+      'compensated',
+    );
+    expect(params().stringSpacing).toBe('compensated');
+  });
+
+  it('shows string problems below the gauges', () => {
+    useDesignStore.getState().applyPreset('steel');
+    useDesignStore.getState().setWidthMode('strings');
+    render(<ParameterPanel issues={[{ field: 'stringGauges', code: 'stringsTooTight' }]} />);
+    expect(screen.getByText(/The strings touch/)).toBeInTheDocument();
+  });
 });

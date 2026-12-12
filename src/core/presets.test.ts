@@ -1,3 +1,4 @@
+import { withoutStrings } from './test-utils';
 import presetConfig from '../config/presets.json';
 import steelFile from '../config/presets/steel.json';
 import {
@@ -113,6 +114,17 @@ describe('preset files', () => {
     expect(() => loadPresets(config(['steel', 'jumbo']), files())).toThrow(
       'Preset "jumbo" is listed in presets.json, but src/config/presets/jumbo.json is missing',
     );
+  });
+
+  it('assumes six strings for a file without string parameters (before iteration 15)', () => {
+    const params = withoutStrings(steelFile.params);
+    const [preset] = loadPresets(
+      config(['steel']),
+      files({ '../config/presets/steel.json': { ...steelFile, params } }),
+    );
+    expect(preset!.params.stringCount).toBe(6);
+    expect(preset!.params.stringSpacing).toBe('equal');
+    expect(preset!.params.stringGauges).toHaveLength(6);
   });
 
   it('points to a file whose name does not match its id', () => {

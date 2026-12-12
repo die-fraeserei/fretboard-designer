@@ -25,6 +25,30 @@ test('DXF download is a parseable R12 file with outline and slots', async ({ pag
   expect(dxf.entities.filter((e) => e.layer === 'SLOTS')).toHaveLength(20);
 });
 
+test('the DXF contains only the reference elements switched on in the display panel', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  const layers = async () => {
+    const download = await exportItem(page, 'DXF – top view (2D)');
+    const dxf = new DxfParser().parseSync(await readFile((await download.path())!, 'utf8'))!;
+    return (layer: string) => dxf.entities.filter((e) => e.layer === layer).length;
+  };
+  const before = await layers();
+  expect(before('STRINGS')).toBe(6);
+  expect(before('DIMENSIONS')).toBeGreaterThan(0);
+
+  await page.getByRole('checkbox', { name: 'Strings', exact: true }).uncheck();
+  await page.getByRole('checkbox', { name: 'Measures', exact: true }).uncheck();
+  await expect(page.getByTestId('string')).toHaveCount(0);
+  const after = await layers();
+  expect(after('STRINGS')).toBe(0);
+  expect(after('DIMENSIONS')).toBe(0);
+  expect(after('CENTERLINE')).toBe(1);
+  expect(after('SLOTS')).toBe(20);
+});
+
 test('STL download in inches has the binary STL layout', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('banner').getByRole('button', { name: 'Export' }).click();

@@ -1,3 +1,4 @@
+import { DEFAULT_DISPLAY, type DisplayOptions } from '../state/displayStore';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { computeFretboard } from '../core/fretboard';
@@ -5,21 +6,25 @@ import type { FretboardParams } from '../core/params';
 import { paramsFromPreset } from '../core/presets';
 import { TopView2D } from './TopView2D';
 
-function renderView(params: FretboardParams, unit: 'mm' | 'in' = 'mm') {
+function renderView(
+  params: FretboardParams,
+  unit: 'mm' | 'in' = 'mm',
+  display: DisplayOptions = DEFAULT_DISPLAY,
+) {
   const r = computeFretboard(params);
   if (!r.ok) throw new Error('invalid params');
-  render(<TopView2D params={params} geometry={r.geometry} unit={unit} />);
+  render(<TopView2D params={params} geometry={r.geometry} unit={unit} display={display} />);
   return r.geometry;
 }
 
 describe('TopView2D', () => {
-  it('draws the outline, one slot per fret and both outer strings', () => {
+  it('draws the outline, one slot per fret and all strings', () => {
     const g = renderView(paramsFromPreset('nylon'));
     expect(screen.getByTestId('board-outline').getAttribute('points')).toBe(
       g.outline.map((p) => `${p.x},${p.y}`).join(' '),
     );
     expect(screen.getAllByTestId('fret-slot')).toHaveLength(19);
-    expect(screen.getAllByTestId('string')).toHaveLength(2);
+    expect(screen.getAllByTestId('string')).toHaveLength(6);
   });
 
   it('draws slots in board millimetres, shortened by blind binding', () => {
@@ -80,5 +85,28 @@ describe('TopView2D', () => {
     expect(screen.queryAllByTestId('fret-slot')).toHaveLength(0);
     fireEvent.focus(screen.getAllByTestId('fret-hit')[4]!);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Fret 5');
+  });
+
+  it('draws the strings at their gauge and hides what the display panel switches off', () => {
+    const g = renderView(paramsFromPreset('steel'), 'mm', {
+      strings: true,
+      centerline: false,
+      fretNumbers: false,
+      measures: false,
+    });
+    const lines = screen.getAllByTestId('string');
+    expect(lines.map((l) => Number(l.getAttribute('stroke-width')))).toEqual(
+      g.strings.map((s) => Math.max(s.gauge, 0.35)),
+    );
+    expect(screen.queryByTestId('centerline')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('measures')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.fret-number')).toHaveLength(0);
+  });
+
+  it('hides the strings when they are switched off', () => {
+    renderView(paramsFromPreset('steel'), 'mm', { ...DEFAULT_DISPLAY, strings: false });
+    expect(screen.queryByTestId('string')).not.toBeInTheDocument();
+    expect(screen.getByTestId('centerline')).toBeInTheDocument();
+    expect(screen.getByTestId('measures')).toBeInTheDocument();
   });
 });

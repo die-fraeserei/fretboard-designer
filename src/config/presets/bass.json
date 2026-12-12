@@ -23,6 +23,12 @@
     "fretless": false,
     "fretLines": false,
     "fretLineWidth": 0.6,
-    "fretLineDepth": 1
+    "fretLineDepth": 1,
+    "widthMode": "width",
+    "stringSpreadAtNut": 32.3,
+    "stringSpreadAtSaddle": 59.7,
+    "stringCount": 4,
+    "stringSpacing": "equal",
+    "stringGauges": [1.143, 1.651, 2.032, 2.667]
   }
 }

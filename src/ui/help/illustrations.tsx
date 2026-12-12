@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fretX, sectionTop } from './geometry';
+import { boardStringY, fretX, sectionTop } from './geometry';
 import type { HelpTopic } from './topics';
 import {
   Dim,
@@ -293,6 +293,57 @@ function Blank({ l, topic }: { l: L; topic: 'blank' | 'allowance' | 'rough' | 'f
   );
 }
 
+/** Steel-string gauges (mm, bass first) for the string drawings. */
+const GAUGES = [1.35, 1.07, 0.81, 0.61, 0.41, 0.3];
+
+/** Strings seen end-on, lying in a nut: circles at the given centres (px), diameters exaggerated. */
+function StringRow({ y, xs, gauges, k }: { y: number; xs: number[]; gauges: number[]; k: number }) {
+  return (
+    <g>
+      <rect
+        x={14}
+        y={y}
+        width={272}
+        height={16}
+        rx={2}
+        fill="url(#hi-bone)"
+        filter="url(#hi-shadow)"
+      />
+      {xs.map((x, i) => {
+        const r = (gauges[i]! * k) / 2;
+        const wound = i < 3;
+        return (
+          <g key={i}>
+            <circle
+              cx={x}
+              cy={y - r + 2}
+              r={r}
+              fill={wound ? '#c9ab70' : 'url(#hi-alu)'}
+              stroke="#6d6253"
+              strokeWidth={0.6}
+            />
+            {wound && <circle cx={x} cy={y - r + 2} r={r * 0.55} fill="#9aa0a6" />}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** Centres for the spacing drawing: equal centre distances, or equal gaps between the surfaces. */
+function rowCentres(gauges: number[], k: number, compensated: boolean): number[] {
+  const x0 = 40;
+  const x1 = 260;
+  const n = gauges.length;
+  if (!compensated) return gauges.map((_, i) => x0 + ((x1 - x0) * i) / (n - 1));
+  const d = gauges.map((g) => g * k);
+  const gap =
+    (x1 - x0 - d[0]! / 2 - d[n - 1]! / 2 - d.slice(1, -1).reduce((a, b) => a + b, 0)) / (n - 1);
+  const xs = [x0];
+  for (let i = 1; i < n; i++) xs.push(xs[i - 1]! + d[i - 1]! / 2 + gap + d[i]! / 2);
+  return xs;
+}
+
 const DRAWINGS: Record<HelpTopic, (l: L, t: (key: string) => string) => ReactNode> = {
   instrumentType: (l) => (
     <>
@@ -425,6 +476,199 @@ const DRAWINGS: Record<HelpTopic, (l: L, t: (key: string) => string) => ReactNod
   },
   edgeToBassString: (l) => <EdgeZoom l={l} side="bass" />,
   edgeToTrebleString: (l) => <EdgeZoom l={l} side="treble" />,
+  widthMode: (l) => {
+    const top = { x0: 40, x1: 290, cy: 42, hw0: 16, hw1: 22 };
+    const bottom = { x0: 40, x1: 290, cy: 112, hw0: 16, hw1: 22 };
+    const xs = 52;
+    return (
+      <>
+        <Txt x={8} y={14}>
+          {l('modeWidth')}
+        </Txt>
+        <TopBoard {...top} L={560} />
+        <Dim x1={24} y1={top.cy - top.hw0} x2={24} y2={top.cy + top.hw0} hl />
+        <Txt x={8} y={84}>
+          {l('modeStrings')}
+        </Txt>
+        <TopBoard {...bottom} L={560} />
+        <Dim
+          x1={xs}
+          y1={boardStringY(bottom, 0, 6, xs)}
+          x2={xs}
+          y2={boardStringY(bottom, 5, 6, xs)}
+          hl
+        />
+        <Txt x={292} y={146} anchor="end">
+          {l('plusEdges')}
+        </Txt>
+      </>
+    );
+  },
+  stringSpreadAtNut: (l) => {
+    const b = { x0: 56, x1: 290, cy: 70, hw0: 34, hw1: 44 };
+    const x = 74;
+    return (
+      <>
+        <TopBoard {...b} />
+        <Dim x1={x} y1={boardStringY(b, 0, 6, x)} x2={x} y2={boardStringY(b, 5, 6, x)} hl />
+        <Txt x={x + 8} y={130} hl>
+          {l('spreadAtNut')}
+        </Txt>
+        <Txt x={8} y={14}>
+          {l('outerCentres')}
+        </Txt>
+        <Txt x={52} y={124} anchor="middle">
+          {l('nut')}
+        </Txt>
+      </>
+    );
+  },
+  stringSpreadAtSaddle: (l) => {
+    const b = { x0: 30, x1: 196, cy: 58, hw0: 20, hw1: 28 };
+    const xs = 272;
+    return (
+      <>
+        <TopBoard {...b} L={490} stringsTo={276} />
+        <rect
+          x={248}
+          y={18}
+          width={44}
+          height={84}
+          rx={6}
+          fill="url(#hi-rosewood)"
+          filter="url(#hi-shadow)"
+        />
+        <rect x={270} y={22} width={5} height={76} rx={2} fill="url(#hi-bone)" />
+        <Dim
+          x1={xs - 10}
+          y1={boardStringY(b, 0, 6, xs)}
+          x2={xs - 10}
+          y2={boardStringY(b, 5, 6, xs)}
+          hl
+        />
+        <Txt x={292} y={124} anchor="end" hl>
+          {l('spreadAtSaddle')}
+        </Txt>
+        <Txt x={266} y={14} anchor="end">
+          {l('saddle')}
+        </Txt>
+        <Txt x={8} y={124}>
+          {l('atScaleLength')}
+        </Txt>
+      </>
+    );
+  },
+  stringCount: (l) => {
+    const x0 = 56;
+    return (
+      <>
+        <TopBoard x0={x0} hw0={38} hw1={48} cy={70} />
+        {[1, 2, 3, 4, 5, 6].map((n) => {
+          const e0 = 38 * 0.2;
+          const y = 70 - 38 + e0 + ((n - 0.5) / 6) * (76 - 2 * e0);
+          return (
+            <text key={n} className="hi-small" x={x0 - 14} y={y + 3} textAnchor="end">
+              {n}
+            </text>
+          );
+        })}
+        <Txt x={170} y={140} anchor="middle" hl>
+          {l('sixStrings')}
+        </Txt>
+        <Txt x={8} y={14}>
+          {l('stringNumbers')}
+        </Txt>
+      </>
+    );
+  },
+  stringSpacing: (l) => {
+    const k = 16;
+    const eq = rowCentres(GAUGES, k, false);
+    const comp = rowCentres(GAUGES, k, true);
+    const d = GAUGES.map((g) => g * k);
+    return (
+      <>
+        <Txt x={14} y={14}>
+          {l('spacingEqual')}
+        </Txt>
+        <StringRow y={52} xs={eq} gauges={GAUGES} k={k} />
+        <Dim x1={eq[2]!} y1={24} x2={eq[3]!} y2={24} hl />
+        <Dim x1={eq[3]!} y1={24} x2={eq[4]!} y2={24} hl />
+        <Txt x={14} y={88}>
+          {l('spacingCompensated')}
+        </Txt>
+        <StringRow y={128} xs={comp} gauges={GAUGES} k={k} />
+        {[2, 3].map((i) => (
+          <Dim
+            key={i}
+            x1={comp[i]! + d[i]! / 2}
+            y1={100}
+            x2={comp[i + 1]! - d[i + 1]! / 2}
+            y2={100}
+            hl
+          />
+        ))}
+        <Txt x={286} y={146} anchor="end">
+          {l('bassToTreble')}
+        </Txt>
+      </>
+    );
+  },
+  stringSet: (l) => {
+    const k = 14;
+    const xs = [40, 84, 128, 172, 216, 260];
+    const labels = ['.053', '.042', '.032', '.024', '.016', '.012'];
+    const gauges = [1.35, 1.07, 0.81, 0.61, 0.41, 0.3];
+    return (
+      <>
+        <rect
+          className="hi-hl"
+          x={10}
+          y={26}
+          width={280}
+          height={96}
+          rx={8}
+          strokeDasharray="5 3"
+        />
+        <Txt x={20} y={44}>
+          {l('setExample')}
+        </Txt>
+        <StringRow y={92} xs={xs} gauges={gauges} k={k} />
+        {labels.map((t, i) => (
+          <Txt key={t} x={xs[i]!} y={118} anchor="middle">
+            {t}
+          </Txt>
+        ))}
+        <Txt x={150} y={142} anchor="middle" hl>
+          {l('fillsGauges')}
+        </Txt>
+      </>
+    );
+  },
+  stringGauges: (l) => (
+    <>
+      {/* a wound string, cut: core wire and winding */}
+      <g filter="url(#hi-shadow)">
+        <circle cx={96} cy={78} r={44} fill="#c9ab70" stroke="#7a5a2c" strokeWidth={1} />
+        <circle cx={96} cy={78} r={26} fill="url(#hi-alu)" stroke="#6d7277" strokeWidth={1} />
+      </g>
+      <Dim x1={52} y1={136} x2={140} y2={136} hl />
+      <Line x1={52} y1={84} x2={52} y2={142} hl />
+      <Line x1={140} y1={84} x2={140} y2={142} hl />
+      <Txt x={96} y={130} anchor="middle" hl>
+        {l('diameter')}
+      </Txt>
+      <Txt x={158} y={60}>
+        {l('stringOne')}
+      </Txt>
+      <Txt x={158} y={78}>
+        {l('packOrder')}
+      </Txt>
+      <Txt x={158} y={96}>
+        {l('unitHint')}
+      </Txt>
+    </>
+  ),
   flat: (l) => (
     <>
       <Section R={Infinity} edge={34} />

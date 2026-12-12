@@ -9,8 +9,21 @@ import {
   type JobLengthKey,
   type JobParams,
 } from '../core/jobParams';
-import { fretboardParamsSchema, type FretboardParams, type ParamKey } from '../core/params';
-import { DEFAULT_PRESET, isPresetId, paramsFromPreset, type PresetId } from '../core/presets';
+import {
+  storedParamsSchema,
+  type FretboardParams,
+  type ParamKey,
+  type WidthMode,
+} from '../core/params';
+import { spreadsFromWidths, widthsFromSpreads } from '../core/geometry/widths';
+import {
+  completeStoredParams,
+  DEFAULT_PRESET,
+  isPresetId,
+  paramsFromPreset,
+  type PresetId,
+} from '../core/presets';
+import { gaugesFor, STRING_SETS } from '../config/stringSets';
 import { decodeDesignHash, encodeDesignHash } from '../core/share';
 import type { LengthUnit } from '../core/units';
 
@@ -25,6 +38,17 @@ export interface DesignState {
   /** Material & blank parameters of the CAM job (they do not change the geometry). */
   job: JobParams;
   setParam: <K extends ParamKey>(key: K, value: FretboardParams[K]) => void;
+  /**
+   * Switches how the width is defined. The board stays the same: the spreads are computed from the
+   * widths, or the widths from the spreads.
+   */
+  setWidthMode: (mode: WidthMode) => void;
+  /** Changes the string count; the gauges come from the first set with that many strings. */
+  setStringCount: (count: number) => void;
+  /** Fills the gauges from a string set (`src/config/string-sets.json`). */
+  applyStringSet: (id: string) => void;
+  /** Changes the gauge of one string (index 0 = string 1, treble). */
+  setGauge: (index: number, gauge: number) => void;
   /** Switches between a flat board and a (single) radius, keeping both ends consistent. */
   setFlat: (flat: boolean) => void;
   applyPreset: (id: PresetId) => void;
@@ -40,7 +64,8 @@ export function initialDesign(): Pick<DesignState, 'params' | 'unit' | 'job'> {
 }
 
 const persistedSchema = z.object({
-  params: fretboardParamsSchema,
+  // Designs stored before iteration 15 have no string parameters: they are completed.
+  params: storedParamsSchema,
   unit: z.enum(['mm', 'in']),
   // Missing in data stored before iteration 11: the defaults are used then.
   job: jobParamsSchema.optional(),
@@ -51,6 +76,40 @@ export const useDesignStore = create<DesignState>()(
     (set) => ({
       ...initialDesign(),
       setParam: (key, value) => set((s) => ({ params: { ...s.params, [key]: value } })),
+      setWidthMode: (widthMode) =>
+        set((s) => ({
+          params:
+            widthMode === 'strings'
+              ? { ...s.params, widthMode, ...spreadsFromWidths(s.params) }
+              : { ...s.params, widthMode, ...widthsFromSpreads(s.params) },
+        })),
+      setStringCount: (count) =>
+        set((s) => ({
+          params: {
+            ...s.params,
+            stringCount: count,
+            stringGauges: gaugesFor(count, s.params.stringGauges),
+          },
+        })),
+      applyStringSet: (id) =>
+        set((s) => {
+          const stringSet = STRING_SETS.find((x) => x.id === id);
+          if (!stringSet) return {};
+          return {
+            params: {
+              ...s.params,
+              stringCount: stringSet.gauges.length,
+              stringGauges: [...stringSet.gauges],
+            },
+          };
+        }),
+      setGauge: (index, gauge) =>
+        set((s) => ({
+          params: {
+            ...s.params,
+            stringGauges: s.params.stringGauges.map((g, i) => (i === index ? gauge : g)),
+          },
+        })),
       setFlat: (flat) =>
         set((s) => {
           const radius = s.params.radiusAtNut ?? s.params.radiusAt12 ?? DEFAULT_RADIUS;
@@ -78,8 +137,13 @@ export const useDesignStore = create<DesignState>()(
       merge: (persisted, current) => {
         const parsed = persistedSchema.safeParse(persisted);
         if (!parsed.success) return current;
-        const { job, ...rest } = parsed.data;
-        return { ...current, ...rest, job: job ? sanitizeJob(job) : defaultJobParams() };
+        const { job, params, unit } = parsed.data;
+        return {
+          ...current,
+          params: completeStoredParams(params),
+          unit,
+          job: job ? sanitizeJob(job) : defaultJobParams(),
+        };
       },
     },
   ),
@@ -95,7 +159,9 @@ export function isModified(params: FretboardParams): boolean {
   const id = currentPresetId(params);
   if (!id) return true;
   const preset = paramsFromPreset(id);
-  return (Object.keys(preset) as ParamKey[]).some((k) => preset[k] !== params[k]);
+  return (Object.keys(preset) as ParamKey[]).some(
+    (k) => JSON.stringify(preset[k]) !== JSON.stringify(params[k]),
+  );
 }
 
 /**

@@ -36,7 +36,32 @@ export interface FretboardParams {
   fretLines: boolean;
   fretLineWidth: number;
   fretLineDepth: number;
+  /**
+   * How the board width is defined (iteration 15): `width` = the widths at the nut and the 12th
+   * fret; `strings` = the spread of the outer strings at the nut and the saddle plus the edge
+   * distances. In `strings` mode, `widthAtNut` and `widthAt12` are derived (`resolveWidths`).
+   */
+  widthMode: WidthMode;
+  /** Distance between the centres of the outer strings at the nut (`strings` mode). */
+  stringSpreadAtNut: number;
+  /** Distance between the centres of the outer strings at the saddle, i.e. at the scale length (`strings` mode). */
+  stringSpreadAtSaddle: number;
+  /** Number of strings (iteration 15). */
+  stringCount: number;
+  /**
+   * How the inner strings are spread between the outer strings: `equal` centre-to-centre, or
+   * `compensated` for the gauges (equal gaps between the string surfaces).
+   */
+  stringSpacing: StringSpacing;
+  /** String diameters in mm, from string 1 (the highest, treble side) to the lowest (bass side). */
+  stringGauges: number[];
 }
+
+export const WIDTH_MODES = ['width', 'strings'] as const;
+export type WidthMode = (typeof WIDTH_MODES)[number];
+
+export const STRING_SPACINGS = ['equal', 'compensated'] as const;
+export type StringSpacing = (typeof STRING_SPACINGS)[number];
 
 const finite = z.number().finite();
 
@@ -61,13 +86,48 @@ export const fretboardParamsSchema = z.object({
   fretLines: z.boolean(),
   fretLineWidth: finite,
   fretLineDepth: finite,
+  widthMode: z.enum(WIDTH_MODES),
+  stringSpreadAtNut: finite,
+  stringSpreadAtSaddle: finite,
+  stringCount: z.number().int(),
+  stringSpacing: z.enum(STRING_SPACINGS),
+  stringGauges: z.array(finite),
 }) satisfies z.ZodType<FretboardParams>;
+
+/** The width mode and string parameters (iteration 15): data from before has none of them. */
+export const STRING_KEYS = [
+  'widthMode',
+  'stringSpreadAtNut',
+  'stringSpreadAtSaddle',
+  'stringCount',
+  'stringSpacing',
+  'stringGauges',
+] as const;
+export type StringKey = (typeof STRING_KEYS)[number];
+
+/**
+ * Schema for stored or shared params: like `fretboardParamsSchema`, but the string parameters may be
+ * missing (designs, links and preset files from before iteration 15). `completeStrings` fills them.
+ */
+export const storedParamsSchema = fretboardParamsSchema.partial({
+  widthMode: true,
+  stringSpreadAtNut: true,
+  stringSpreadAtSaddle: true,
+  stringCount: true,
+  stringSpacing: true,
+  stringGauges: true,
+});
+export type StoredParams = z.infer<typeof storedParamsSchema>;
 
 export type ParamKey = keyof FretboardParams;
 
 export const PARAM_KEYS = Object.keys(fretboardParamsSchema.shape) as ParamKey[];
 
 export const MAX_FRETS = 36;
+
+/** String count range (iteration 15). */
+export const MIN_STRINGS = 4;
+export const MAX_STRINGS = 8;
 
 /**
  * A validation problem. `code` maps to the i18n key `validation.<code>`; `values` are interpolation
@@ -91,6 +151,9 @@ export const VALIDATION_CODES = [
   'boardTooNarrow',
   'extraLengthTooShort',
   'slotsOverlap',
+  'stringCountRange',
+  'gaugeCountMismatch',
+  'stringsTooTight',
 ] as const;
 
 export type ValidationCode = (typeof VALIDATION_CODES)[number];

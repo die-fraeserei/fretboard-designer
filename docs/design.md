@@ -126,6 +126,10 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
       labels inside the drawings are translated (`help.ill.<key>`). The building blocks (board in top view, cross
       section, slot section, dimensions, shared gradients and filters) are in `ui/help/parts.tsx`.
     - A click on the ⓘ neither focuses the number input nor toggles a switch.
+  - **Width & strings** (iteration 15): the section starts with a "Width from" select (Fixed widths | String spacing,
+    §6.2). Fixed widths shows the widths at the nut and the 12th fret; string spacing shows the spreads at the nut
+    and the saddle, the string count, the distribution, the string set and one gauge field per string. The edge
+    distances belong to both modes and come last.
   - **Two-column grid:** related values are paired (scale length | frets, width at nut | 12th fret, the two edge
     distances, radius at nut | 12th fret, slot width | depth). Long or unpaired fields span both columns.
 - **Header:**
@@ -136,6 +140,14 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
     closes on an outside click.
   - **Share** is an icon button (named "Copy share link") with a short toast ("Link copied", 2 s; errors 5 s).
 - **View tabs** (iteration 12): Top view, 3D view, Dimensions, CAM. Below the views: the profiles only.
+  - **Display panel** (iteration 15, `ui/DisplayPanel.tsx`): to the right of the top view, in the same frame, switches
+    in the style of the parameter switches for Strings, Centreline, Fret numbers and Measures, and the hint that they
+    also apply to the DXF export. The DXF writes the reference layers (STRINGS, CENTERLINE, LABELS, DIMENSIONS) only
+    for the elements switched on; the board, slots and pins are always included. The 3D view's "Show strings"
+    follows the same switch. The settings are a view preference (`state/displayStore.ts`, localStorage
+    `fretboard-designer.display`), not part of the design or the share link. Below 900 px the panel moves under the
+    view.
+  - The strings are drawn at their real diameter (at least 0.35 mm).
   - The tabs are plain text on one line (as in the mockups); the selected tab is bold and underlined in the accent
     colour. The top view, Dimensions and CAM hang from that line without a top border; the 3D view keeps its frame
     because the "Show outer strings" checkbox sits above the canvas.
@@ -178,24 +190,27 @@ This convention is fixed and used everywhere: geometry, the 3D view, DXF/STL and
 
 ## 5. Parameters and presets
 
-| Parameter                         | Nylon guitar  | Steel-string guitar | Electric bass (34") |
-| --------------------------------- | ------------- | ------------------- | ------------------- |
-| Scale length                      | 650           | 645                 | 864                 |
-| Number of frets                   | 19            | 20                  | 20                  |
-| Width at nut                      | 52            | 44                  | 41.3                |
-| Width at 12th fret                | 62            | 54                  | 55                  |
-| Edge → bass string                | 4.5\*         | 4.5\*               | 4.5\*               |
-| Edge → treble string              | 4.5\*         | 4.5\*               | 4.5\*               |
-| Radius at nut                     | flat          | 406.5               | 241.3 (9.5")        |
-| Radius at 12th fret               | flat          | 406.5               | 241.3 (9.5")        |
-| Thickness (at the edges, see 6.4) | 5             | 5                   | 5                   |
-| Fret slot width                   | 0.6           | 0.6\*               | 0.6                 |
-| Fret slot depth                   | 2.5           | 2.5                 | 2.5                 |
-| Blind binding                     | off\*         | off\*               | off                 |
-| Blind binding width               | 2.0\*         | 2.0\*               | 2.0                 |
-| Extra length after last fret      | 15            | 15                  | 15                  |
-| Fretless / optional fret lines    | off\* / off\* | off\* / off\*       | off / off           |
-| Fret line width / depth           | 0.6\* / 1.0\* | 0.6\* / 1.0\*       | 0.6 / 1.0           |
+| Parameter                         | Nylon guitar           | Steel-string guitar | Electric bass (34")      |
+| --------------------------------- | ---------------------- | ------------------- | ------------------------ |
+| Scale length                      | 650                    | 645                 | 864                      |
+| Number of frets                   | 19                     | 20                  | 20                       |
+| Width at nut                      | 52                     | 44                  | 41.3                     |
+| Width at 12th fret                | 62                     | 54                  | 55                       |
+| Edge → bass string                | 4.5\*                  | 4.5\*               | 4.5\*                    |
+| Edge → treble string              | 4.5\*                  | 4.5\*               | 4.5\*                    |
+| Radius at nut                     | flat                   | 406.5               | 241.3 (9.5")             |
+| Radius at 12th fret               | flat                   | 406.5               | 241.3 (9.5")             |
+| Thickness (at the edges, see 6.4) | 5                      | 5                   | 5                        |
+| Fret slot width                   | 0.6                    | 0.6\*               | 0.6                      |
+| Fret slot depth                   | 2.5                    | 2.5                 | 2.5                      |
+| Blind binding                     | off\*                  | off\*               | off                      |
+| Blind binding width               | 2.0\*                  | 2.0\*               | 2.0                      |
+| Extra length after last fret      | 15                     | 15                  | 15                       |
+| Fretless / optional fret lines    | off\* / off\*          | off\* / off\*       | off / off                |
+| Fret line width / depth           | 0.6\* / 1.0\*          | 0.6\* / 1.0\*       | 0.6 / 1.0                |
+| Width from                        | widths                 | widths              | widths                   |
+| Strings / distribution            | 6 / equal              | 6 / equal           | 4 / equal                |
+| String set (gauges, §6.3)         | normal tension (28–43) | Light (12–53)       | 4-string medium (45–105) |
 
 All values are in mm. Values marked `*` were not given in the requirements; they are proposed defaults. The bass preset
 is a Precision-style 34" board, chosen by the author on 2026-12-10. At about 607 mm it is longer than the current
@@ -244,10 +259,50 @@ multiscale frets later.
 The width tapers linearly through `(0, W_nut)` and `(L/2, W_12)`. It is extrapolated up to the board end
 `y_end = y_N + extraLength`. The half-width is `hw(y) = W(y)/2`.
 
+**Width modes** (iteration 15, decided 2026-12-12). `widthMode` selects how the width is defined; the panel shows only
+the fields of the selected mode:
+
+- `width` (default, all presets): the widths `W_nut` and `W_12`, as above.
+- `strings`: the spread of the outer strings (centre to centre) at the nut, `S_nut` (`stringSpreadAtNut`), and at the
+  saddle, i.e. at y = L, `S_saddle` (`stringSpreadAtSaddle`), plus the edge distances `e_b + e_t`. The widths follow:
+  `W_nut = S_nut + e_b + e_t` and `W_12 = (S_nut + S_saddle)/2 + e_b + e_t` (`geometry/widths.ts`,
+  `widthsFromSpreads`).
+- `computeFretboard` validates and builds the geometry with the resolved widths (`resolveWidths`); its result carries
+  them, so views, exports and CAM see the actual board. In `strings` mode the stored `widthAtNut` / `widthAt12` are
+  not used, and validation reports width problems on the spreads (`widthAtNut` → `stringSpreadAtNut`,
+  `widthAt12` → `stringSpreadAtSaddle`).
+- Switching the mode keeps the board: `spreadsFromWidths` gives `S_nut = W_nut − e_b − e_t` and
+  `S_saddle = 2·W_12 − W_nut − e_b − e_t` (the width extrapolated to y = L); switching back takes the widths from the
+  spreads. Values are rounded to 1e-6 mm, so converting back and forth is exact.
+- Data from before has no width mode: it is `width`, and the spreads follow from the widths.
+
 ### 6.3 Strings
 
 The edge-to-string distances (bass and treble) are constant along the length, so the outer strings run parallel to the
 board edges. They are used for the preview and for validation, e.g. to check that the strings lie on the board.
+
+**All strings** (iteration 15, decided 2026-12-12):
+
+- Parameters: `stringCount` (4–8), `stringSpacing` (`equal` | `compensated`, "Distribution" in the UI) and
+  `stringGauges`, the diameters in mm from string 1 (the highest, treble side) to the lowest, the order on string
+  packs. They are entered in the `strings` width mode (§6.2); in the `width` mode they are hidden, and the strings
+  are drawn with the values from the preset (or the last ones entered).
+- The inner strings lie between the outer strings (`geometry/strings.ts`, `stringCentres`), at the nut and at the board
+  end, and run straight between them:
+  - `equal`: equal centre-to-centre distances;
+  - `compensated`: equal gaps between the string surfaces, so thick strings get more room.
+- Validation: the count is a whole number in 4–8 (`stringCountRange`), there is one positive gauge per string
+  (`gaugeCountMismatch`, `mustBePositive`), and neighbouring strings do not touch at either end (`stringsTooTight`).
+- **String sets** (`src/config/string-sets.json`, loaded and validated at start by `config/stringSets.ts`): common sets
+  for classical, steel-string and electric guitars and electric basses, with an id, a category, labels in de/en and the
+  gauges in the file's unit (inches, as on string packs; converted to mm). The panel offers the sets with the current
+  string count; choosing one fills the gauge fields, which can then be changed (the select then shows "Custom gauges").
+  Changing the string count takes the first set with that many strings.
+- Designs, share links and preset files from before iteration 15 have no string parameters. They are completed when
+  read (`storedParamsSchema`, `completeStoredParams`): from the design's preset if it still exists, else six strings,
+  equal spacing and the first 6-string set.
+- Strings affect only the views and the DXF (STRINGS layer), not the STL or CAM.
+- 12-string guitars (courses) are postponed (backlog).
 
 ### 6.4 Radius and thickness
 
@@ -357,8 +412,9 @@ File names look like `fretboard-<type>-<scale><unit>.<ext>`, e.g. `fretboard-ste
 | `SLOT_CENTERLINES` | one line per slot along its centre (e.g. for a slot cut with a single pass) | 6            |
 | `FRET_POSITIONS`   | fret lines on a plain fretless board (reference only)                       | 3            |
 | `CENTERLINE`       | board centerline                                                            | 5            |
-| `STRINGS`          | outer strings                                                               | 8            |
+| `STRINGS`          | all strings (iteration 15)                                                  | 8            |
 | `LABELS`           | fret numbers next to the bass edge                                          | 2            |
+| `DIMENSIONS`       | board length and the widths at the nut and the board end, as lines and text | 3            |
 | `PINS`             | index pin holes (Ø6, §8.3), e.g. to drill matching holes in the neck        | 4            |
 
 The `PINS` layer is the pin pattern for the neck: the holes are in the glue face at the fixture's pin positions,
@@ -914,8 +970,8 @@ npm run build && npm run preview
 | 12  | UI polish I: Dimensions tab, Export dropdown in the header, reset button, footer, CAM tab redesign (mockups first)        | done   |
 | 13  | Presets as JSON files with a preset config, download current parameters as preset, fret hover measures                    | done   |
 | 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | done   |
-| 15  | Strings: string count, spacing engine, 12-string                                                                          | next   |
-| 16  | Zero fret and nut slot for electric boards                                                                                | open   |
+| 15  | Strings: string count, spacing engine, 12-string                                                                          | done   |
+| 16  | Zero fret and nut slot for electric boards                                                                                | next   |
 | 17  | Fanned frets                                                                                                              | open   |
 | 18  | Dot inlays and complex inlay positioning                                                                                  | open   |
 | 19  | Side dots (separate CAM setup)                                                                                            | open   |
@@ -970,9 +1026,16 @@ Done; see §3.2 (parameter help). Decided on 2026-12-12 from rendered mockups:
 
 #### Iteration 15: strings and spacing
 
-- String count, a spacing engine (even / uneven string spacing) and a 12-string option (courses).
-- Open: what "uneven" means (compensated for string gauges vs. equal centre-to-centre); whether the strings appear in
-  the top view, the DXF and CAM, or only matter for inlays.
+Done; see §6.3 (strings, string sets), §3.2 (display panel) and §7.1 (DXF layers). Decided on 2026-12-12:
+
+- The strings are an alternative way to define the board width: "Width from" selects fixed widths (default) or the
+  string spacing (spreads at the nut and the saddle plus the edge distances); only the fields of the selected mode are
+  shown (§6.2).
+- Both distributions, selectable: equal centre-to-centre and compensated for the gauges.
+- Gauges: one field per string, filled from string sets in a config file and editable.
+- The strings appear in the top view, the 3D view and the DXF. A display panel next to the top view switches strings,
+  centreline, fret numbers and measures; the DXF contains what is switched on.
+- 12-string (courses) is postponed to the backlog.
 
 #### Iteration 16: zero fret and nut slot
 
@@ -1016,6 +1079,9 @@ Done; see §3.2 (parameter help). Decided on 2026-12-12 from rendered mockups:
 
 ## Backlog
 
+- [x] Merge "width" and "Strings" section. Width should be default strategy. Strings is a different strategy for calculating the width. Either or show. (done in iteration 15, §6.2)
+- [ ] Improve visualization of the "Display" panel. Should use same style as parameters panel
+- [ ] Group parameters into standard and advanced settings. Make first impression much simpler and allow to dig deeper upon demand
 - [ ] Allow managing multiple, properly rendered fixtures from an export fil
 - [ ] Build a Fusion plugin that allows to render a fretboard in fusion from an exported propery file
 - [ ] Use proper wood textures for rendering the 3D model of the fretboard
@@ -1024,3 +1090,7 @@ Done; see §3.2 (parameter help). Decided on 2026-12-12 from rendered mockups:
       vacuum clamping
 - [ ] Version preset formats, have migration paths / defaults for older versions
 - [ ] Improve naming of preset selection (you don't select an instrument)
+- [ ] Add option to machine a slot-template for a table-saw slot jig\
+- [ ] Add option to machine a drilling jig for bridge pins
+- [ ] 12-string guitars and other course instruments: strings per course and a gap within a course (postponed in
+      iteration 15)

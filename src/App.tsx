@@ -5,6 +5,8 @@ import { useDesignStore } from './state/designStore';
 import { CamPanel } from './ui/CamPanel';
 import { CrossSections } from './ui/CrossSections';
 import { Dimensions } from './ui/Dimensions';
+import { DisplayPanel } from './ui/DisplayPanel';
+import { useDisplayStore } from './state/displayStore';
 import { ExportMenu } from './ui/ExportMenu';
 import { Footer } from './ui/Footer';
 import { issueMessage } from './ui/issues';
@@ -26,6 +28,7 @@ export function App() {
   const unit = useDesignStore((s) => s.unit);
   const result = useMemo(() => computeFretboard(params), [params]);
   const [tab, setTab] = useState<ViewTab>('top');
+  const display = useDisplayStore((s) => s.display);
 
   return (
     <div className="app">
@@ -65,7 +68,15 @@ export function App() {
               </div>
               <div role="tabpanel" id="view-panel" aria-labelledby={`tab-${tab}`}>
                 {tab === 'top' ? (
-                  <TopView2D params={result.params} geometry={result.geometry} unit={unit} />
+                  <div className="top-view-tab">
+                    <TopView2D
+                      params={result.params}
+                      geometry={result.geometry}
+                      unit={unit}
+                      display={display}
+                    />
+                    <DisplayPanel />
+                  </div>
                 ) : tab === 'cam' ? (
                   <CamPanel params={result.params} geometry={result.geometry} unit={unit} />
                 ) : tab === 'dims' ? (

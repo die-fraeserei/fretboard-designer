@@ -9,6 +9,7 @@ import type { FretboardParams } from '../core/params';
 import { surfaceZ } from '../core/geometry/surface';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
 import { hasWebGL } from './webgl';
+import { useDisplayStore } from '../state/displayStore';
 
 interface View3DProps {
   params: FretboardParams;
@@ -40,19 +41,19 @@ function Board({ geometry }: { geometry: BufferGeometry }) {
   );
 }
 
-/** Outer strings as a visual aid: slightly above the surface, rising towards the body. */
+/** The strings as a visual aid: slightly above the surface, rising towards the body. */
 function Strings({ params, geometry: g }: View3DProps) {
   return (
     <>
-      {[g.strings.bass, g.strings.treble].map((s, i) => (
+      {g.strings.map(({ number, gauge, line: { a, b } }) => (
         <Line
-          key={i}
+          key={number}
           points={[
-            [s.a.x, s.a.y, surfaceZ(params, s.a.x, s.a.y) + 1],
-            [s.b.x, s.b.y, surfaceZ(params, s.b.x, s.b.y) + 3],
+            [a.x, a.y, surfaceZ(params, a.x, a.y) + 1],
+            [b.x, b.y, surfaceZ(params, b.x, b.y) + 3],
           ]}
           color="#d8d8d8"
-          lineWidth={1.5}
+          lineWidth={1 + gauge}
         />
       ))}
     </>
@@ -78,7 +79,8 @@ class ErrorBoundary extends Component<
  */
 export function View3D({ params, geometry }: View3DProps) {
   const { t } = useTranslation();
-  const [showStrings, setShowStrings] = useState(true);
+  const showStrings = useDisplayStore((s) => s.display.strings);
+  const setDisplay = useDisplayStore((s) => s.setDisplay);
   const [ready, setReady] = useState(false);
   const [webgl] = useState(hasWebGL);
   const L = geometry.length;
@@ -99,7 +101,7 @@ export function View3D({ params, geometry }: View3DProps) {
         <input
           type="checkbox"
           checked={showStrings}
-          onChange={(e) => setShowStrings(e.target.checked)}
+          onChange={(e) => setDisplay('strings', e.target.checked)}
         />
         {t('view.showStrings')}
       </label>

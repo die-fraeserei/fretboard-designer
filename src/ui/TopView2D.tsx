@@ -4,11 +4,14 @@ import type { FretboardGeometry } from '../core/fretboard';
 import { fretMeasures, type FretMeasures } from '../core/geometry/measures';
 import type { FretboardParams } from '../core/params';
 import { formatLength, type LengthUnit } from '../core/units';
+import { DEFAULT_DISPLAY, type DisplayOptions } from '../state/displayStore';
 
 interface TopView2DProps {
   params: FretboardParams;
   geometry: FretboardGeometry;
   unit: LengthUnit;
+  /** The reference elements to show (display panel, iteration 15). */
+  display?: DisplayOptions;
 }
 
 /** The fret under the pointer (or with keyboard focus) and where to show its card, in px. */
@@ -28,7 +31,12 @@ const FONT = 3.2;
  * board Y → screen right, board X (treble side) → screen up. Board coordinates are mapped into the
  * screen by the group transform, so all geometry is drawn in the same coordinates as the core uses.
  */
-export function TopView2D({ params, geometry: g, unit }: TopView2DProps) {
+export function TopView2D({
+  params,
+  geometry: g,
+  unit,
+  display = DEFAULT_DISPLAY,
+}: TopView2DProps) {
   const { t } = useTranslation();
   const wrapRef = useRef<HTMLDivElement>(null);
   const cardId = useId();
@@ -74,7 +82,16 @@ export function TopView2D({ params, geometry: g, unit }: TopView2DProps) {
         {/* Board coordinates: screen x = board y, screen y = −board x. */}
         <g transform="matrix(0,-1,1,0,0,0)">
           <polygon className="board" points={outline} data-testid="board-outline" />
-          <line className="centerline" x1={0} y1={0} x2={0} y2={g.length} />
+          {display.centerline && (
+            <line
+              className="centerline"
+              data-testid="centerline"
+              x1={0}
+              y1={0}
+              x2={0}
+              y2={g.length}
+            />
+          )}
           {g.slots.map((s) => (
             <rect
               key={s.fret}
@@ -106,66 +123,72 @@ export function TopView2D({ params, geometry: g, unit }: TopView2DProps) {
               y2={hoveredFret.line.b.y}
             />
           )}
-          {([g.strings.bass, g.strings.treble] as const).map((s, i) => (
-            <line
-              key={i}
-              className="string"
-              data-testid="string"
-              x1={s.a.x}
-              y1={s.a.y}
-              x2={s.b.x}
-              y2={s.b.y}
-            />
-          ))}
+          {display.strings &&
+            g.strings.map(({ number, gauge, line: { a, b } }) => (
+              // Drawn at their real diameter (at least 0.35 mm, so thin strings stay visible).
+              <line
+                key={number}
+                className="string"
+                data-testid="string"
+                strokeWidth={Math.max(gauge, 0.35)}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+              />
+            ))}
         </g>
 
         {/* Annotations in screen coordinates. */}
-        {g.frets.map((f) => (
-          <text
-            key={f.number}
-            className="fret-number"
-            x={f.y}
-            y={hwMax + 5}
-            fontSize={FONT * 0.8}
-            textAnchor="middle"
-          >
-            {f.number}
-          </text>
-        ))}
-        <g className="dimension">
-          <line x1={0} y1={dimY} x2={g.length} y2={dimY} />
-          <line x1={0} y1={dimY - 2} x2={0} y2={dimY + 2} />
-          <line x1={g.length} y1={dimY - 2} x2={g.length} y2={dimY + 2} />
-          <text
-            x={g.length / 2}
-            y={dimY - 1.5}
-            fontSize={FONT}
-            textAnchor="middle"
-            data-testid="dim-length"
-          >
-            {formatLength(g.length, unit)}
-          </text>
-          <text
-            x={-7}
-            y={0}
-            fontSize={FONT}
-            textAnchor="middle"
-            transform="rotate(-90 -7 0)"
-            data-testid="dim-width-nut"
-          >
-            {formatLength(g.stations.nut.width, unit)}
-          </text>
-          <text
-            x={g.length + 6}
-            y={0}
-            fontSize={FONT}
-            textAnchor="middle"
-            transform={`rotate(-90 ${g.length + 6} 0)`}
-            data-testid="dim-width-end"
-          >
-            {formatLength(g.stations.end.width, unit)}
-          </text>
-        </g>
+        {display.fretNumbers &&
+          g.frets.map((f) => (
+            <text
+              key={f.number}
+              className="fret-number"
+              x={f.y}
+              y={hwMax + 5}
+              fontSize={FONT * 0.8}
+              textAnchor="middle"
+            >
+              {f.number}
+            </text>
+          ))}
+        {display.measures && (
+          <g className="dimension" data-testid="measures">
+            <line x1={0} y1={dimY} x2={g.length} y2={dimY} />
+            <line x1={0} y1={dimY - 2} x2={0} y2={dimY + 2} />
+            <line x1={g.length} y1={dimY - 2} x2={g.length} y2={dimY + 2} />
+            <text
+              x={g.length / 2}
+              y={dimY - 1.5}
+              fontSize={FONT}
+              textAnchor="middle"
+              data-testid="dim-length"
+            >
+              {formatLength(g.length, unit)}
+            </text>
+            <text
+              x={-7}
+              y={0}
+              fontSize={FONT}
+              textAnchor="middle"
+              transform="rotate(-90 -7 0)"
+              data-testid="dim-width-nut"
+            >
+              {formatLength(g.stations.nut.width, unit)}
+            </text>
+            <text
+              x={g.length + 6}
+              y={0}
+              fontSize={FONT}
+              textAnchor="middle"
+              transform={`rotate(-90 ${g.length + 6} 0)`}
+              data-testid="dim-width-end"
+            >
+              {formatLength(g.stations.end.width, unit)}
+            </text>
+          </g>
+        )}
         <text x={-MARGIN.left + 1} y={-hwMax - 2} fontSize={FONT * 0.8} className="side-label">
           {t('view.treble')}
         </text>

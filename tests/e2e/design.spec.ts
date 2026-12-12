@@ -1,10 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Opens the collapsible "Fret slots" section of the parameter panel (collapsed by default). */
-async function openFretSlots(page: Page) {
-  const section = page.getByTestId('section-slots');
+/** Opens a collapsible section of the parameter panel (some are collapsed by default). */
+async function openSection(page: Page, id: string) {
+  const section = page.getByTestId(`section-${id}`);
   if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
 }
+
+/** Opens the "Fret slots" section (collapsed by default). */
+const openFretSlots = (page: Page) => openSection(page, 'slots');
 
 /** Picks the display unit in the header menu. */
 async function pickUnit(page: Page, name: string) {
@@ -131,4 +134,40 @@ test('the help button of a parameter shows its illustrated help card', async ({ 
   await expect(card).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
+});
+
+test('choosing a string count and set changes the strings in the top view', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  await page.getByLabel('Width from', { exact: true }).selectOption('strings');
+  await expect(page.getByLabel('Spread at nut', { exact: true })).toHaveValue('35');
+  await expect(page.getByTestId('string')).toHaveCount(6);
+  const set = page.getByLabel('String set', { exact: true });
+  await expect(set).toHaveValue('acoustic-12-53');
+
+  await page.getByLabel('Number of strings', { exact: true }).fill('7');
+  await expect(page.getByTestId('string')).toHaveCount(7);
+  await expect(set).toHaveValue('electric-7-10-59');
+  await expect(page.getByLabel('String 7', { exact: true })).toHaveValue('1.499');
+
+  // The set menu lists only the sets for the current string count.
+  await expect(set.locator('option[value="electric-10-46"]')).toHaveCount(0);
+  await page.getByLabel('Number of strings', { exact: true }).fill('6');
+  await set.selectOption('electric-10-46');
+  await expect(page.getByTestId('string')).toHaveCount(6);
+  // The strings survive a reload with the design.
+  await page.reload();
+  await expect(page.getByTestId('string')).toHaveCount(6);
+  await expect(page.getByLabel('String set', { exact: true })).toHaveValue('electric-10-46');
+});
+
+test('the string spread defines the board width in string spacing mode', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  await expect(page.getByTestId('dim-width-nut')).toHaveText('44.00 mm');
+  await page.getByLabel('Width from', { exact: true }).selectOption('strings');
+  await expect(page.getByLabel('Width at nut', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Spread at nut', { exact: true }).fill('37');
+  // 37 + 4.5 + 4.5
+  await expect(page.getByTestId('dim-width-nut')).toHaveText('46.00 mm');
 });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import presetConfig from '../config/presets.json';
-import { fretboardParamsSchema, type FretboardParams } from './params';
+import { storedParamsSchema, type FretboardParams, type StoredParams } from './params';
+import { completeStrings, type StringParams } from './stringParams';
 import { validateParams } from './validation';
 
 /**
@@ -21,8 +22,11 @@ const labelSchema = z
   .strict()
   .refine((l) => l.de !== undefined || l.en !== undefined, 'needs a label in de or en');
 
-/** The geometry of a preset: all parameters except the instrument type, which is the preset id. */
-const presetParamsSchema = fretboardParamsSchema.omit({ instrumentType: true }).strict();
+/**
+ * The geometry of a preset: all parameters except the instrument type, which is the preset id. The
+ * string parameters may be missing (files from before iteration 15): six strings are assumed then.
+ */
+const presetParamsSchema = storedParamsSchema.omit({ instrumentType: true }).strict();
 
 export const presetFileSchema = z
   .object({
@@ -78,7 +82,7 @@ export function loadPresets(config: unknown, files: Record<string, unknown>): In
     if (!parsed.success) throw new Error(`Invalid preset ${name}: ${message(parsed.error)}`);
     const file = parsed.data;
     if (file.id !== id) throw new Error(`Invalid preset ${name}: id "${file.id}" must be "${id}"`);
-    const params: FretboardParams = { instrumentType: id, ...file.params };
+    const params: FretboardParams = completeStrings({ instrumentType: id, ...file.params });
     const issues = validateParams(params);
     if (issues.length > 0) {
       const list = issues.map((i) => `${i.field} (${i.code})`).join(', ');
@@ -157,4 +161,18 @@ export function presetFileFor(params: FretboardParams, name: string): PresetFile
 
 export function serializePreset(file: PresetFile): string {
   return `${JSON.stringify(file, null, 2)}\n`;
+}
+
+/**
+ * Completes stored or shared params (§5): missing string parameters (data from before iteration 15)
+ * come from the preset the design was derived from, or are the defaults.
+ */
+export function completeStoredParams(p: StoredParams): FretboardParams {
+  const preset = PRESETS.get(p.instrumentType);
+  const defaults: StringParams | undefined = preset && {
+    stringCount: preset.params.stringCount,
+    stringSpacing: preset.params.stringSpacing,
+    stringGauges: preset.params.stringGauges,
+  };
+  return completeStrings(p, defaults);
 }

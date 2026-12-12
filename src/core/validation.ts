@@ -1,7 +1,15 @@
-import { MAX_FRETS, type FretboardParams, type ValidationIssue } from './params';
+import {
+  MAX_FRETS,
+  MAX_STRINGS,
+  MIN_STRINGS,
+  type FretboardParams,
+  type ValidationIssue,
+} from './params';
 import { boardLength, halfWidthAt } from './geometry/outline';
 import { fretDistance } from './geometry/scale';
 import { radiusAt } from './geometry/surface';
+import { minStringGap } from './geometry/strings';
+import { resolveWidths } from './geometry/widths';
 
 const POSITIVE_FIELDS = [
   'scaleLength',
@@ -14,11 +22,30 @@ const POSITIVE_FIELDS = [
 
 const NON_NEGATIVE_FIELDS = ['edgeToBassString', 'edgeToTrebleString', 'extraLength'] as const;
 
+/** In `strings` mode the widths are derived: their problems belong to the string spreads. */
+const SPREAD_FIELD_FOR = {
+  widthAtNut: 'stringSpreadAtNut',
+  widthAt12: 'stringSpreadAtSaddle',
+} as const;
+
 /**
  * Semantic validation incl. cross-field rules. Returns an empty list for a valid parameter set.
- * Geometry functions may assume validated input.
+ * Geometry functions may assume validated input, with the widths resolved (`resolveWidths`).
  */
 export function validateParams(p: FretboardParams): ValidationIssue[] {
+  if (p.widthMode !== 'strings') return validateResolved(p);
+  const spreads = (['stringSpreadAtNut', 'stringSpreadAtSaddle'] as const).filter(
+    (field) => !(p[field] > 0),
+  );
+  if (spreads.length > 0) return spreads.map((field) => ({ field, code: 'mustBePositive' }));
+  return validateResolved(resolveWidths(p)).map((issue) =>
+    issue.field === 'widthAtNut' || issue.field === 'widthAt12'
+      ? { ...issue, field: SPREAD_FIELD_FOR[issue.field] }
+      : issue,
+  );
+}
+
+function validateResolved(p: FretboardParams): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
   for (const field of POSITIVE_FIELDS) {
@@ -30,6 +57,7 @@ export function validateParams(p: FretboardParams): ValidationIssue[] {
   if (!Number.isInteger(p.fretCount) || p.fretCount < 1 || p.fretCount > MAX_FRETS) {
     issues.push({ field: 'fretCount', code: 'fretCountRange', values: { min: 1, max: MAX_FRETS } });
   }
+  const stringsOk = validStrings(p, issues);
   // Everything below needs a sane basic shape.
   if (issues.length > 0) return issues;
 
@@ -49,6 +77,9 @@ export function validateParams(p: FretboardParams): ValidationIssue[] {
       code: 'stringsDoNotFit',
       values: { width: 2 * minHalfWidth },
     });
+  } else if (stringsOk && minStringGap(p) <= 0) {
+    // Neighbouring strings must not touch, at the nut or at the board end.
+    issues.push({ field: 'stringGauges', code: 'stringsTooTight' });
   }
 
   // Radius: both flat or both radiused, and larger than the half width everywhere.
@@ -128,4 +159,29 @@ export function validateParams(p: FretboardParams): ValidationIssue[] {
   }
 
   return issues;
+}
+
+/** String count and gauges (iteration 15); returns true if the strings can be laid out. */
+function validStrings(p: FretboardParams, issues: ValidationIssue[]): boolean {
+  if (
+    !Number.isInteger(p.stringCount) ||
+    p.stringCount < MIN_STRINGS ||
+    p.stringCount > MAX_STRINGS
+  ) {
+    issues.push({
+      field: 'stringCount',
+      code: 'stringCountRange',
+      values: { min: MIN_STRINGS, max: MAX_STRINGS },
+    });
+    return false;
+  }
+  if (p.stringGauges.length !== p.stringCount) {
+    issues.push({ field: 'stringGauges', code: 'gaugeCountMismatch' });
+    return false;
+  }
+  if (!p.stringGauges.every((g) => g > 0)) {
+    issues.push({ field: 'stringGauges', code: 'mustBePositive' });
+    return false;
+  }
+  return true;
 }

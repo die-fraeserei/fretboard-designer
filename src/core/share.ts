@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { jobParamsSchema, type JobParams } from './jobParams';
-import { fretboardParamsSchema, type FretboardParams } from './params';
+import { storedParamsSchema, type FretboardParams } from './params';
+import { completeStoredParams } from './presets';
 import type { LengthUnit } from './units';
 
 /**
@@ -20,7 +21,8 @@ const FORMAT_VERSION = 1;
 const sharedSchema = z.object({
   v: z.literal(FORMAT_VERSION),
   unit: z.enum(['mm', 'in']),
-  params: fretboardParamsSchema,
+  // Links from before iteration 15 have no string parameters: they are completed.
+  params: storedParamsSchema,
   job: jobParamsSchema.optional(),
 });
 
@@ -50,7 +52,8 @@ export function decodeDesignHash(hash: string): SharedDesign | null {
   try {
     const parsed = sharedSchema.safeParse(JSON.parse(fromBase64Url(match[1]!)));
     if (!parsed.success) return null;
-    const { params, unit, job } = parsed.data;
+    const { unit, job } = parsed.data;
+    const params = completeStoredParams(parsed.data.params);
     return job ? { params, unit, job } : { params, unit };
   } catch {
     return null;

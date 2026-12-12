@@ -30,7 +30,13 @@
     "fretless": "Fretless",
     "fretLines": "Fret lines (fretless)",
     "fretLineWidth": "Fret line width",
-    "fretLineDepth": "Fret line depth"
+    "fretLineDepth": "Fret line depth",
+    "stringCount": "Number of strings",
+    "stringSpacing": "Distribution",
+    "stringGauges": "String gauges",
+    "widthMode": "Width from",
+    "stringSpreadAtNut": "Spread at nut",
+    "stringSpreadAtSaddle": "Spread at saddle"
   },
   "validation": {
     "mustBePositive": "Must be greater than zero.",
@@ -46,7 +52,10 @@
     "extraLengthTooShort": "Must be more than half the slot width ({{min}}), so the last slot ends inside the board.",
     "slotsOverlap": "Slots would overlap: must be less than the smallest fret spacing ({{max}}).",
     "finishingExceedsMax": "Must not be larger than the facing stepdown ({{max}}).",
-    "blankTooThin": "Must be at least the crown thickness plus the allowance ({{min}})."
+    "blankTooThin": "Must be at least the crown thickness plus the allowance ({{min}}).",
+    "stringCountRange": "Must be a whole number between {{min}} and {{max}}.",
+    "gaugeCountMismatch": "Every string needs a gauge.",
+    "stringsTooTight": "The strings touch: more width, smaller edge distances or thinner strings."
   },
   "geometry": {
     "length": "Board length",
@@ -96,7 +105,7 @@
     "loading3d": "Loading 3D view…",
     "noWebGL": "Your browser does not support WebGL, so the 3D view is not available.",
     "error3d": "The 3D view could not be displayed.",
-    "showStrings": "Show outer strings",
+    "showStrings": "Show strings",
     "canvasLabel": "Interactive 3D view of the fretboard. Drag to rotate, scroll to zoom, right-drag to pan.",
     "fretLabel": "Fret {{n}}"
   },
@@ -224,8 +233,8 @@
       "extraLength": "Wood beyond the last fret, e.g. up to the sound hole or the neck joint. Must be more than half the slot width.",
       "widthAtNut": "Board width at the nut, from edge to edge. Together with the width at the 12th fret, it sets how the board widens.",
       "widthAt12": "Width at the 12th fret (half the scale length), from edge to edge. The width changes linearly and is extended to the end of the board.",
-      "edgeToBassString": "Distance from the bass-side edge to the centre of the lowest string. It is the same along the whole length.",
-      "edgeToTrebleString": "Distance from the treble-side edge to the centre of the highest string. It is the same along the whole length.",
+      "edgeToBassString": "Distance from the bass-side edge to the centre of the lowest string. It is the same along the whole length. When the width comes from the string spacing, it adds to the width.",
+      "edgeToTrebleString": "Distance from the treble-side edge to the centre of the highest string. It is the same along the whole length. When the width comes from the string spacing, it adds to the width.",
       "flat": "No radius: the top is flat, as on many classical guitars. The radius fields are hidden.",
       "radiusAtNut": "Radius of the top surface at the nut. The smaller the radius, the more curved the top. Different radii at the nut and the 12th fret give a compound radius.",
       "radiusAt12": "Radius at the 12th fret. In between and beyond, the radius changes linearly; it is usually larger (flatter) here than at the nut.",
@@ -243,7 +252,14 @@
       "blankThickness": "Thickness of the blank before machining. It must be thicker than the finished board plus the allowance.",
       "backsideAllowance": "Stock left above the highest point (the crown) after facing the backside. The frontside removes it while cutting the radius.",
       "facingMaxStepdown": "Max. depth per roughing pass when facing the backside. The removal is split into levels of equal depth.",
-      "facingFinishingStepdown": "Depth of the final facing pass (finishing). A thin last cut leaves a clean glue face."
+      "facingFinishingStepdown": "Depth of the final facing pass (finishing). A thin last cut leaves a clean glue face.",
+      "stringCount": "Number of strings. String 1 is the highest (treble side). Changing it takes the gauges from the first set with that many strings.",
+      "stringSpacing": "How the inner strings are spread between the outer strings: equally (equal centre-to-centre distances) or by gauge, with equal gaps between the strings, so thick strings get more room.",
+      "stringSet": "Common string sets for classical, steel-string and electric guitars and electric basses. Choosing one fills the gauges, which can then be changed freely. The sets are in src/config/string-sets.json.",
+      "stringGauges": "Diameter of each string, from string 1 (high) to the lowest, as on the string pack. They set the compensated spacing and how thick the strings are drawn.",
+      "widthMode": "How the board width is defined: with fixed widths at the nut and the 12th fret, or from the string spacing (the spread of the outer strings at the nut and the saddle) plus both edge distances. Switching keeps the board the same; the values are converted.",
+      "stringSpreadAtNut": "Distance between the centres of the two outer strings at the nut. Width at the nut = this spread + both edge distances.",
+      "stringSpreadAtSaddle": "Distance between the centres of the two outer strings at the saddle, i.e. at the scale length. Together with the spread at the nut, it sets how the board widens."
     },
     "ill": {
       "nut": "Nut",
@@ -289,7 +305,52 @@
       "removedByBackside": "faced off on the backside",
       "roughing": "Roughing",
       "finishing": "Finishing",
-      "blankTop": "Top of blank"
+      "blankTop": "Top of blank",
+      "sixStrings": "6 strings",
+      "stringNumbers": "String 1 = highest string",
+      "spacingEqual": "Equal centre-to-centre",
+      "spacingCompensated": "Compensated: equal gaps",
+      "bassToTreble": "Bass → treble",
+      "setExample": "Light 12–53 (inches)",
+      "fillsGauges": "fills the string gauges",
+      "diameter": "Diameter",
+      "stringOne": "String 1 = highest",
+      "packOrder": "as on the pack",
+      "unitHint": "in the display unit",
+      "modeWidth": "Fixed widths: width at the nut and the 12th fret",
+      "modeStrings": "String spacing: spread of the outer strings",
+      "plusEdges": "+ edge distances = width",
+      "spreadAtNut": "Spread at nut",
+      "outerCentres": "Centre to centre of the outer strings",
+      "spreadAtSaddle": "Spread at saddle",
+      "atScaleLength": "at the scale length"
     }
+  },
+  "strings": {
+    "custom": "Custom gauges",
+    "set": "String set",
+    "gauge": "String {{n}}",
+    "spacing": {
+      "equal": "Equal",
+      "compensated": "By gauge"
+    },
+    "category": {
+      "classical": "Classical guitar",
+      "steel": "Steel-string guitar",
+      "electric": "Electric guitar",
+      "bass": "Electric bass"
+    }
+  },
+  "display": {
+    "title": "Display",
+    "strings": "Strings",
+    "centerline": "Centreline",
+    "fretNumbers": "Fret numbers",
+    "measures": "Measures",
+    "exportHint": "Also applies to the DXF export: it contains only the elements switched on."
+  },
+  "widthMode": {
+    "width": "Fixed widths",
+    "strings": "String spacing"
   }
 }

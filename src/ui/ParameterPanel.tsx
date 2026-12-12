@@ -10,10 +10,21 @@ import { NumberField } from './NumberField';
 import { HelpButton } from './help/HelpButton';
 import { Section } from './Section';
 import { formatInputValue } from '../core/units';
+import {
+  matchingStringSet,
+  STRING_SET_CATEGORIES,
+  stringSetLabel,
+  stringSetsFor,
+} from '../config/stringSets';
+import { STRING_SPACINGS, WIDTH_MODES, type StringSpacing, type WidthMode } from '../core/params';
 
-type NumericKey = {
-  [K in ParamKey]: NonNullable<FretboardParams[K]> extends number ? K : never;
-}[ParamKey];
+/** Numeric parameters with their own field (the string count has its own handler). */
+type NumericKey = Exclude<
+  {
+    [K in ParamKey]: NonNullable<FretboardParams[K]> extends number ? K : never;
+  }[ParamKey],
+  'stringCount'
+>;
 
 interface ParameterPanelProps {
   issues: ValidationIssue[];
@@ -25,6 +36,9 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
   const { t, i18n } = useTranslation();
   const { params, unit, job, setParam, setFlat, applyPreset } = useDesignStore();
   const { setJobValue, setFixture, setMaterial } = useDesignStore();
+  const { setStringCount, applyStringSet, setGauge, setWidthMode } = useDesignStore();
+  const stringSet = matchingStringSet(params.stringGauges);
+  const setsForCount = stringSetsFor(params.stringCount);
   const jobErrors = messagesByField(validateJob(job, maxCrownThickness), unit, t);
   const errors = messagesByField(issues, unit, t);
   const presetId = currentPresetId(params);
@@ -124,10 +138,120 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
       <Section
         id="widths"
         title={t('panel.widths')}
-        forceOpen={hasError('widthAtNut', 'widthAt12', 'edgeToBassString', 'edgeToTrebleString')}
+        forceOpen={hasError(
+          'widthAtNut',
+          'widthAt12',
+          'stringSpreadAtNut',
+          'stringSpreadAtSaddle',
+          'edgeToBassString',
+          'edgeToTrebleString',
+          'stringCount',
+          'stringGauges',
+        )}
       >
-        {num('widthAtNut')}
-        {num('widthAt12')}
+        {/* Either the widths or the string spacing defines the width (iteration 15). */}
+        <div className="field framed full">
+          <div className="field-head">
+            <label htmlFor="width-mode">{t('params.widthMode')}</label>
+            <HelpButton topic="widthMode" label={t('params.widthMode')} />
+          </div>
+          <select
+            id="width-mode"
+            value={params.widthMode}
+            onChange={(e) => setWidthMode(e.target.value as WidthMode)}
+          >
+            {WIDTH_MODES.map((m) => (
+              <option key={m} value={m}>
+                {t(`widthMode.${m}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {params.widthMode === 'width' ? (
+          <>
+            {num('widthAtNut')}
+            {num('widthAt12')}
+          </>
+        ) : (
+          <>
+            {num('stringSpreadAtNut')}
+            {num('stringSpreadAtSaddle')}
+            <NumberField
+              testId="param-stringCount"
+              label={t('params.stringCount')}
+              value={params.stringCount}
+              kind="count"
+              unit={unit}
+              help="stringCount"
+              errors={errors.stringCount}
+              onChange={setStringCount}
+            />
+            <div className="field framed">
+              <div className="field-head">
+                <label htmlFor="string-spacing">{t('params.stringSpacing')}</label>
+                <HelpButton topic="stringSpacing" label={t('params.stringSpacing')} />
+              </div>
+              <select
+                id="string-spacing"
+                value={params.stringSpacing}
+                onChange={(e) => setParam('stringSpacing', e.target.value as StringSpacing)}
+              >
+                {STRING_SPACINGS.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`strings.spacing.${s}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field framed full">
+              <div className="field-head">
+                <label htmlFor="string-set">{t('strings.set')}</label>
+                <HelpButton topic="stringSet" label={t('strings.set')} />
+              </div>
+              <select
+                id="string-set"
+                value={stringSet?.id ?? ''}
+                onChange={(e) => e.target.value && applyStringSet(e.target.value)}
+              >
+                {!stringSet && <option value="">{t('strings.custom')}</option>}
+                {STRING_SET_CATEGORIES.map((category) => {
+                  const sets = setsForCount.filter((x) => x.category === category);
+                  return (
+                    sets.length > 0 && (
+                      <optgroup key={category} label={t(`strings.category.${category}`)}>
+                        {sets.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {stringSetLabel(x, i18n.language)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  );
+                })}
+              </select>
+            </div>
+            <div className="group-head full">
+              <span id="gauges-label">{t('params.stringGauges')}</span>
+              <HelpButton topic="stringGauges" label={t('params.stringGauges')} />
+            </div>
+            {params.stringGauges.map((gauge, i) => (
+              <NumberField
+                key={i}
+                testId={`gauge-${i + 1}`}
+                label={t('strings.gauge', { n: i + 1 })}
+                value={gauge}
+                kind="length"
+                unit={unit}
+                onChange={(v) => setGauge(i, v)}
+              />
+            ))}
+            {errors.stringGauges && (
+              <div className="field-error full" role="alert">
+                {errors.stringGauges.join(' ')}
+              </div>
+            )}
+          </>
+        )}
         {num('edgeToBassString')}
         {num('edgeToTrebleString')}
       </Section>

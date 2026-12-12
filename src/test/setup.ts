@@ -3,11 +3,13 @@ import { createElement } from 'react';
 import { cleanup } from '@testing-library/react';
 import i18n from '../i18n';
 import { initialDesign, useDesignStore } from '../state/designStore';
+import { DEFAULT_DISPLAY, useDisplayStore } from '../state/displayStore';
 
-// Every test starts from a clean slate: default design, English, empty storage.
+// Every test starts from a clean slate: default design and display, English, empty storage.
 beforeEach(async () => {
   localStorage.clear();
   useDesignStore.setState(initialDesign());
+  useDisplayStore.setState({ display: { ...DEFAULT_DISPLAY } });
   await i18n.changeLanguage('en');
 });
 

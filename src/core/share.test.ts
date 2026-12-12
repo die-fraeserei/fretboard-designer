@@ -1,3 +1,4 @@
+import { withoutStrings } from './test-utils';
 import { paramsFromPreset } from './presets';
 import { decodeDesignHash, encodeDesignHash } from './share';
 
@@ -40,5 +41,12 @@ describe('share (URL hash)', () => {
     );
     tampered.params.scaleLength = 'long';
     expect(decodeDesignHash(`#design=${btoa(JSON.stringify(tampered))}`)).toBeNull();
+  });
+
+  it('completes links from before iteration 15 with the strings of their preset', () => {
+    const old = withoutStrings(paramsFromPreset('bass'));
+    const payload = { v: 1, unit: 'mm', params: old };
+    const hash = `#design=${btoa(JSON.stringify(payload)).replace(/=+$/, '')}`;
+    expect(decodeDesignHash(hash)?.params).toEqual(paramsFromPreset('bass'));
   });
 });

@@ -1,5 +1,6 @@
 :root {
   --line: #d8d4cc;
+  --accent: #8a5a36;
   font-family:
     system-ui,
     -apple-system,
@@ -58,9 +59,6 @@ main {
 aside {
   padding: 1rem;
   border-right: 1px solid #ddd;
-}
-.parameter-panel {
-  --accent: #8a5a36;
 }
 /* Collapsible section cards */
 details.section {
@@ -269,9 +267,8 @@ input.switch:focus-visible {
   vector-effect: non-scaling-stroke;
 }
 .top-view .string {
-  stroke: #d0d0d0;
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
+  stroke: #d6d6d6;
+  stroke-linecap: round;
 }
 .top-view text {
   fill: #444;
@@ -973,8 +970,8 @@ input.switch:focus-visible {
 }
 
 /* The view below the tabs hangs from the tab line (no top border). */
-#view-panel > .top-view-wrap > .top-view,
 #view-panel > .view-message,
+.top-view-tab,
 .dimensions,
 .cam-panel {
   border-top: none;
@@ -1230,4 +1227,70 @@ input.switch:focus-visible {
   stroke: #8a8a8a;
   stroke-width: 0.8;
   stroke-dasharray: 5 3;
+}
+
+/* Top view tab (iteration 15): the view and its display panel in one frame */
+.top-view-tab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13rem;
+  background: #fff;
+  border: 1px solid #ddd;
+  /* hangs from the tab line, like the other views */
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  overflow: hidden;
+}
+.top-view-tab .top-view {
+  border: none;
+  border-radius: 0;
+}
+/* the panel is usually taller than the board: centre the board next to it */
+.top-view-tab > .top-view-wrap {
+  align-self: center;
+}
+.display-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.6rem;
+  background: #fbfaf8;
+  border-left: 1px solid var(--line, #d8d4cc);
+}
+.display-panel-title {
+  margin: 0 0 0.1rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #999;
+}
+.display-panel .field.framed.toggle {
+  font-size: 0.85rem;
+  padding: 0.35rem 0.5rem;
+}
+.display-panel-hint {
+  margin: 0.1rem 0 0;
+  font-size: 0.75rem;
+  color: #888;
+  line-height: 1.35;
+}
+@media (max-width: 900px) {
+  .top-view-tab {
+    grid-template-columns: 1fr;
+  }
+  .display-panel {
+    border-left: none;
+    border-top: 1px solid var(--line, #d8d4cc);
+  }
+}
+
+/* Heading of a field group inside a section (string gauges, iteration 15) */
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #666;
 }

@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "unit": "in",
+  "sets": [
+    {
+      "id": "classical-normal",
+      "category": "classical",
+      "label": { "de": "Normale Spannung (28–43)", "en": "Normal tension (28–43)" },
+      "gauges": [0.0285, 0.0322, 0.0403, 0.029, 0.035, 0.043]
+    },
+    {
+      "id": "classical-hard",
+      "category": "classical",
+      "label": { "de": "Hohe Spannung (28–44)", "en": "Hard tension (28–44)" },
+      "gauges": [0.0285, 0.0327, 0.041, 0.03, 0.036, 0.044]
+    },
+    {
+      "id": "acoustic-10-47",
+      "category": "steel",
+      "label": { "de": "Extra Light (10–47)", "en": "Extra light (10–47)" },
+      "gauges": [0.01, 0.014, 0.023, 0.03, 0.039, 0.047]
+    },
+    {
+      "id": "acoustic-11-52",
+      "category": "steel",
+      "label": { "de": "Custom Light (11–52)", "en": "Custom light (11–52)" },
+      "gauges": [0.011, 0.015, 0.022, 0.032, 0.042, 0.052]
+    },
+    {
+      "id": "acoustic-12-53",
+      "category": "steel",
+      "label": { "de": "Light (12–53)", "en": "Light (12–53)" },
+      "gauges": [0.012, 0.016, 0.024, 0.032, 0.042, 0.053]
+    },
+    {
+      "id": "acoustic-13-56",
+      "category": "steel",
+      "label": { "de": "Medium (13–56)", "en": "Medium (13–56)" },
+      "gauges": [0.013, 0.017, 0.026, 0.035, 0.045, 0.056]
+    },
+    {
+      "id": "electric-9-42",
+      "category": "electric",
+      "label": { "de": "Super Light (9–42)", "en": "Super light (9–42)" },
+      "gauges": [0.009, 0.011, 0.016, 0.024, 0.032, 0.042]
+    },
+    {
+      "id": "electric-10-46",
+      "category": "electric",
+      "label": { "de": "Regular Light (10–46)", "en": "Regular light (10–46)" },
+      "gauges": [0.01, 0.013, 0.017, 0.026, 0.036, 0.046]
+    },
+    {
+      "id": "electric-11-49",
+      "category": "electric",
+      "label": { "de": "Medium (11–49)", "en": "Medium (11–49)" },
+      "gauges": [0.011, 0.014, 0.018, 0.028, 0.038, 0.049]
+    },
+    {
+      "id": "electric-7-10-59",
+      "category": "electric",
+      "label": { "de": "7-saitig (10–59)", "en": "7-string (10–59)" },
+      "gauges": [0.01, 0.013, 0.017, 0.026, 0.036, 0.046, 0.059]
+    },
+    {
+      "id": "bass-45-105",
+      "category": "bass",
+      "label": { "de": "4-saitig Medium (45–105)", "en": "4-string medium (45–105)" },
+      "gauges": [0.045, 0.065, 0.08, 0.105]
+    },
+    {
+      "id": "bass-40-95",
+      "category": "bass",
+      "label": { "de": "4-saitig Light (40–95)", "en": "4-string light (40–95)" },
+      "gauges": [0.04, 0.06, 0.075, 0.095]
+    },
+    {
+      "id": "bass-5-45-130",
+      "category": "bass",
+      "label": { "de": "5-saitig (45–130)", "en": "5-string (45–130)" },
+      "gauges": [0.045, 0.065, 0.08, 0.1, 0.13]
+    }
+  ]
+}

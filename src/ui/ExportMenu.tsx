@@ -14,6 +14,7 @@ import { downloadFile } from './download';
 import { PresetDialog } from './PresetDialog';
 import { useCamJob } from './useCamJob';
 import { useMenu } from './useMenu';
+import { useDisplayStore } from '../state/displayStore';
 
 const UNITS: LengthUnit[] = ['mm', 'in'];
 
@@ -32,6 +33,8 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
   const { t } = useTranslation();
   const { open, close, wrapRef, buttonProps, menuProps } = useMenu({ focusFirst: true });
   const job = useCamJob();
+  // The DXF contains the reference elements switched on in the top view (iteration 15).
+  const display = useDisplayStore((s) => s.display);
   // The export unit follows the display unit; a choice in the menu holds until the display unit
   // changes again (state adjusted during rendering, see react.dev "You might not need an effect").
   const [exportUnit, setExportUnit] = useState<LengthUnit>(unit);
@@ -60,7 +63,7 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
   const exportDxf = () => {
     downloadFile(
       exportFilename(params, exportUnit, 'dxf'),
-      fretboardToDxf(geometry, exportUnit, job.config),
+      fretboardToDxf(geometry, exportUnit, job.config, display),
       'application/dxf',
     );
     done();

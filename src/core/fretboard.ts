@@ -1,8 +1,9 @@
 import type { FretboardParams, ValidationIssue } from './params';
 import { validateParams } from './validation';
+import { resolveWidths } from './geometry/widths';
 import { frets, type Fret } from './geometry/frets';
 import { boardLength, outline, widthAt, twelfthFretY } from './geometry/outline';
-import { outerStrings, type OuterStrings } from './geometry/strings';
+import { strings, type StringLine } from './geometry/strings';
 import { slots, type Slot } from './geometry/slots';
 import { crownThicknessAt, maxCrownThickness } from './geometry/surface';
 import type { Point2 } from './geometry/types';
@@ -19,7 +20,8 @@ export interface FretboardGeometry {
   outline: Point2[];
   frets: Fret[];
   slots: Slot[];
-  strings: OuterStrings;
+  /** All strings, from string 1 (treble) to the lowest (bass). */
+  strings: StringLine[];
   stations: { nut: Station; twelfth: Station; end: Station };
   maxCrownThickness: number;
 }
@@ -32,10 +34,15 @@ function station(p: FretboardParams, y: number): Station {
   return { y, width: widthAt(p, y), crownThickness: crownThicknessAt(p, y) };
 }
 
-/** Single entry point for the UI and exporters: validate, then derive all geometry. */
-export function computeFretboard(p: FretboardParams): FretboardResult {
-  const issues = validateParams(p);
-  if (issues.length > 0) return { ok: false, params: p, issues };
+/**
+ * Single entry point for the UI and exporters: validate, then derive all geometry. A valid result
+ * carries the params with resolved widths (derived from the string spreads in `strings` mode), so
+ * every consumer (views, exports, CAM) sees the actual board widths.
+ */
+export function computeFretboard(input: FretboardParams): FretboardResult {
+  const issues = validateParams(input);
+  if (issues.length > 0) return { ok: false, params: input, issues };
+  const p = resolveWidths(input);
   const length = boardLength(p);
   return {
     ok: true,
@@ -45,7 +52,7 @@ export function computeFretboard(p: FretboardParams): FretboardResult {
       outline: outline(p),
       frets: frets(p),
       slots: slots(p),
-      strings: outerStrings(p),
+      strings: strings(p),
       stations: {
         nut: station(p, 0),
         twelfth: station(p, twelfthFretY(p)),
