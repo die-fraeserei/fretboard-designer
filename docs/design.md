@@ -973,3 +973,12 @@ CAM layout variant 2. The app version is 0.12.0 (shown in the footer).
 - **Editable Fusion file:** a downloadable Fusion Python script that rebuilds the board parametrically (user
   parameters, sketch, bodies, slots). Fusion's `.f3d` format cannot be written directly.
 - Open: the STEP scope (slots, binding, fret lines) and the user parameters of the Fusion script.
+
+## Backlog
+
+- [ ] Allow managing multiple, properly rendered fixtures from an export fil
+- [ ] Build a Fusion plugin that allows to render a fretboard in fusion from an exported propery file
+- [ ] Use proper wood textures for rendering the 3D model of the fretboard
+- [ ] Allow for configuring custom positions for the index pins
+- [ ] Allow for an index-pin free variant - only backside face operation, no backside contour, no index pins - pure
+      vacuum clamping
