@@ -7,6 +7,7 @@ import { messagesByField } from './issues';
 import { FIXTURES, MATERIALS } from '../config/cam';
 import { JOB_LENGTH_KEYS, validateJob, type JobLengthKey } from '../core/jobParams';
 import { NumberField } from './NumberField';
+import { HelpButton } from './help/HelpButton';
 import { Section } from './Section';
 import { formatInputValue } from '../core/units';
 
@@ -41,6 +42,7 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
         kind={kind}
         unit={unit}
         wide={wide}
+        help={key}
         errors={errors[key]}
         onChange={(v) => setParam(key, v)}
       />
@@ -54,6 +56,7 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
       value={job[key]}
       kind="length"
       unit={unit}
+      help={key}
       errors={jobErrors[key]}
       onChange={(v) => setJobValue(key, v)}
     />
@@ -73,7 +76,10 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
     >
       <Section id="instrument" title={t('panel.instrument')}>
         <div className="field framed full">
-          <label htmlFor="preset">{t('presets.label')}</label>
+          <div className="field-head">
+            <label htmlFor="preset">{t('presets.label')}</label>
+            <HelpButton topic="instrumentType" label={t('presets.label')} />
+          </div>
           <select
             id="preset"
             value={presetId ?? ''}
@@ -131,7 +137,7 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
         title={t('panel.radius')}
         forceOpen={hasError('radiusAtNut', 'radiusAt12', 'thickness')}
       >
-        <CheckboxField label={t('panel.flat')} checked={flat} onChange={setFlat} />
+        <CheckboxField label={t('panel.flat')} checked={flat} onChange={setFlat} help="flat" />
         {num('radiusAtNut')}
         {num('radiusAt12')}
         {num('thickness', 'length', true)}
@@ -152,6 +158,7 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
       >
         <CheckboxField
           label={t('params.fretless')}
+          help="fretless"
           checked={params.fretless}
           onChange={(v) => setParam('fretless', v)}
         />
@@ -159,6 +166,7 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
           <>
             <CheckboxField
               label={t('params.fretLines')}
+              help="fretLines"
               checked={params.fretLines}
               onChange={(v) => setParam('fretLines', v)}
             />
@@ -173,6 +181,7 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
         )}
         <CheckboxField
           label={t('params.blindBinding')}
+          help="blindBinding"
           checked={params.blindBinding}
           onChange={(v) => setParam('blindBinding', v)}
         />
@@ -187,7 +196,10 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
         forceOpen={Object.keys(jobErrors).length > 0}
       >
         <div className="field framed full">
-          <label htmlFor="fixture">{t('job.fixture')}</label>
+          <div className="field-head">
+            <label htmlFor="fixture">{t('job.fixture')}</label>
+            <HelpButton topic="fixture" label={t('job.fixture')} />
+          </div>
           <select id="fixture" value={job.fixture} onChange={(e) => setFixture(e.target.value)}>
             {FIXTURES.map((f) => (
               <option key={f.id} value={f.id}>
@@ -197,7 +209,10 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
           </select>
         </div>
         <div className="field framed full">
-          <label htmlFor="material">{t('job.material')}</label>
+          <div className="field-head">
+            <label htmlFor="material">{t('job.material')}</label>
+            <HelpButton topic="material" label={t('job.material')} />
+          </div>
           <select id="material" value={job.material} onChange={(e) => setMaterial(e.target.value)}>
             {MATERIALS.map((m) => (
               <option key={m.id} value={m.id}>

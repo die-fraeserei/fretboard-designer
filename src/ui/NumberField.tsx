@@ -1,6 +1,8 @@
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatInputValue, parseInputValue, type LengthUnit } from '../core/units';
+import { HelpButton } from './help/HelpButton';
+import type { HelpTopic } from './help/topics';
 
 interface NumberFieldProps {
   label: string;
@@ -14,6 +16,8 @@ interface NumberFieldProps {
   testId?: string;
   /** Spans both columns of the panel grid (unpaired fields). */
   wide?: boolean;
+  /** Shows a help button (ⓘ) with this topic next to the label. */
+  help?: HelpTopic;
 }
 
 /**
@@ -30,6 +34,7 @@ export function NumberField({
   errors = [],
   testId,
   wide = false,
+  help,
 }: NumberFieldProps) {
   const { t } = useTranslation();
   const id = useId();
@@ -50,15 +55,19 @@ export function NumberField({
         className="field framed"
         data-invalid={allErrors.length > 0 || undefined}
         onMouseDown={(e) => {
-          if (e.target !== inputRef.current) {
+          const target = e.target as HTMLElement;
+          if (target !== inputRef.current && !target.closest('.help-button')) {
             e.preventDefault();
             inputRef.current?.focus();
           }
         }}
       >
-        <label htmlFor={id} title={label}>
-          {label}
-        </label>
+        <div className="field-head">
+          <label htmlFor={id} title={label}>
+            {label}
+          </label>
+          {help && <HelpButton topic={help} label={label} />}
+        </div>
         <div className="field-row">
           <input
             ref={inputRef}

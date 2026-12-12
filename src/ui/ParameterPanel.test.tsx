@@ -165,4 +165,28 @@ describe('ParameterPanel material & blank', () => {
       'Must not be larger than the facing stepdown (1.00 mm).',
     );
   });
+
+  it('has a help button for every field, which does not focus or toggle the field', async () => {
+    render(<ParameterPanel issues={[]} />);
+    for (const name of [
+      'Instrument type',
+      'Scale length',
+      'Flat (no radius)',
+      'Fixture',
+      'Blank thickness',
+    ])
+      expect(screen.getByRole('button', { name: `Help: ${name}` })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Help: Scale length' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Scale length');
+    expect(screen.getByRole('textbox', { name: 'Scale length' })).not.toHaveFocus();
+
+    const flat = () => screen.getByRole('checkbox', { name: 'Flat (no radius)' });
+    await userEvent.click(screen.getByRole('button', { name: 'Help: Flat (no radius)' }));
+    expect(flat()).toBeChecked();
+    await userEvent.keyboard('{Escape}');
+    // The label still toggles the switch.
+    await userEvent.click(screen.getByText('Flat (no radius)'));
+    expect(flat()).not.toBeChecked();
+  });
 });

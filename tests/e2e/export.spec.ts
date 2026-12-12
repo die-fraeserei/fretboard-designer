@@ -15,7 +15,7 @@ async function exportItem(page: Page, name: string) {
 
 test('DXF download is a parseable R12 file with outline and slots', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type').selectOption('steel');
+  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
   const download = await exportItem(page, 'DXF – top view (2D)');
   expect(download.suggestedFilename()).toBe('fretboard-steel-645mm.dxf');
   const text = await readFile((await download.path())!, 'utf8');
@@ -47,7 +47,7 @@ test('STL download in inches has the binary STL layout', async ({ page }) => {
 
 test('G-code downloads: backside and frontside MASSO programs', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type').selectOption('steel');
+  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
   const nc = async (name: string) => {
     const download = await exportItem(page, name);
     return {
@@ -80,8 +80,8 @@ test('G-code downloads: backside and frontside MASSO programs', async ({ page })
 
 test('downloads the current parameters as a preset file', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type').selectOption('steel');
-  await page.getByLabel('Number of frets').fill('22');
+  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  await page.getByLabel('Number of frets', { exact: true }).fill('22');
   await page.getByRole('banner').getByRole('button', { name: 'Export' }).click();
   await page.getByRole('menuitem', { name: 'Preset (JSON)' }).click();
   const dialog = page.getByRole('dialog', { name: 'Download as preset' });

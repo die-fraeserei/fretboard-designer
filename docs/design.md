@@ -112,6 +112,20 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
     - The frame shows focus and errors (red frame, message below).
     - The unit (mm / in) sits inside the frame on the right and is not editable, so all values align on the right.
     - Checkboxes are framed rows with a switch on the right (still native checkboxes).
+  - **Parameter help** (iteration 14, mockup variant B; decided 2026-12-12):
+    - Every field (the numbers, the switches, and the instrument, fixture and material selects) has a small ⓘ button
+      next to its label (`ui/help/HelpButton.tsx`), named "Help: <label>".
+    - Hovering it for 0.3 s or focusing it with the keyboard shows a card; clicking pins the card until Esc, a second
+      click or a click elsewhere. Esc returns the focus to the button. This works on touch devices, and no card pops up
+      while typing in a field.
+    - The card (`role="tooltip"`, rendered into `<body>`) sits to the right of the button, or to its left if there is
+      no room, and stays on screen. It shows the label, an illustration and a short text (`help.text.<topic>`).
+    - **Illustrations** (`ui/help/illustrations.tsx`, one per topic in `ui/help/topics.ts`): realistic SVG drawings
+      (300 × 150), drawn for this app as React components. The style: ebony with wood grain, end-grain cut faces,
+      nickel-silver frets, a bone nut, steel and bronze strings, soft shadows. The explained dimension is orange; the
+      labels inside the drawings are translated (`help.ill.<key>`). The building blocks (board in top view, cross
+      section, slot section, dimensions, shared gradients and filters) are in `ui/help/parts.tsx`.
+    - A click on the ⓘ neither focuses the number input nor toggles a switch.
   - **Two-column grid:** related values are paired (scale length | frets, width at nut | 12th fret, the two edge
     distances, radius at nut | 12th fret, slot width | depth). Long or unpaired fields span both columns.
 - **Header:**
@@ -899,8 +913,8 @@ npm run build && npm run preview
 | 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns) and fixtures for longer boards (bass) | done   |
 | 12  | UI polish I: Dimensions tab, Export dropdown in the header, reset button, footer, CAM tab redesign (mockups first)        | done   |
 | 13  | Presets as JSON files with a preset config, download current parameters as preset, fret hover measures                    | done   |
-| 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | next   |
-| 15  | Strings: string count, spacing engine, 12-string                                                                          | open   |
+| 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | done   |
+| 15  | Strings: string count, spacing engine, 12-string                                                                          | next   |
 | 16  | Zero fret and nut slot for electric boards                                                                                | open   |
 | 17  | Fanned frets                                                                                                              | open   |
 | 18  | Dot inlays and complex inlay positioning                                                                                  | open   |
@@ -948,10 +962,11 @@ Done; see §5 (preset files, download as preset) and §3.1 (fret hover). Decided
 
 #### Iteration 14: parameter help
 
-- Hovering (or focusing) a parameter shows a tooltip with a schematic SVG illustration and a short text, like the
-  tooltips in Fusion. The SVGs are drawn for this app: top view or cross-section with the dimension highlighted, in
-  the app's colours. Texts in en and de.
-- Open: the delay and placement, and how it works on touch devices.
+Done; see §3.2 (parameter help). Decided on 2026-12-12 from rendered mockups:
+
+- The help opens from an ⓘ button next to each label (variant B), not by hovering the field.
+- The illustrations are realistic rather than schematic, confirmed with four samples before drawing all of them.
+- Every parameter gets help: the geometry and Material & blank (26 topics).
 
 #### Iteration 15: strings and spacing
 

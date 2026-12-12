@@ -6,7 +6,7 @@ test('CAM tab shows the toolpaths of both setups', async ({ page }) => {
   page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
 
   await page.goto('./');
-  await page.getByLabel('Instrument type').selectOption('steel');
+  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
   await page.getByRole('tab', { name: 'CAM' }).click();
 
   const view = page.getByTestId('cam-view');
