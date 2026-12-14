@@ -1080,6 +1080,7 @@ Done; see §6.3 (strings, string sets), §3.2 (display panel) and §7.1 (DXF lay
 ## Backlog
 
 - [x] Merge "width" and "Strings" section. Width should be default strategy. Strings is a different strategy for calculating the width. Either or show. (done in iteration 15, §6.2)
+- [ ] Show radius in profiles
 - [ ] Improve visualization of the "Display" panel. Should use same style as parameters panel
 - [ ] Group parameters into standard and advanced settings. Make first impression much simpler and allow to dig deeper upon demand
 - [ ] Allow managing multiple, properly rendered fixtures from an export fil
