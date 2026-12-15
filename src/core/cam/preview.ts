@@ -33,6 +33,10 @@ export interface PreviewSegment {
   line: number;
   /** Operation id, e.g. `B1`. */
   op: string;
+  /** Machining time in seconds (iteration 17): cuts at their feed, rapids at the rapid rate. */
+  seconds: number;
+  /** Time in seconds from the program start to the end of this segment. */
+  end: number;
 }
 
 export interface OperationStats {
@@ -46,7 +50,7 @@ export interface OperationStats {
   line: number;
   cutLength: number;
   rapidLength: number;
-  /** Estimated time in minutes: cuts at their feed, rapids at the machine's rapid rate. */
+  /** Estimated time in minutes: the sum of its segments' `seconds` / 60. */
   minutes: number;
   zMin: number;
   zMax: number;
@@ -133,6 +137,8 @@ export function buildCamPreview(
 
   const sim = simulateGcode(gcode);
   if (sim.errors.length > 0) throw new Error(`generated G-code is invalid: ${sim.errors[0]}`);
+  const rapidRate = config.machine.rapidFeedrate;
+  let elapsed = 0;
   const segments: PreviewSegment[] = sim.segments
     .map((s) => ({
       from: toVec(s.from),
@@ -140,25 +146,26 @@ export function buildCamPreview(
       rapid: s.rapid,
       feed: s.feed,
       line: s.line,
-      op: opAt(s.line),
     }))
-    .filter((s) => finite(s.from) && finite(s.to));
+    .filter((s) => finite(s.from) && finite(s.to))
+    .map((s) => {
+      const rate = s.rapid ? rapidRate : s.feed;
+      const seconds = rate > 0 ? (length3(s.from, s.to) / rate) * 60 : 0;
+      elapsed += seconds;
+      return { ...s, op: opAt(s.line), seconds, end: elapsed };
+    });
 
   const operations: OperationStats[] = starts.map(({ section: s, line }) => {
     const own = segments.filter((seg) => seg.op === s.id);
     const zs = own.flatMap((seg) => [seg.from[2], seg.to[2]]);
     let cutLength = 0;
     let rapidLength = 0;
-    let minutes = 0;
+    let seconds = 0;
     for (const seg of own) {
       const len = length3(seg.from, seg.to);
-      if (seg.rapid) {
-        rapidLength += len;
-        minutes += len / config.machine.rapidFeedrate;
-      } else {
-        cutLength += len;
-        minutes += seg.feed > 0 ? len / seg.feed : 0;
-      }
+      if (seg.rapid) rapidLength += len;
+      else cutLength += len;
+      seconds += seg.seconds;
     }
     return {
       id: s.id,
@@ -170,7 +177,7 @@ export function buildCamPreview(
       line,
       cutLength,
       rapidLength,
-      minutes,
+      minutes: seconds / 60,
       zMin: Math.min(...zs),
       zMax: Math.max(...zs),
     };
@@ -198,6 +205,41 @@ export function segmentsUpToLine(segments: PreviewSegment[], line: number): numb
   let n = 0;
   while (n < segments.length && segments[n]!.line <= line) n++;
   return n;
+}
+
+/** Program time in seconds after the first `count` segments. */
+export function timeAfterSegments(segments: PreviewSegment[], count: number): number {
+  return count > 0 ? (segments[Math.min(count, segments.length) - 1]?.end ?? 0) : 0;
+}
+
+export interface PlaybackState {
+  /** Number of segments completed at this time (drawn in full). */
+  done: number;
+  /** The segment the tool is on: the one in progress, else the last completed; -1 at the start. */
+  active: number;
+  /** Tool position: interpolated along the segment in progress. */
+  position: Vec3 | null;
+}
+
+/** Where the tool is `seconds` into the program (time-based playback, iteration 17). */
+export function playbackAt(segments: PreviewSegment[], seconds: number): PlaybackState {
+  // First segment that ends after `seconds`: all before it are completed.
+  let lo = 0;
+  let hi = segments.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (segments[mid]!.end <= seconds) lo = mid + 1;
+    else hi = mid;
+  }
+  const done = lo;
+  const next = segments[done];
+  if (next && seconds > next.end - next.seconds) {
+    const f = (seconds - (next.end - next.seconds)) / next.seconds;
+    const position = next.from.map((v, i) => v + (next.to[i]! - v) * f) as Vec3;
+    return { done, active: done, position };
+  }
+  const last = segments[done - 1];
+  return { done, active: done - 1, position: last ? last.to : null };
 }
 
 /** Formats minutes as `m:ss`, or `h:mm:ss` from one hour. */

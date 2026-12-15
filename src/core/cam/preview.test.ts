@@ -3,7 +3,15 @@ import { computeFretboard } from '../fretboard';
 import type { FretboardParams } from '../params';
 import { paramsFromPreset } from '../presets';
 import { buildBacksideProgram } from './job';
-import { buildCamPreview, formatDuration, segmentsUpToLine } from './preview';
+import { CAM_CONFIG } from '../../config/cam';
+import {
+  buildCamPreview,
+  formatDuration,
+  playbackAt,
+  segmentsUpToLine,
+  timeAfterSegments,
+  type PreviewSegment,
+} from './preview';
 import { postMasso } from './post/masso';
 
 function preview(p: FretboardParams, side: 'back' | 'front') {
@@ -71,6 +79,35 @@ describe('buildCamPreview', () => {
     expect(b2.minutes).toBeGreaterThan(cutMinutes);
   });
 
+  it('times every segment at its feed (rapids at the rapid rate) and accumulates the time', () => {
+    const { preview: pv } = preview(paramsFromPreset('steel'), 'front');
+    let end = 0;
+    for (const s of pv.segments) {
+      const len = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1], s.to[2] - s.from[2]);
+      const rate = s.rapid ? CAM_CONFIG.machine.rapidFeedrate : s.feed;
+      expect(s.seconds).toBeCloseTo((len / rate) * 60, 9);
+      end += s.seconds;
+      expect(s.end).toBeCloseTo(end, 6);
+    }
+    expect(pv.minutes * 60).toBeCloseTo(end, 6);
+  });
+
+  it('caps the cutting feeds at the machine maximum and notes it in the program', () => {
+    const p = paramsFromPreset('steel');
+    const r = computeFretboard(p);
+    if (!r.ok) throw new Error('invalid');
+    const config = { ...CAM_CONFIG, machine: { ...CAM_CONFIG.machine, maxCuttingFeedrate: 900 } };
+    const res = buildCamPreview(p, r.geometry, 'back', { config });
+    if (!res.ok) throw new Error('no preview');
+    const feeds = res.preview.segments.filter((s) => !s.rapid).map((s) => s.feed);
+    expect(Math.max(...feeds)).toBe(900);
+    expect(res.preview.lines).toContain(
+      '(Feeds of B1, B2, B3 capped at the machine maximum of 900 mm/min)',
+    );
+    // With the configured maximum nothing is capped.
+    expect(preview(p, 'back').preview.gcode).not.toContain('capped');
+  });
+
   it('returns CAM issues instead of a preview', () => {
     const p = { ...paramsFromPreset('steel'), fretSlotWidth: 0.5 };
     const r = computeFretboard(p);
@@ -91,10 +128,34 @@ describe('preview helpers', () => {
       feed: 0,
       line,
       op: 'X1',
+      seconds: 0,
+      end: 0,
     }));
     expect(segmentsUpToLine(segs, 4)).toBe(0);
     expect(segmentsUpToLine(segs, 6)).toBe(3);
     expect(segmentsUpToLine(segs, 100)).toBe(4);
+  });
+
+  it('finds the tool position at a time and the time after a number of segments', () => {
+    const seg = (x0: number, x1: number, end: number): PreviewSegment => ({
+      from: [x0, 0, 0],
+      to: [x1, 0, 0],
+      rapid: false,
+      feed: 600,
+      line: 1,
+      op: 'X1',
+      seconds: x1 - x0,
+      end,
+    });
+    const segs = [seg(0, 10, 10), seg(10, 30, 30)];
+    expect(playbackAt(segs, 0)).toEqual({ done: 0, active: -1, position: null });
+    expect(playbackAt(segs, 5)).toEqual({ done: 0, active: 0, position: [5, 0, 0] });
+    expect(playbackAt(segs, 10)).toEqual({ done: 1, active: 0, position: [10, 0, 0] });
+    expect(playbackAt(segs, 25)).toEqual({ done: 1, active: 1, position: [25, 0, 0] });
+    expect(playbackAt(segs, 99)).toEqual({ done: 2, active: 1, position: [30, 0, 0] });
+    expect(timeAfterSegments(segs, 0)).toBe(0);
+    expect(timeAfterSegments(segs, 1)).toBe(10);
+    expect(timeAfterSegments(segs, 5)).toBe(30);
   });
 
   it('formats durations', () => {

@@ -82,6 +82,30 @@ function section(op: CamOperation, strategy: CamStrategy, moves: Move[]): Toolpa
   return { id: op.id, name: op.name, tool, spindleRpm: tool.spindleRpm, zMin: zMin(moves), moves };
 }
 
+/**
+ * Caps every cutting feed at the machine's maximum (iteration 17). Returns the sections and a note
+ * for the program header naming the operations whose feeds were capped, or none.
+ */
+export function capFeeds(
+  sections: ToolpathSection[],
+  max: number,
+): { sections: ToolpathSection[]; notes: string[] } {
+  const capped: string[] = [];
+  const out = sections.map((s) => {
+    if (!s.moves.some((m) => m.type === 'feed' && m.feed > max)) return s;
+    capped.push(s.id);
+    return {
+      ...s,
+      moves: s.moves.map((m) => (m.type === 'feed' && m.feed > max ? { ...m, feed: max } : m)),
+    };
+  });
+  const notes =
+    capped.length > 0
+      ? [`Feeds of ${capped.join(', ')} capped at the machine maximum of ${fmt(max)} mm/min`]
+      : [];
+  return { sections: out, notes };
+}
+
 function enabledOps(strategy: CamStrategy, side: 'back' | 'front') {
   const setup = strategy.setups.find((s) => s.side === side);
   if (!setup) throw new Error(`cam-strategy.json has no ${side} setup`);
@@ -133,7 +157,7 @@ export function buildBacksideProgram(
     boardToMachine({ ...pt, z: 0 }, 'back', 0, config),
   );
 
-  const sections = ops.map((op) => {
+  const rawSections = ops.map((op) => {
     const tool = toolByNumber(op.tool, strategy);
     switch (op.geometry) {
       case 'stock':
@@ -151,6 +175,7 @@ export function buildBacksideProgram(
     }
   });
 
+  const { sections, notes: feedNotes } = capFeeds(rawSections, config.machine.maxCuttingFeedrate);
   return {
     ok: true,
     program: {
@@ -165,6 +190,7 @@ export function buildBacksideProgram(
         wcsNote(config),
         `Glue face is faced to Z${fmt(target)} (crown ${fmt(geometry.maxCrownThickness)} + allowance ${fmt(config.stock.backsideAllowance)})`,
         'NEXT: flip about the centerline, glue face down onto the index pins, run the frontside program',
+        ...feedNotes,
       ],
       sections,
     },
@@ -269,7 +295,7 @@ export function buildFrontsideProgram(
 
   const stockTop = frontStockTop(geometry, config);
   const stock = boundingRect(frontStockOutline(geometry, strategy, config));
-  const sections = ops.map((op) => {
+  const rawSections = ops.map((op) => {
     const tool = toolByNumber(op.tool, strategy);
     if (op.geometry === 'surface') {
       if (op.strategy === 'face') {
@@ -313,6 +339,7 @@ export function buildFrontsideProgram(
     throw new Error(`frontside operation ${op.id}: geometry ${op.geometry} is not supported`);
   });
 
+  const { sections, notes: feedNotes } = capFeeds(rawSections, config.machine.maxCuttingFeedrate);
   return {
     ok: true,
     program: {
@@ -326,6 +353,7 @@ export function buildFrontsideProgram(
         wcsNote(config),
         `Surface: ${radiusAt(params, 0) === null ? 'flat, faced' : 'radius, ball end mill'} to edge thickness Z${fmt(params.thickness)}`,
         'Contours cut through the board: secure it (index pins, double-sided tape) before running them',
+        ...feedNotes,
       ],
       sections,
     },

@@ -12,7 +12,7 @@ import {
   Vector2,
   type LineSegments as ThreeLineSegments,
 } from 'three';
-import type { CamPreview, PreviewSegment } from '../core/cam/preview';
+import type { CamPreview, PreviewSegment, Vec3 } from '../core/cam/preview';
 import type { FretboardParams } from '../core/params';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
 import { hasWebGL } from './webgl';
@@ -23,8 +23,10 @@ export interface CamSceneProps {
   /** Operation ids to draw. */
   visibleOps: string[];
   colors: Record<string, string>;
-  /** Number of segments drawn (playback position). */
+  /** Number of segments drawn in full (playback position). */
   cursor: number;
+  /** The tool: on segment `segment`, at `position` (interpolated during playback); none at the start. */
+  head: { segment: number; position: Vec3 } | null;
 }
 
 interface PathBuffer {
@@ -87,6 +89,39 @@ function Path({
   );
 }
 
+/** The part of the segment in progress that the tool has already travelled. */
+function Partial({
+  from,
+  to,
+  color,
+  dashed,
+}: {
+  from: Vec3;
+  to: Vec3;
+  color: string;
+  dashed: boolean;
+}) {
+  const ref = useRef<ThreeLineSegments>(null);
+  const geometry = useMemo(() => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(Float32Array.from([...from, ...to]), 3));
+    return g;
+  }, [from, to]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useLayoutEffect(() => {
+    if (dashed) ref.current?.computeLineDistances();
+  }, [dashed, geometry]);
+  return (
+    <lineSegments ref={ref} geometry={geometry}>
+      {dashed ? (
+        <lineDashedMaterial color={color} dashSize={2} gapSize={2} transparent opacity={0.7} />
+      ) : (
+        <lineBasicMaterial color={color} />
+      )}
+    </lineSegments>
+  );
+}
+
 /** Board placement in machine coordinates (§8.3): mirrored and upside down on the backside. */
 function boardMatrix(preview: CamPreview): Matrix4 {
   const { nut } = preview.fixture;
@@ -112,7 +147,7 @@ function useBoard(params: FretboardParams) {
  * 3D toolpath view in machine coordinates (X, Y, Z = up): fixture, WCS origin, board placed for
  * the setup, and the toolpaths of the posted G-code. Cuts are solid, rapids dashed.
  */
-export function CamScene({ params, preview, visibleOps, colors, cursor }: CamSceneProps) {
+export function CamScene({ params, preview, visibleOps, colors, cursor, head }: CamSceneProps) {
   const { t } = useTranslation();
   const [webgl] = useState(hasWebGL);
   const [ready, setReady] = useState(false);
@@ -142,8 +177,10 @@ export function CamScene({ params, preview, visibleOps, colors, cursor }: CamSce
     [paths],
   );
 
-  const current = cursor > 0 ? preview.segments[cursor - 1] : undefined;
+  const current = head ? preview.segments[head.segment] : undefined;
   const tool = current && preview.operations.find((o) => o.id === current.op);
+  // The segment in progress is drawn up to the tool.
+  const partial = head && current && head.segment >= cursor && visibleOps.includes(current.op);
   const { sizeX, sizeY, sizeZ } = preview.fixture;
   const drawn = paths
     .filter((p) => visibleOps.includes(p.id))
@@ -163,6 +200,7 @@ export function CamScene({ params, preview, visibleOps, colors, cursor }: CamSce
       data-testid="cam-view"
       data-ready={ready}
       data-segments={drawn}
+      data-total-segments={preview.segments.length}
       aria-label={t('camView.canvasLabel')}
       role="img"
     >
@@ -209,9 +247,17 @@ export function CamScene({ params, preview, visibleOps, colors, cursor }: CamSce
               <Path path={p.rapid} color={colors[p.id] ?? '#000'} cursor={cursor} dashed />
             </group>
           ))}
-        {current && tool && (
+        {partial && (
+          <Partial
+            from={current.from}
+            to={head.position}
+            color={colors[current.op] ?? '#000'}
+            dashed={current.rapid}
+          />
+        )}
+        {head && tool && (
           <mesh
-            position={[current.to[0], current.to[1], current.to[2] + 15]}
+            position={[head.position[0], head.position[1], head.position[2] + 15]}
             rotation={[Math.PI / 2, 0, 0]}
           >
             <cylinderGeometry args={[tool.toolDiameter / 2, tool.toolDiameter / 2, 30, 24]} />

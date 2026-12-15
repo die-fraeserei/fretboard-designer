@@ -12,10 +12,24 @@ test('CAM tab shows the toolpaths of both setups', async ({ page }) => {
   const view = page.getByTestId('cam-view');
   await expect(view).toHaveAttribute('data-ready', 'true');
   await expect(view.locator('canvas')).toBeVisible();
-  const slider = page.getByRole('slider', { name: 'Toolpath progress' });
-  const total = Number(await slider.getAttribute('max'));
+  const total = Number(await view.getAttribute('data-total-segments'));
   expect(total).toBeGreaterThan(50);
   await expect(view).toHaveAttribute('data-segments', String(total));
+
+  // The scrubber runs over the machining time: halfway draws part of the toolpath.
+  const slider = page.getByRole('slider', { name: 'Toolpath progress' });
+  const seconds = Number(await slider.getAttribute('max'));
+  await slider.fill(String(seconds / 2));
+  const half = Number(await view.getAttribute('data-segments'));
+  expect(half).toBeGreaterThan(0);
+  expect(half).toBeLessThan(total);
+
+  // Playing at 500× advances the machining time.
+  await page.getByRole('button', { name: 'Back to start' }).click();
+  await page.getByLabel('Playback speed').selectOption('500');
+  await page.getByRole('button', { name: 'Play' }).click();
+  await expect(page.getByTestId('cam-time')).not.toHaveText(/^0:00 \//);
+  await page.getByRole('button', { name: 'Pause' }).click();
 
   // Scrub to the start: nothing drawn; the listing highlights nothing.
   await page.getByRole('button', { name: 'Back to start' }).click();

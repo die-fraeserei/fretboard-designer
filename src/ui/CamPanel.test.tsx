@@ -45,23 +45,34 @@ describe('CamPanel', () => {
     expect((await scene()).dataset.ops).toBe('B1,B3');
   });
 
-  it('scrubs the playback position and highlights the G-code line', async () => {
+  it('scrubs the playback position over the machining time and highlights the G-code line', async () => {
     renderPanel();
     const slider = screen.getByRole('slider', { name: 'Toolpath progress' });
-    const total = Number(slider.getAttribute('max'));
-    expect((await scene()).dataset.cursor).toBe(String(total));
-    fireEvent.change(slider, { target: { value: '3' } });
-    expect((await scene()).dataset.cursor).toBe('3');
+    const totalSeconds = Number(slider.getAttribute('max'));
+    expect(totalSeconds).toBeGreaterThan(60);
+    const total = Number((await scene()).dataset.cursor);
+    expect(total).toBeGreaterThan(50);
+    fireEvent.change(slider, { target: { value: String(totalSeconds / 2) } });
+    const half = Number((await scene()).dataset.cursor);
+    expect(half).toBeGreaterThan(0);
+    expect(half).toBeLessThan(total);
+    expect(slider).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringMatching(/^\d+:\d\d \/ \d+:\d\d$/),
+    );
     const line = currentLine();
     expect(line).toBeDefined();
     expect(screen.getByText(/^Line \d+ of \d+$/)).toHaveTextContent(
       `Line ${line!.querySelector('.line-number')!.textContent} of`,
     );
+    // Stepping goes from segment end to segment end.
     await userEvent.click(screen.getByRole('button', { name: 'Step forward' }));
-    expect((await scene()).dataset.cursor).toBe('4');
+    expect((await scene()).dataset.cursor).toBe(String(half + 1));
     await userEvent.click(screen.getByRole('button', { name: 'Step back' }));
+    expect((await scene()).dataset.cursor).toBe(String(half));
     await userEvent.click(screen.getByRole('button', { name: 'Back to start' }));
     expect((await scene()).dataset.cursor).toBe('0');
+    expect((await scene()).dataset.head).toBe('');
   });
 
   it('jumps to a G-code line when it is clicked', async () => {
@@ -73,18 +84,34 @@ describe('CamPanel', () => {
     expect(Number((await scene()).dataset.cursor)).toBeGreaterThan(0);
   });
 
-  it('plays the toolpath from the start', async () => {
+  it('plays the toolpath at the real machining time times the speed factor', () => {
     vi.useFakeTimers();
     try {
       renderPanel();
+      const time = () => screen.getByTestId('cam-time').textContent!.split(' / ')[0];
+      const speed = screen.getByRole('combobox', { name: 'Playback speed' });
+      expect(speed).toHaveValue('25');
+      fireEvent.change(speed, { target: { value: '1' } });
       fireEvent.click(screen.getByRole('button', { name: 'Back to start' }));
+      expect(time()).toBe('0:00');
       fireEvent.click(screen.getByRole('button', { name: 'Play' }));
       expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
-      act(() => vi.advanceTimersByTime(500));
-      const cursor = Number(screen.getByTestId('cam-scene-stub').dataset.cursor);
-      expect(cursor).toBeGreaterThan(0);
+      // 1×: 10 s of playback are 10 s of machining.
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(time()).toBe('0:10');
+      // The tool moves along the segment in progress and the current feed is shown.
+      expect(screen.getByTestId('cam-scene-stub').dataset.head).not.toBe('');
+      expect(screen.getByTestId('cam-feed')).toHaveTextContent(
+        /^(F \d+ mm\/min|Rapid 5000 mm\/min)$/,
+      );
+      // 10×: 1 s more is 10 s more.
+      fireEvent.change(speed, { target: { value: '10' } });
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(time()).toBe('0:20');
+      fireEvent.change(speed, { target: { value: '500' } });
       act(() => vi.advanceTimersByTime(60_000));
       expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+      expect(time()).toBe(screen.getByTestId('cam-time').textContent!.split(' / ')[1]);
     } finally {
       vi.useRealTimers();
     }
@@ -140,9 +167,12 @@ describe('CamPanel', () => {
   it('jumps to the end and switches between G-code and statistics', async () => {
     renderPanel();
     const slider = screen.getByRole('slider', { name: 'Toolpath progress' });
+    const total = (await scene()).dataset.cursor;
     fireEvent.change(slider, { target: { value: '3' } });
+    expect((await scene()).dataset.cursor).not.toBe(total);
     await userEvent.click(screen.getByRole('button', { name: 'To the end' }));
-    expect((await scene()).dataset.cursor).toBe(slider.getAttribute('max'));
+    expect((await scene()).dataset.cursor).toBe(total);
+    expect(slider).toHaveValue(slider.getAttribute('max'));
     expect(screen.getByRole('tab', { name: 'G-code (mm)' })).toHaveAttribute(
       'aria-selected',
       'true',

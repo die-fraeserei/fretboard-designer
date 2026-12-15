@@ -25,10 +25,15 @@ vi.mock('../ui/View3D', () => ({
 
 // The CAM tab's three.js scene is stubbed the same way; it exposes its props for assertions.
 vi.mock('../ui/CamScene', () => ({
-  CamScene: (props: { cursor: number; visibleOps: string[] }) =>
+  CamScene: (props: {
+    cursor: number;
+    visibleOps: string[];
+    head: { segment: number; position: number[] } | null;
+  }) =>
     createElement('div', {
       'data-testid': 'cam-scene-stub',
       'data-cursor': props.cursor,
+      'data-head': props.head ? props.head.position.map((v) => v.toFixed(3)).join(',') : '',
       'data-ops': props.visibleOps.join(','),
     }),
 }));

@@ -204,14 +204,16 @@
       "toolChanges_other": "{{count}} tool changes",
       "rpmValue": "{{rpm}} rpm"
     },
-    "hint": "The preview shows the posted G-code (in mm) in machine coordinates: X0 Y0 is the fixture corner, Z0 the fixture top. Times are estimates from the feeds and a rapid rate of {{rapid}} mm/min, without acceleration or tool changes.",
+    "hint": "The preview shows the posted G-code (in mm) in machine coordinates: X0 Y0 is the fixture corner, Z0 the fixture top. Times follow the feeds (capped at the machine's maximum cutting feed of {{max}}) and a rapid rate of {{rapid}}, without acceleration or tool changes, so they are lower bounds. Playback runs at this time times the speed factor.",
     "fixture": "Fixture: {{name}} ({{size}})",
     "browser": "Browser",
     "showOperations": "Operations of {{setup}}",
     "unavailable": "Not available, see the setup.",
     "playback": "Playback",
     "toEnd": "To the end",
-    "details": "Program details"
+    "details": "Program details",
+    "rapidFeed": "Rapid {{feed}}",
+    "speed": "Playback speed"
   },
   "job": {
     "fixture": "Fixture",

@@ -6,7 +6,8 @@
     "programNumber": 1001
   },
   "machine": {
-    "rapidFeedrate": 5000
+    "rapidFeedrate": 5000,
+    "maxCuttingFeedrate": 4000
   },
   "fixtures": [
     {

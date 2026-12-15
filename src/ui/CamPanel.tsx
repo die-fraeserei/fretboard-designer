@@ -14,13 +14,15 @@ import { buildBacksideProgram, buildFrontsideProgram } from '../core/cam/job';
 import {
   buildCamPreview,
   formatDuration,
+  playbackAt,
   segmentsUpToLine,
+  timeAfterSegments,
   type CamPreview,
   type CamSide,
 } from '../core/cam/preview';
 import type { FretboardGeometry } from '../core/fretboard';
 import type { FretboardParams } from '../core/params';
-import { formatInputValue, formatLength, type LengthUnit } from '../core/units';
+import { formatInputValue, formatLength, MM_PER_INCH, type LengthUnit } from '../core/units';
 import { camIssueMessage } from './camIssues';
 import { useCamJob } from './useCamJob';
 
@@ -29,8 +31,15 @@ const CamScene = lazy(() => import('./CamScene').then((m) => ({ default: m.CamSc
 
 const SIDES: CamSide[] = ['back', 'front'];
 const OP_COLORS = ['#2563eb', '#16a34a', '#dc2626', '#9333ea', '#ea580c', '#0891b2', '#ca8a04'];
-/** Playback runs through the whole program in about this many ticks of 50 ms. */
-const PLAYBACK_TICKS = 400;
+/** Playback speed factors over the real machining time (iteration 17). */
+const SPEEDS = [1, 2, 5, 10, 25, 50, 100, 250, 500];
+const DEFAULT_SPEED = 25;
+const TICK_MS = 40;
+
+/** A feed in mm/min as `1000 mm/min` or `39.4 in/min`. */
+function formatFeed(feed: number, unit: LengthUnit): string {
+  return unit === 'mm' ? `${Math.round(feed)} mm/min` : `${(feed / MM_PER_INCH).toFixed(1)} in/min`;
+}
 
 type SideTab = 'gcode' | 'stats';
 
@@ -82,9 +91,10 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
   const [expanded, setExpanded] = useState<Record<CamSide, boolean>>({ back: true, front: false });
   const [hidden, setHidden] = useState<string[]>([]);
   const [sideTab, setSideTab] = useState<SideTab>('gcode');
-  /** Playback position as a number of segments; `null` = everything. */
-  const [cursorState, setCursor] = useState<number | null>(null);
+  /** Playback position in seconds of machining time; `null` = the end. */
+  const [timeState, setTime] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(DEFAULT_SPEED);
   /** A clicked listing line stays highlighted until the position changes otherwise. */
   const [clickedLine, setClickedLine] = useState<number | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
@@ -125,28 +135,35 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
 
   const { fixture } = job.config;
   const preview = result.ok ? result.preview : null;
-  const total = preview?.segments.length ?? 0;
-  const cursor = Math.min(cursorState ?? total, total);
-  const segmentLine = cursor > 0 ? preview?.segments[cursor - 1]?.line : undefined;
-  const currentLine = clickedLine ?? segmentLine;
-  const moveTo = (c: number | null) => {
+  const segments = useMemo(() => preview?.segments ?? [], [preview]);
+  const totalTime = timeAfterSegments(segments, segments.length);
+  const time = Math.min(timeState ?? totalTime, totalTime);
+  const head = useMemo(() => playbackAt(segments, time), [segments, time]);
+  const active = head.active >= 0 ? segments[head.active] : undefined;
+  const currentLine = clickedLine ?? active?.line;
+  const moveTo = (t: number | null) => {
     setClickedLine(null);
-    setCursor(c);
+    setTime(t);
   };
+  const moveToSegments = (count: number) => moveTo(timeAfterSegments(segments, count));
 
+  // Playback runs at the real machining time times the speed factor (iteration 17).
   useEffect(() => {
     if (!playing) return;
-    const step = Math.max(1, Math.round(total / PLAYBACK_TICKS));
+    let last = Date.now();
     const id = setInterval(() => {
+      const now = Date.now();
+      const dt = ((now - last) / 1000) * speed;
+      last = now;
       setClickedLine(null);
-      setCursor((c) => {
-        const next = Math.min((c ?? total) + step, total);
-        if (next >= total) setPlaying(false);
+      setTime((t) => {
+        const next = Math.min((t ?? totalTime) + dt, totalTime);
+        if (next >= totalTime) setPlaying(false);
         return next;
       });
-    }, 50);
+    }, TICK_MS);
     return () => clearInterval(id);
-  }, [playing, total]);
+  }, [playing, totalTime, speed]);
 
   // Keep the current line visible by scrolling the listing only (scrollIntoView would also
   // scroll the page during playback).
@@ -169,18 +186,18 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
     setPlaying(false);
   };
   const play = () => {
-    if (cursor >= total) moveTo(0);
+    if (time >= totalTime) moveTo(0);
     setPlaying((p) => !p);
   };
   const selectLine = useCallback(
     (line: number) => {
       setPlaying(false);
-      if (!preview) return;
-      setCursor(segmentsUpToLine(preview.segments, line));
+      setTime(timeAfterSegments(segments, segmentsUpToLine(segments, line)));
       setClickedLine(line > 0 ? line : null);
     },
-    [preview],
+    [segments],
   );
+  const clock = (seconds: number) => formatDuration(seconds / 60);
   const toggleOp = (id: string) =>
     setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
   const opLabel = (o: TreeOperation) =>
@@ -290,7 +307,12 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
                   .map((o) => o.id)
                   .filter((id) => !hidden.includes(id))}
                 colors={colors}
-                cursor={cursor}
+                cursor={head.done}
+                head={
+                  head.position && head.active >= 0
+                    ? { segment: head.active, position: head.position }
+                    : null
+                }
               />
             </Suspense>
             <div className="cam-playback" role="group" aria-label={t('camView.playback')}>
@@ -299,7 +321,10 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
               </button>
               <button
                 type="button"
-                onClick={() => moveTo(Math.max(0, cursor - 1))}
+                // Back to the start of the segment in progress, else of the last one completed.
+                onClick={() =>
+                  moveToSegments(head.active === head.done ? head.done : head.done - 1)
+                }
                 aria-label={t('camView.stepBack')}
               >
                 <Icon d="M15 5 8 12l7 7" />
@@ -318,7 +343,7 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
               </button>
               <button
                 type="button"
-                onClick={() => moveTo(Math.min(total, cursor + 1))}
+                onClick={() => moveToSegments(head.done + 1)}
                 aria-label={t('camView.stepForward')}
               >
                 <Icon d="m9 5 7 7-7 7" />
@@ -336,20 +361,48 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
               <input
                 type="range"
                 min={0}
-                max={total}
-                value={cursor}
+                max={totalTime}
+                step="any"
+                value={time}
                 aria-label={t('camView.progress')}
+                aria-valuetext={`${clock(time)} / ${clock(totalTime)}`}
                 onChange={(e) => {
                   setPlaying(false);
                   moveTo(Number(e.target.value));
                 }}
               />
               <span className="cam-position">
-                {t('camView.position', {
-                  line: currentLine ?? 0,
-                  total: preview.lines.length,
-                })}
+                <span data-testid="cam-time">
+                  {clock(time)} / {clock(totalTime)}
+                </span>
+                <span>
+                  {t('camView.position', {
+                    line: currentLine ?? 0,
+                    total: preview.lines.length,
+                  })}
+                </span>
               </span>
+              <span className="cam-feed" data-testid="cam-feed">
+                {active
+                  ? active.rapid
+                    ? t('camView.rapidFeed', {
+                        feed: formatFeed(job.config.machine.rapidFeedrate, unit),
+                      })
+                    : `F ${formatFeed(active.feed, unit)}`
+                  : '–'}
+              </span>
+              <select
+                className="cam-speed"
+                value={speed}
+                aria-label={t('camView.speed')}
+                onChange={(e) => setSpeed(Number(e.target.value))}
+              >
+                {SPEEDS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}×
+                  </option>
+                ))}
+              </select>
             </div>
           </>
         )}
@@ -391,7 +444,7 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
                 ))}
               </ol>
             ) : (
-              <CamStats preview={preview} unit={unit} rapid={job.config.machine.rapidFeedrate} />
+              <CamStats preview={preview} unit={unit} machine={job.config.machine} />
             ))}
         </div>
       </div>
@@ -402,11 +455,11 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
 function CamStats({
   preview,
   unit,
-  rapid,
+  machine,
 }: {
   preview: CamPreview;
   unit: LengthUnit;
-  rapid: number;
+  machine: { rapidFeedrate: number; maxCuttingFeedrate: number };
 }) {
   const { t } = useTranslation();
   return (
@@ -450,7 +503,12 @@ function CamStats({
           </tr>
         </tfoot>
       </table>
-      <p className="hint">{t('camView.hint', { rapid })}</p>
+      <p className="hint">
+        {t('camView.hint', {
+          rapid: formatFeed(machine.rapidFeedrate, unit),
+          max: formatFeed(machine.maxCuttingFeedrate, unit),
+        })}
+      </p>
     </>
   );
 }

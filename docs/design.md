@@ -626,7 +626,8 @@ Each entry of `fixtures[]` has an `id` and the keys below (shown for the guitar 
 | `units`                          | `mm`                             | Unit of all values in this file. The G-code output unit is chosen separately.                                                                                                                                                                |
 | `wcs.workOffset`                 | `G54`                            | Work offset used in both setups. Fusion WCS offset 0 equals G54.                                                                                                                                                                             |
 | `wcs.programNumber`              | `1001`                           | Program number (`O1001`), as in Fusion.                                                                                                                                                                                                      |
-| `machine.rapidFeedrate`          | `5000`                           | Rapid traverse rate in mm/min, only used for the time estimates in the CAM tab (§8.9). 5000 is the `highFeedrate` of the Fusion MASSO post; set it to the machine's real rapid rate.                                                         |
+| `machine.rapidFeedrate`          | `5000`                           | Rapid traverse rate in mm/min, only used for the time estimates and the playback in the CAM tab (§8.9). 5000 is the `highFeedrate` of the Fusion MASSO post; set it to the machine's real rapid rate.                                        |
+| `machine.maxCuttingFeedrate`     | `4000`                           | Highest cutting feed in mm/min (iteration 17). Feeds above it are capped in both programs, with a note in the header. Must not exceed `rapidFeedrate`.                                                                                       |
 | `fixture.id`, `fixture.name`     | `guitar`, `Fretboard_Fixture v1` | Id (stored in the job) and name, as in Fusion. The name appears in the CAM tab and the G-code notes.                                                                                                                                         |
 | `fixture.sizeX/Y/Z`              | `150 / 534.51 / 20`              | Fixture plate size. **Workpiece zero** is the corner of the fixture top at X 0, Y 0, which is the bass-side, body-end corner. Z 0 is the fixture top, which is also the glue face in the frontside setup.                                    |
 | `fixture.nut.x`, `fixture.nut.y` | `75.0`, `494.51`                 | **Distance from workpiece zero to the nut-side end of the board, on the centerline.** The board centerline is at X = 75.0. Since iteration 16 this is the scale origin (y = 0); a zero fret or nut slot extends the board beyond it (§6.11). |
@@ -796,20 +797,26 @@ The **CAM** tab (next to Top view and 3D view) previews the programs of one setu
     operations of the selected setup can be toggled. The operations of the other setup are listed from its program
     without posting it.
   - **Scene** in the middle, with the work offset and the fixture in the top-left corner and a flat **playback bar**
-    centred at the bottom: to start, step back, play / pause, step forward, to end, a scrubber over the segments
-    (playback takes about 20 s for any program) and the current line.
+    centred at the bottom: to start, step back, play / pause, step forward, to end, a scrubber, the elapsed / total
+    time with the current line, the current feed (`F … mm/min` or `Rapid …`) and the speed factor.
+  - **Playback (iteration 17)** runs over the machining time: every segment takes its length / feed (rapids at
+    `machine.rapidFeedrate`), and playback advances that time × the speed factor (1×, 2×, 5×, 10×, 25×, 50×, 100×,
+    250×, 500×; default 25×). The tool moves smoothly along the segment in progress, which is drawn up to the tool.
+    The scrubber is over time; the step buttons go from segment end to segment end. `preview.ts` gives every segment
+    its `seconds` and cumulative `end`; `playbackAt` finds the segment and the tool position at a time.
   - On the right, the tabs **G-code (mm)** and **Statistics**. The listing highlights the line of the current segment
     and follows playback; clicking a line moves the playback position there.
   - Below 1100 px the three columns stack.
 - **Statistics** per operation: cutting and rapid length and estimated time, with the tool, spindle speed and Z range in
   a line below; plus the
   total time and the number of tool changes. Times are cut length / feed plus rapid length / `machine.rapidFeedrate`,
-  without acceleration and tool change times, so they are lower bounds.
+  without acceleration and tool change times, so they are lower bounds. The feeds are those of the posted program,
+  so capped at `machine.maxCuttingFeedrate` (§8.3).
 - When the program cannot be generated, the CAM issues (§8.1) are shown instead.
 - No material removal simulation (decided 2026-12-10); it can be added later as a heightfield.
 
 Tests: `core/cam/preview.test.ts` (posted G-code, operation assignment, stats, time estimate), `ui/CamPanel.test.tsx`
-(setup switch, browser tree, toggles, scrubber, stepping, to end, playback with fake timers, listing clicks, G-code / statistics tabs, issues; the scene is stubbed) and
+(setup switch, browser tree, toggles, time scrubber, stepping, to end, playback at 1× / 10× / 500× with fake timers, feed readout, listing clicks, G-code / statistics tabs, issues; the scene is stubbed) and
 `tests/e2e/cam.spec.ts` (real WebGL scene: drawn segment count follows the scrubber and listing clicks, both setups).
 
 ### 8.10 Frontside program (iteration 8)
@@ -1033,8 +1040,8 @@ npm run build && npm run preview
 | 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | done   |
 | 15  | Strings: string count, spacing engine, 12-string                                                                          | done   |
 | 16  | Zero fret and nut slot for electric boards                                                                                | done   |
-| 17  | CAM: simulation at real feedrate, configurable max feedrates                                                              | next   |
-| 18  | Fanned frets                                                                                                              | open   |
+| 17  | CAM: simulation at real feedrate, configurable max feedrates                                                              | done   |
+| 18  | Fanned frets                                                                                                              | next   |
 | 19  | Dot inlays and complex inlay positioning                                                                                  | open   |
 | 20  | Side dots (separate CAM setup)                                                                                            | open   |
 | 21  | Exports: STEP and editable Fusion file (Python script)                                                                    | open   |
@@ -1114,10 +1121,13 @@ Done; see §6.11 (geometry), §6.6 (validation), §7.1 (`NUT_SLOT` layer) and §
 
 #### Iteration 17: CAM simulation and feedrates
 
-- The CAM simulation follows the toolpath at the actual feedrate (time-based playback with a speed factor).
-- Configurable (max.) feedrates.
-- Open: which limits are configurable (per tool, per operation, machine maximum) and where (`cam-strategy.json` or
-  the UI).
+Done; see §8.9 (playback) and §8.3 (`machine.maxCuttingFeedrate`). Decisions (2026-12-15):
+
+- **Time-based playback:** the scrubber runs over the machining time. The tool moves along each segment at its feed
+  (rapids at `machine.rapidFeedrate`), times a speed factor (1× … 500×, default 25×).
+- **Machine limit only:** `cam.json` gets the machine's maximum cutting feed. Faster feeds are capped in the program
+  (with a header note), so the G-code, the statistics and the playback agree. No per-tool limits and no feed override.
+- **Config files only:** the limits are not editable in the UI.
 
 #### Iteration 18: fanned frets
 

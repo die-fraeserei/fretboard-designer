@@ -62,6 +62,11 @@ describe('CAM config validation', () => {
     expect(camFileSchema.safeParse(bad).success).toBe(false);
   });
 
+  it('rejects a max cutting feed above the rapid rate', () => {
+    const machine = { rapidFeedrate: 3000, maxCuttingFeedrate: 4000 };
+    expect(camFileSchema.safeParse({ ...raw, machine }).success).toBe(false);
+  });
+
   it('rejects duplicate ids and defaults that reference unknown entries', () => {
     expect(
       camFileSchema.safeParse({ ...raw, fixtures: [raw.fixtures[0], raw.fixtures[0]] }).success,

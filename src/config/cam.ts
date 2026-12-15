@@ -49,6 +49,8 @@ export const camFileSchema = z
     machine: z.object({
       /** Rapid traverse rate (mm/min), only used to estimate machining times. */
       rapidFeedrate: positive,
+      /** Highest cutting feed (mm/min) the machine runs; faster feeds are capped (iteration 17). */
+      maxCuttingFeedrate: positive,
     }),
     fixtures: z.array(fixtureSchema).min(1),
     materials: z.array(materialSchema).min(1),
@@ -69,6 +71,9 @@ export const camFileSchema = z
     if (fixtureDup) ctx.addIssue({ code: 'custom', message: `duplicate fixture ${fixtureDup}` });
     const materialDup = dup(f.materials.map((x) => x.id));
     if (materialDup) ctx.addIssue({ code: 'custom', message: `duplicate material ${materialDup}` });
+    if (f.machine.maxCuttingFeedrate > f.machine.rapidFeedrate) {
+      ctx.addIssue({ code: 'custom', message: 'maxCuttingFeedrate exceeds rapidFeedrate' });
+    }
     if (!f.fixtures.some((x) => x.id === f.jobDefaults.fixture)) {
       ctx.addIssue({ code: 'custom', message: `unknown default fixture ${f.jobDefaults.fixture}` });
     }

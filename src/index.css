@@ -805,8 +805,11 @@ input.switch:focus-visible {
   z-index: 1;
   transform: translateX(-50%);
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 0.35rem;
+  width: max-content;
   max-width: calc(100% - 1.5rem);
   padding: 0.35rem 0.5rem;
   background: #fff;
@@ -842,11 +845,33 @@ input.switch:focus-visible {
   height: 14px;
 }
 .cam-playback input[type='range'] {
+  flex: 1 1 8rem;
   width: 14rem;
-  min-width: 4rem;
+  min-width: 6rem;
   accent-color: #8a5a36;
 }
+.cam-feed {
+  min-width: 7.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+  color: #555;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cam-speed {
+  flex: none;
+  height: 30px;
+  padding: 0 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: #444;
+  font: inherit;
+  font-size: 0.8rem;
+}
 .cam-position {
+  display: flex;
+  flex-direction: column;
   min-width: 8rem;
   font-size: 0.75rem;
   color: #777;
