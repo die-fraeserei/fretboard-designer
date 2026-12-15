@@ -84,7 +84,11 @@ export function View3D({ params, geometry }: View3DProps) {
   const [ready, setReady] = useState(false);
   const [webgl] = useState(hasWebGL);
   const L = geometry.length;
-  const target: [number, number, number] = [0, L / 2, geometry.maxCrownThickness / 2];
+  const target: [number, number, number] = [
+    0,
+    (geometry.start + geometry.end) / 2,
+    geometry.maxCrownThickness / 2,
+  ];
   const board = useBoardGeometry(params);
 
   if (!webgl) {

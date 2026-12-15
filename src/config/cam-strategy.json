@@ -44,6 +44,15 @@
       "flutes": 2,
       "fluteLength": 3,
       "spindleRpm": 24000
+    },
+    {
+      "number": 14,
+      "description": "2mm flat end",
+      "type": "flat end mill",
+      "diameter": 2,
+      "flutes": 2,
+      "fluteLength": 6,
+      "spindleRpm": 24000
     }
   ],
   "setups": [
@@ -226,6 +235,35 @@
           "heights": {
             "retractAboveStock": 1,
             "feedHeightAboveTop": 0.5
+          },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
+        },
+        {
+          "id": "F7",
+          "name": "Nut Slot",
+          "strategy": "pocket",
+          "tool": 14,
+          "description": "Clears the nut slot at the head end (only boards with a nut slot): zigzag passes across the board, the last one along the nut's front face.",
+          "geometry": "nutSlot",
+          "feeds": {
+            "cutting": 800,
+            "plunge": 250
+          },
+          "depth": {
+            "top": "surface",
+            "bottom": "nutSlotBottom",
+            "stepdown": 2,
+            "finishingStepdown": 0.5
+          },
+          "stepover": 1,
+          "passDirection": "alongX",
+          "zigzag": true,
+          "extension": 5,
+          "entry": {
+            "plungeOutside": true
           },
           "stockToLeave": {
             "radial": 0,

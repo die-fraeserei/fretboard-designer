@@ -29,6 +29,13 @@
     "stringSpreadAtSaddle": 59.7,
     "stringCount": 4,
     "stringSpacing": "equal",
-    "stringGauges": [1.143, 1.651, 2.032, 2.667]
+    "stringGauges": [1.143, 1.651, 2.032, 2.667],
+    "zeroFret": false,
+    "zeroFretNutDistance": 3,
+    "zeroFretSlotDepth": null,
+    "nutSlot": false,
+    "nutSlotWidth": 4.8,
+    "nutSlotDepth": 3,
+    "nutSlotExtension": 0
   }
 }

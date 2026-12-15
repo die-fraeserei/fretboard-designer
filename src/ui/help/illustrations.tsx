@@ -156,6 +156,146 @@ function Slot({ l, hl, groove }: { l: L; hl: 'width' | 'depth'; groove: boolean 
   );
 }
 
+type HeadPart =
+  | 'zeroFret'
+  | 'zeroFretNutDistance'
+  | 'zeroFretSlotDepth'
+  | 'nutSlot'
+  | 'nutSlotWidth'
+  | 'nutSlotDepth'
+  | 'nutSlotExtension';
+
+/**
+ * Side view of the head end of the board (iteration 16): the nut, in its slot or in front of the
+ * board, and the zero fret with the string resting on it. `part` is the explained element.
+ */
+function HeadEnd({ l, part }: { l: L; part: HeadPart }) {
+  const zero = part.startsWith('zero');
+  const slot = part.startsWith('nut') || part === 'zeroFretNutDistance';
+  const x0 = 60; // head end of the board
+  const yt = 70; // board top
+  const yb = 108; // board bottom
+  const nw = 26; // nut slot width
+  const nd = 18; // nut slot depth
+  const ext = part === 'nutSlotExtension' ? 22 : 0; // wood before the nut slot
+  const ns = x0 + ext; // head-side edge of the nut slot
+  const zx = zero ? x0 + (slot ? nw : 0) + 34 : 0; // zero fret centre
+  const sw = 4; // zero-fret slot width
+  const sd = 16; // zero-fret slot depth
+  // Without a nut slot, the nut stands in front of the board, on the neck.
+  const nut = slot
+    ? { x: ns, w: nw, top: yt - 20, bottom: yt + nd }
+    : { x: x0 - nw, w: nw, top: yt - 20, bottom: yb };
+  const board = slot
+    ? `${x0},${yt} ${ns},${yt} ${ns},${yt + nd} ${ns + nw},${yt + nd} ${ns + nw},${yt} 300,${yt} 300,${yb} ${x0},${yb}`
+    : `${x0},${yt} 300,${yt} 300,${yb} ${x0},${yb}`;
+  const crown = yt - 7;
+  return (
+    <>
+      {/* Neck under the board, continuing into the headstock. */}
+      <polygon points={`0,${yb} 300,${yb} 300,138 0,138`} fill="url(#hi-maple)" />
+      <g filter="url(#hi-shadow)">
+        <polygon points={board} fill="url(#hi-ebony)" filter="url(#hi-grain)" />
+      </g>
+      {zero && (
+        <>
+          <rect x={zx - sw / 2} y={yt} width={sw} height={sd} fill="#140b06" />
+          <path d={`M${zx - 7} ${yt} A7 7 0 0 1 ${zx + 7} ${yt} Z`} fill="url(#hi-fret)" />
+        </>
+      )}
+      <rect
+        x={nut.x}
+        y={nut.top}
+        width={nut.w}
+        height={nut.bottom - nut.top}
+        rx={2}
+        fill="url(#hi-bone)"
+        filter="url(#hi-shadow)"
+      />
+      {/* The string: over the nut, resting on the zero fret if there is one. */}
+      <polyline
+        points={
+          zero
+            ? `0,${nut.top - 4} ${nut.x + nut.w},${nut.top + 1} ${zx},${crown} 300,${crown}`
+            : `0,${nut.top - 4} ${nut.x + nut.w / 2},${nut.top} 300,${nut.top + 8}`
+        }
+        fill="none"
+        stroke="#d6d6d6"
+        strokeWidth={1.6}
+      />
+      <Txt x={nut.x + nut.w / 2} y={nut.top - 12} anchor="middle" hl={part === 'nutSlot'}>
+        {l('nut')}
+      </Txt>
+      {zero && (
+        <Txt x={zx + 10} y={crown - 10} hl={part === 'zeroFret'}>
+          {l('zeroFret')}
+        </Txt>
+      )}
+      {part === 'zeroFret' && <circle cx={zx} cy={yt} r={11} className="hi-hl" />}
+      {part === 'nutSlot' && (
+        <rect x={x0 - 3} y={yt - 3} width={nw + 6} height={nd + 6} rx={3} className="hi-hl" />
+      )}
+      {part === 'zeroFretNutDistance' && (
+        <>
+          <Line x1={x0 + nw} y1={yt + nd} x2={x0 + nw} y2={yb + 26} hl />
+          <Line x1={zx} y1={yt + sd} x2={zx} y2={yb + 26} hl />
+          <Dim x1={x0 + nw} y1={yb + 20} x2={zx} y2={yb + 20} hl />
+          <Txt x={zx + 8} y={yb + 24} hl>
+            {l('distanceToNut')}
+          </Txt>
+        </>
+      )}
+      {part === 'zeroFretSlotDepth' && (
+        <>
+          <Dim x1={zx + 14} y1={yt} x2={zx + 14} y2={yt + sd} hl onWood />
+          <Txt x={zx + 20} y={yt + sd / 2 + 4} hl onWood>
+            {l('depth')}
+          </Txt>
+          <Txt x={12} y={150}>
+            {l('zeroFretDepthNote')}
+          </Txt>
+        </>
+      )}
+      {part === 'nutSlotWidth' && (
+        <>
+          <Line x1={x0 + nw} y1={yt} x2={x0 + nw} y2={yb + 26} hl />
+          <Line x1={x0} y1={yb} x2={x0} y2={yb + 26} hl />
+          <Dim x1={x0} y1={yb + 20} x2={x0 + nw} y2={yb + 20} hl />
+          <Txt x={x0 + nw + 8} y={yb + 24} hl>
+            {l('width')}
+          </Txt>
+        </>
+      )}
+      {part === 'nutSlotExtension' && (
+        <>
+          <Line x1={x0} y1={yb} x2={x0} y2={yb + 26} hl />
+          <Line x1={ns} y1={yt + nd} x2={ns} y2={yb + 26} hl />
+          <Dim x1={x0} y1={yb + 20} x2={ns} y2={yb + 20} hl />
+          <Txt x={ns + 8} y={yb + 24} hl>
+            {l('extension')}
+          </Txt>
+        </>
+      )}
+      {part === 'nutSlotDepth' && (
+        <>
+          <Line x1={x0 + nw} y1={yt} x2={x0 + nw + 30} y2={yt} hl />
+          <Dim x1={x0 + nw + 22} y1={yt} x2={x0 + nw + 22} y2={yt + nd} hl onWood />
+          <Line x1={x0 + nw} y1={yt + nd} x2={x0 + nw + 30} y2={yt + nd} hl />
+          <Txt x={x0 + nw + 34} y={yt + nd / 2 + 4} hl onWood>
+            {l('depthBelowCrown')}
+          </Txt>
+        </>
+      )}
+      <Txt x={8} y={20}>
+        {l('headstock')}
+      </Txt>
+      <Txt x={292} y={20} anchor="end">
+        {l('sideView')}
+      </Txt>
+    </>
+  );
+}
+
 function Binding({ l, dim }: { l: L; dim: boolean }) {
   const edge = (x: number) => 40 - (x - 10) * 0.02;
   const bw = 22;
@@ -724,6 +864,13 @@ const DRAWINGS: Record<HelpTopic, (l: L, t: (key: string) => string) => ReactNod
   fretLineDepth: (l) => <Slot l={l} hl="depth" groove />,
   fretSlotWidth: (l) => <Slot l={l} hl="width" groove={false} />,
   fretSlotDepth: (l) => <Slot l={l} hl="depth" groove={false} />,
+  zeroFret: (l) => <HeadEnd l={l} part="zeroFret" />,
+  zeroFretNutDistance: (l) => <HeadEnd l={l} part="zeroFretNutDistance" />,
+  zeroFretSlotDepth: (l) => <HeadEnd l={l} part="zeroFretSlotDepth" />,
+  nutSlot: (l) => <HeadEnd l={l} part="nutSlot" />,
+  nutSlotWidth: (l) => <HeadEnd l={l} part="nutSlotWidth" />,
+  nutSlotDepth: (l) => <HeadEnd l={l} part="nutSlotDepth" />,
+  nutSlotExtension: (l) => <HeadEnd l={l} part="nutSlotExtension" />,
   blindBinding: (l) => <Binding l={l} dim={false} />,
   bindingWidth: (l) => <Binding l={l} dim />,
   fixture: (l) => {

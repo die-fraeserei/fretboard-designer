@@ -5,7 +5,10 @@ import {
   type FretboardParams,
   type ValidationIssue,
 } from './params';
-import { boardLength, halfWidthAt } from './geometry/outline';
+import { boardEnd, boardStart, halfWidthAt, hasZeroFret } from './geometry/outline';
+import { nutSlotDepthRange } from './geometry/nut';
+import { nutSlotToolDiameter } from '../config/camStrategy';
+import { LIMITS } from '../config/limits';
 import { fretDistance } from './geometry/scale';
 import { radiusAt } from './geometry/surface';
 import { minStringGap } from './geometry/strings';
@@ -61,8 +64,11 @@ function validateResolved(p: FretboardParams): ValidationIssue[] {
   // Everything below needs a sane basic shape.
   if (issues.length > 0) return issues;
 
-  const yEnd = boardLength(p);
-  const minHalfWidth = Math.min(halfWidthAt(p, 0), halfWidthAt(p, yEnd));
+  if (validNut(p, issues)) return issues;
+
+  const yStart = boardStart(p);
+  const yEnd = boardEnd(p);
+  const minHalfWidth = Math.min(halfWidthAt(p, yStart), halfWidthAt(p, yEnd));
 
   // The taper may be extrapolated to zero or negative width for extreme inputs.
   if (minHalfWidth <= 0) {
@@ -90,12 +96,12 @@ function validateResolved(p: FretboardParams): ValidationIssue[] {
     });
   } else if (p.radiusAtNut !== null && p.radiusAt12 !== null) {
     // R(y) and hw(y) are both linear, so R − hw is minimal at one of the ends.
-    for (const y of [0, yEnd]) {
+    for (const y of [yStart, yEnd]) {
       const r = radiusAt(p, y)!;
       const hw = halfWidthAt(p, y);
       if (!(r > hw)) {
         issues.push({
-          field: y === 0 ? 'radiusAtNut' : 'radiusAt12',
+          field: y === yStart ? 'radiusAtNut' : 'radiusAt12',
           code: 'radiusTooSmall',
           values: { min: hw },
         });
@@ -137,6 +143,16 @@ function validateResolved(p: FretboardParams): ValidationIssue[] {
     }
   }
 
+  // The nut slot needs a flat bottom across the full width, without cutting through the board.
+  if (p.nutSlot && issues.every((i) => i.field !== 'radiusAtNut' && i.field !== 'radiusAt12')) {
+    const { min, max } = nutSlotDepthRange(p);
+    if (p.nutSlotDepth >= max) {
+      issues.push({ field: 'nutSlotDepth', code: 'slotDepthTooDeep', values: { max } });
+    } else if (p.nutSlotDepth <= min) {
+      issues.push({ field: 'nutSlotDepth', code: 'nutSlotTooShallow', values: { min } });
+    }
+  }
+
   if (p.blindBinding) {
     if (!(p.bindingWidth > 0)) {
       issues.push({ field: 'bindingWidth', code: 'mustBePositive' });
@@ -159,6 +175,47 @@ function validateResolved(p: FretboardParams): ValidationIssue[] {
   }
 
   return issues;
+}
+
+/**
+ * Zero fret and nut slot sizes (iteration 16). Returns true if a problem leaves the board's head end
+ * undefined, so the checks that need the whole board are skipped.
+ */
+function validNut(p: FretboardParams, issues: ValidationIssue[]): boolean {
+  const before = issues.length;
+  if (hasZeroFret(p)) {
+    if (p.zeroFretSlotDepth !== null) {
+      if (!(p.zeroFretSlotDepth > 0)) {
+        issues.push({ field: 'zeroFretSlotDepth', code: 'mustBePositive' });
+      } else if (p.zeroFretSlotDepth >= p.thickness) {
+        issues.push({
+          field: 'zeroFretSlotDepth',
+          code: 'slotDepthTooDeep',
+          values: { max: p.thickness },
+        });
+      }
+    }
+  }
+  if (p.nutSlot) {
+    // The nut slot is cut with a flat end mill (CAM operation F7): it must fit in.
+    const tool = nutSlotToolDiameter();
+    if (!(p.nutSlotWidth > 0)) issues.push({ field: 'nutSlotWidth', code: 'mustBePositive' });
+    else if (p.nutSlotWidth < tool) {
+      issues.push({ field: 'nutSlotWidth', code: 'nutSlotTooNarrow', values: { min: tool } });
+    }
+    if (!(p.nutSlotDepth > 0)) issues.push({ field: 'nutSlotDepth', code: 'mustBePositive' });
+    if (!(p.nutSlotExtension >= 0)) {
+      issues.push({ field: 'nutSlotExtension', code: 'mustNotBeNegative' });
+    }
+  }
+  if (hasZeroFret(p)) {
+    // Enough wood between the zero fret and the nut (limits.json), and the slot must not reach it.
+    const min = LIMITS.minZeroFretNutDistance;
+    if (!(p.zeroFretNutDistance >= min && p.zeroFretNutDistance > p.fretSlotWidth / 2)) {
+      issues.push({ field: 'zeroFretNutDistance', code: 'zeroFretTooClose', values: { min } });
+    }
+  }
+  return issues.length > before;
 }
 
 /** String count and gauges (iteration 15); returns true if the strings can be laid out. */

@@ -34,3 +34,21 @@ export function depthLevels(
     i === n - 1 ? bottom : even ? top - (depth * (i + 1)) / n : top - stepdown * (i + 1),
   );
 }
+
+/**
+ * Like `depthLevels`, with a last, thinner finishing level: roughing levels of at most `stepdown`
+ * down to `finish` above the bottom, then the bottom. Without a finishing step (0), or if the depth
+ * is not more than it, the result equals `depthLevels`.
+ */
+export function levelsWithFinish(
+  top: number,
+  bottom: number,
+  stepdown: number,
+  finish: number,
+  even: boolean,
+): number[] {
+  if (!(finish > 0) || top - bottom <= finish + 1e-9) {
+    return depthLevels(top, bottom, stepdown, even);
+  }
+  return [...depthLevels(top, bottom + finish, stepdown, even), bottom];
+}

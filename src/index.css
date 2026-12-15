@@ -1294,3 +1294,11 @@ input.switch:focus-visible {
   font-weight: 600;
   color: #666;
 }
+
+/* Nut slot (iteration 16): the rebate floor, lighter than the board. */
+.top-view .nut-slot {
+  fill: #8a5a37;
+  stroke: #2b1a0e;
+  stroke-width: 0.5px;
+  vector-effect: non-scaling-stroke;
+}

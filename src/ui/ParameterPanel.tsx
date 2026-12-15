@@ -81,6 +81,11 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
       ? `${t('params.fretLines')}`
       : t('params.fretless')
     : `${formatInputValue(params.fretSlotWidth, unit)} × ${formatInputValue(params.fretSlotDepth, unit)} ${unit}`;
+  const zeroFret = params.zeroFret && !params.fretless;
+  const nutSummary =
+    [zeroFret && t('params.zeroFret'), params.nutSlot && t('params.nutSlot')]
+      .filter(Boolean)
+      .join(' · ') || t('panel.nutPlain');
 
   return (
     <form
@@ -310,6 +315,60 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
           onChange={(v) => setParam('blindBinding', v)}
         />
         {params.blindBinding && num('bindingWidth', 'length', true)}
+      </Section>
+
+      <Section
+        id="head"
+        title={t('panel.nut')}
+        defaultOpen={false}
+        summary={nutSummary}
+        forceOpen={hasError(
+          'zeroFretNutDistance',
+          'zeroFretSlotDepth',
+          'nutSlotWidth',
+          'nutSlotDepth',
+          'nutSlotExtension',
+        )}
+      >
+        {/* Zero fret and nut slot (iteration 16). A fretless board has no zero fret. */}
+        {!params.fretless && (
+          <CheckboxField
+            label={t('params.zeroFret')}
+            help="zeroFret"
+            checked={params.zeroFret}
+            onChange={(v) => setParam('zeroFret', v)}
+          />
+        )}
+        {zeroFret && (
+          <>
+            {num('zeroFretNutDistance', 'length', true)}
+            {/* Shows the fret slot depth until a depth of its own is entered. */}
+            <NumberField
+              testId="param-zeroFretSlotDepth"
+              label={t('params.zeroFretSlotDepth')}
+              value={params.zeroFretSlotDepth ?? params.fretSlotDepth}
+              kind="length"
+              unit={unit}
+              wide
+              help="zeroFretSlotDepth"
+              errors={errors.zeroFretSlotDepth}
+              onChange={(v) => setParam('zeroFretSlotDepth', v)}
+            />
+          </>
+        )}
+        <CheckboxField
+          label={t('params.nutSlot')}
+          help="nutSlot"
+          checked={params.nutSlot}
+          onChange={(v) => setParam('nutSlot', v)}
+        />
+        {params.nutSlot && (
+          <>
+            {num('nutSlotWidth')}
+            {num('nutSlotDepth')}
+            {num('nutSlotExtension', 'length', true)}
+          </>
+        )}
       </Section>
 
       <Section

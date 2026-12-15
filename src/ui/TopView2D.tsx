@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState, type FocusEvent, type MouseEvent } fr
 import { useTranslation } from 'react-i18next';
 import type { FretboardGeometry } from '../core/fretboard';
 import { fretMeasures, type FretMeasures } from '../core/geometry/measures';
+import { halfWidthAt } from '../core/geometry/outline';
 import type { FretboardParams } from '../core/params';
 import { formatLength, type LengthUnit } from '../core/units';
 import { DEFAULT_DISPLAY, type DisplayOptions } from '../state/displayStore';
@@ -43,6 +44,10 @@ export function TopView2D({
   const [hover, setHover] = useState<Hover | null>(null);
   const measures = useMemo(() => fretMeasures(params, g.frets, g.slots), [params, g]);
   const hovered = hover ? measures.find((m) => m.number === hover.fret) : undefined;
+  // The zero fret (iteration 16): fret 0 at y = 0. The nut is at its front face, or else against
+  // the head end of the board.
+  const zero = g.slots.find((s) => s.fret === 0);
+  const nutY = g.nutSlot ? g.nutSlot.yEnd : g.start;
 
   const show = (fret: number) => (e: MouseEvent<SVGRectElement> | FocusEvent<SVGRectElement>) => {
     const wrap = wrapRef.current?.getBoundingClientRect();
@@ -55,19 +60,37 @@ export function TopView2D({
   /** Hit zone of each fret: from halfway to the previous fret (or the nut) to halfway to the next. */
   const zones = g.frets.map((f, i) => {
     const prev = i === 0 ? 0 : g.frets[i - 1]!.y;
-    const next = g.frets[i + 1]?.y ?? Math.min(g.length, f.y + (f.y - prev) / 2);
+    const next = g.frets[i + 1]?.y ?? Math.min(g.end, f.y + (f.y - prev) / 2);
     return { fret: f.number, y0: (prev + f.y) / 2, y1: (f.y + next) / 2 };
   });
+  if (zero) zones.unshift({ fret: 0, y0: nutY, y1: (g.frets[0]?.y ?? 2 * zero.width) / 2 });
   const hwZone = Math.max(g.stations.nut.width, g.stations.end.width) / 2;
-  const hoveredFret = hover ? g.frets.find((f) => f.number === hover.fret) : undefined;
+  const hwNut = g.stations.nut.width / 2;
+  const hoveredFret =
+    hover?.fret === 0
+      ? { line: { a: { x: -hwNut, y: 0 }, b: { x: hwNut, y: 0 } } }
+      : hover
+        ? g.frets.find((f) => f.number === hover.fret)
+        : undefined;
   const hwMax = Math.max(g.stations.nut.width, g.stations.end.width) / 2;
+  const x0 = g.start; // screen x of the head end (≤ 0)
   const viewBox = [
-    -MARGIN.left,
+    x0 - MARGIN.left,
     -hwMax - MARGIN.top,
     g.length + MARGIN.left + MARGIN.right,
     2 * hwMax + MARGIN.top + MARGIN.bottom,
   ].join(' ');
   const outline = g.outline.map((p) => `${p.x},${p.y}`).join(' ');
+  const nutSlot =
+    g.nutSlot &&
+    [
+      [-1, g.nutSlot.yStart],
+      [1, g.nutSlot.yStart],
+      [1, g.nutSlot.yEnd],
+      [-1, g.nutSlot.yEnd],
+    ]
+      .map(([side, y]) => `${side! * halfWidthAt(params, y!)},${y}`)
+      .join(' ');
   const dimY = hwMax + 15; // screen y of the length dimension line
 
   return (
@@ -82,14 +105,15 @@ export function TopView2D({
         {/* Board coordinates: screen x = board y, screen y = −board x. */}
         <g transform="matrix(0,-1,1,0,0,0)">
           <polygon className="board" points={outline} data-testid="board-outline" />
+          {nutSlot && <polygon className="nut-slot" points={nutSlot} data-testid="nut-slot" />}
           {display.centerline && (
             <line
               className="centerline"
               data-testid="centerline"
               x1={0}
-              y1={0}
+              y1={g.start}
               x2={0}
-              y2={g.length}
+              y2={g.end}
             />
           )}
           {g.slots.map((s) => (
@@ -140,6 +164,18 @@ export function TopView2D({
         </g>
 
         {/* Annotations in screen coordinates. */}
+        {display.fretNumbers && zero && (
+          <text
+            className="fret-number"
+            x={0}
+            y={hwMax + 5}
+            fontSize={FONT * 0.8}
+            textAnchor="middle"
+            data-testid="fret-number-0"
+          >
+            0
+          </text>
+        )}
         {display.fretNumbers &&
           g.frets.map((f) => (
             <text
@@ -155,11 +191,11 @@ export function TopView2D({
           ))}
         {display.measures && (
           <g className="dimension" data-testid="measures">
-            <line x1={0} y1={dimY} x2={g.length} y2={dimY} />
-            <line x1={0} y1={dimY - 2} x2={0} y2={dimY + 2} />
-            <line x1={g.length} y1={dimY - 2} x2={g.length} y2={dimY + 2} />
+            <line x1={x0} y1={dimY} x2={g.end} y2={dimY} />
+            <line x1={x0} y1={dimY - 2} x2={x0} y2={dimY + 2} />
+            <line x1={g.end} y1={dimY - 2} x2={g.end} y2={dimY + 2} />
             <text
-              x={g.length / 2}
+              x={(x0 + g.end) / 2}
               y={dimY - 1.5}
               fontSize={FONT}
               textAnchor="middle"
@@ -168,31 +204,31 @@ export function TopView2D({
               {formatLength(g.length, unit)}
             </text>
             <text
-              x={-7}
+              x={x0 - 7}
               y={0}
               fontSize={FONT}
               textAnchor="middle"
-              transform="rotate(-90 -7 0)"
+              transform={`rotate(-90 ${x0 - 7} 0)`}
               data-testid="dim-width-nut"
             >
               {formatLength(g.stations.nut.width, unit)}
             </text>
             <text
-              x={g.length + 6}
+              x={g.end + 6}
               y={0}
               fontSize={FONT}
               textAnchor="middle"
-              transform={`rotate(-90 ${g.length + 6} 0)`}
+              transform={`rotate(-90 ${g.end + 6} 0)`}
               data-testid="dim-width-end"
             >
               {formatLength(g.stations.end.width, unit)}
             </text>
           </g>
         )}
-        <text x={-MARGIN.left + 1} y={-hwMax - 2} fontSize={FONT * 0.8} className="side-label">
+        <text x={x0 - MARGIN.left + 1} y={-hwMax - 2} fontSize={FONT * 0.8} className="side-label">
           {t('view.treble')}
         </text>
-        <text x={-MARGIN.left + 1} y={hwMax + 5} fontSize={FONT * 0.8} className="side-label">
+        <text x={x0 - MARGIN.left + 1} y={hwMax + 5} fontSize={FONT * 0.8} className="side-label">
           {t('view.bass')}
         </text>
 
@@ -218,6 +254,16 @@ export function TopView2D({
           ))}
         </g>
       </svg>
+      {hover?.fret === 0 && zero && (
+        <ZeroFretCard
+          id={cardId}
+          depth={zero.depth}
+          toNut={-nutY}
+          unit={unit}
+          style={{ left: hover.x, top: hover.y }}
+          flip={hover.flip}
+        />
+      )}
       {hover && hovered && (
         <FretCard
           id={cardId}
@@ -227,6 +273,42 @@ export function TopView2D({
           flip={hover.flip}
         />
       )}
+    </div>
+  );
+}
+
+/** The card of the zero fret (iteration 16): its slot depth and the distance to the nut. */
+function ZeroFretCard({
+  id,
+  depth,
+  toNut,
+  unit,
+  style,
+  flip,
+}: {
+  id: string;
+  depth: number;
+  toNut: number;
+  unit: LengthUnit;
+  style: { left: number; top: number };
+  flip: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div
+      id={id}
+      role="tooltip"
+      className={flip ? 'fret-card flip' : 'fret-card'}
+      style={style}
+      data-testid="fret-card"
+    >
+      <p className="fret-card-title">{t('view.zeroFretLabel')}</p>
+      <dl>
+        <dt>{t('info.slotDepth')}</dt>
+        <dd>{formatLength(depth, unit)}</dd>
+        <dt>{t('info.toNut')}</dt>
+        <dd>{formatLength(toNut, unit)}</dd>
+      </dl>
     </div>
   );
 }

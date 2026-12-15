@@ -1,5 +1,7 @@
 import fc from 'fast-check';
 import { gaugesFor } from '../config/stringSets';
+import { LIMITS } from '../config/limits';
+import { nutSlotDepthRange } from './geometry/nut';
 import { spreadsFromWidths } from './geometry/widths';
 import {
   STRING_KEYS,
@@ -38,6 +40,15 @@ export const validParamsArb: fc.Arbitrary<FretboardParams> = fc
     stringCount: fc.integer({ min: 4, max: 8 }),
     stringSpacing: fc.constantFrom(...STRING_SPACINGS),
     widthMode: fc.constantFrom(...WIDTH_MODES),
+    zeroFret: fc.boolean(),
+    // Distance from the zero fret to the nut, above the minimum.
+    zeroFretWood: fc.double({ min: 0, max: 10, noNaN: true }),
+    ownZeroFretDepth: fc.boolean(),
+    nutSlot: fc.boolean(),
+    // At least the 2 mm cutter of the nut slot operation.
+    nutSlotWidth: fc.double({ min: 2, max: 8, noNaN: true }),
+    nutDepthRatio: fc.double({ min: 0.1, max: 0.9, noNaN: true }),
+    nutSlotExtension: fc.oneof(fc.constant(0), fc.double({ min: 0.5, max: 10, noNaN: true })),
   })
   .map((r): FretboardParams => {
     const widths = { widthAtNut: r.widthAtNut, widthAt12: r.widthAtNut + r.taper };
@@ -47,7 +58,7 @@ export const validParamsArb: fc.Arbitrary<FretboardParams> = fc
       edgeToBassString: r.edge,
       edgeToTrebleString: r.edge,
     });
-    return {
+    const p: FretboardParams = {
       instrumentType: 'custom',
       scaleLength: r.scaleLength,
       fretCount: r.fretCount,
@@ -72,7 +83,18 @@ export const validParamsArb: fc.Arbitrary<FretboardParams> = fc
       stringGauges: gaugesFor(r.stringCount),
       widthMode: r.widthMode,
       ...spreads,
+      zeroFret: r.zeroFret,
+      // At least the minimum of limits.json (2.5), which is more than half the widest slot.
+      zeroFretNutDistance: LIMITS.minZeroFretNutDistance + r.zeroFretWood,
+      zeroFretSlotDepth: r.ownZeroFretDepth ? r.thickness * r.depthRatio * 0.8 : null,
+      nutSlot: r.nutSlot,
+      nutSlotWidth: r.nutSlotWidth,
+      nutSlotDepth: 0,
+      nutSlotExtension: r.nutSlotExtension,
     };
+    // Between the crown rise (the bottom reaches both edges) and the crown thickness.
+    const { min, max } = nutSlotDepthRange(p);
+    return { ...p, nutSlotDepth: min + (max - min) * r.nutDepthRatio };
   });
 
 /** Params as stored before iteration 15: without the string parameters. */

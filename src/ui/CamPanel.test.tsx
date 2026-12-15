@@ -34,7 +34,7 @@ describe('CamPanel', () => {
 
   it('switches to the frontside program', async () => {
     renderPanel();
-    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (F1–F6)' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (F1–F7)' }));
     expect((await scene()).dataset.ops).toBe('F1b,F2,F3,F4,F5,F6');
     expect(screen.getByRole('checkbox', { name: /F2 Fret Slots – T18 Ø 0.60 mm/ })).toBeChecked();
   });
@@ -92,7 +92,7 @@ describe('CamPanel', () => {
 
   it('shows CAM issues instead of the preview', async () => {
     renderPanel({ ...paramsFromPreset('steel'), fretSlotWidth: 0.5 });
-    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (F1–F6)' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (F1–F7)' }));
     expect(screen.getByRole('alert')).toHaveTextContent('wider than the slot');
     expect(screen.queryByTestId('cam-scene-stub')).not.toBeInTheDocument();
   });
@@ -122,12 +122,12 @@ describe('CamPanel', () => {
   it('lists both setups in the browser; only the selected one can be edited', async () => {
     renderPanel();
     const browser = screen.getByRole('navigation', { name: 'Browser' });
-    const front = within(browser).getByRole('button', { name: 'Operations of Frontside (F1–F6)' });
+    const front = within(browser).getByRole('button', { name: 'Operations of Frontside (F1–F7)' });
     expect(front).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(front);
     expect(front).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('checkbox', { name: /F2 Fret Slots/ })).toBeDisabled();
-    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (F1–F6)' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Frontside (F1–F7)' }));
     expect(screen.getByRole('checkbox', { name: /F2 Fret Slots/ })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: /B2 Index Pins/ })).toBeDisabled();
     // Collapsing hides the operations of a setup.

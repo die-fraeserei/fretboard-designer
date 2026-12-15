@@ -105,7 +105,7 @@ describe('ExportMenu G-code', () => {
     renderMenu();
     await openMenu();
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'inch' }));
-    await userEvent.click(item('Frontside (F1–F6)'));
+    await userEvent.click(item('Frontside (F1–F7)'));
     const [name, data] = spy.mock.calls[0]!;
     expect(name).toBe('fretboard-steel-25.3937in-frontside.nc');
     expect(data).toContain('\nG20\n');
@@ -116,7 +116,7 @@ describe('ExportMenu G-code', () => {
     const spy = spyDownload();
     renderMenu({ ...steel, fretSlotWidth: 0.5 });
     await openMenu();
-    await userEvent.click(item('Frontside (F1–F6)'));
+    await userEvent.click(item('Frontside (F1–F7)'));
     expect(spy).not.toHaveBeenCalled();
     expect(screen.getByRole('menu')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(

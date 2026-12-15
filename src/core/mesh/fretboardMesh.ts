@@ -1,6 +1,7 @@
 import type { FretboardParams } from '../params';
-import { boardLength, halfWidthAt } from '../geometry/outline';
-import { slots as computeSlots, type Slot } from '../geometry/slots';
+import { boardEnd, boardStart, halfWidthAt } from '../geometry/outline';
+import { nutSlot } from '../geometry/nut';
+import { slots as computeSlots } from '../geometry/slots';
 import { surfaceZ } from '../geometry/surface';
 import type { TriangleMesh } from './types';
 
@@ -12,6 +13,21 @@ export interface MeshOptions {
 }
 
 type Vec3 = [number, number, number];
+
+/**
+ * A cavity in the top: a fret slot (bottom at a constant depth below the surface) or the nut slot
+ * (flat bottom, iteration 16). It spans the rows from `y0` to `y1`.
+ */
+interface Cavity {
+  y0: number;
+  y1: number;
+  blind: boolean;
+  /** Blind slots: the slot end, and the half width at the narrower slot edge. */
+  xMax: number;
+  hwNarrow: number;
+  /** Z of the bottom at a point whose top surface is at `z`. */
+  bottom: (z: number) => number;
+}
 
 /**
  * Builds a closed (watertight), consistently oriented triangle mesh of the fretboard with fret slot cavities.
@@ -30,13 +46,34 @@ type Vec3 = [number, number, number];
 export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}): TriangleMesh {
   const widthSegments = options.widthSegments ?? 24;
   const maxRowSpacing = options.maxRowSpacing ?? 10;
-  const yEnd = boardLength(p);
-  const slotList = computeSlots(p);
+  const yStart = boardStart(p);
+  const yEnd = boardEnd(p);
+  const cavities: Cavity[] = computeSlots(p).map((s) => ({
+    y0: s.y - s.width / 2,
+    y1: s.y + s.width / 2,
+    blind: s.blind,
+    xMax: s.xMax,
+    hwNarrow: Math.min(halfWidthAt(p, s.y - s.width / 2), halfWidthAt(p, s.y + s.width / 2)),
+    bottom: (z) => z - s.depth,
+  }));
+  const nut = nutSlot(p);
+  if (nut) {
+    cavities.push({
+      y0: nut.yStart,
+      y1: nut.yEnd,
+      blind: false,
+      xMax: 0,
+      hwNarrow: 0,
+      bottom: () => nut.bottomZ,
+    });
+  }
 
   // --- Rows (Y) -------------------------------------------------------------------------------------
-  const breaks = [0, yEnd];
-  for (const s of slotList) breaks.push(s.y - s.width / 2, s.y + s.width / 2);
+  // An open nut slot starts at the head end: its start is no extra break.
+  const breaks = [yStart, yEnd];
+  for (const c of cavities) breaks.push(c.y0, c.y1);
   breaks.sort((a, b) => a - b);
+  breaks.splice(1, breaks[1] === yStart ? 1 : 0);
   const rows: number[] = [];
   for (let k = 0; k < breaks.length - 1; k++) {
     const a = breaks[k]!;
@@ -47,19 +84,20 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
   }
   rows.push(yEnd);
 
-  // Slot per row cell (cell j lies between rows[j] and rows[j+1]).
-  const slotOfRow: (Slot | undefined)[] = new Array(rows.length - 1);
-  for (const s of slotList) {
-    const j = rows.indexOf(s.y - s.width / 2);
-    if (j < 0 || rows[j + 1] !== s.y + s.width / 2) throw new Error('Slot rows not found');
-    slotOfRow[j] = s;
+  // Cavity per row cell (cell j lies between rows[j] and rows[j+1]); the nut slot spans several.
+  const slotOfRow: (Cavity | undefined)[] = new Array(rows.length - 1);
+  for (const c of cavities) {
+    const j0 = rows.indexOf(c.y0);
+    const j1 = rows.indexOf(c.y1);
+    if (j0 < 0 || j1 <= j0) throw new Error('Slot rows not found');
+    for (let j = j0; j < j1; j++) slotOfRow[j] = c;
   }
 
   // --- Columns (U) ----------------------------------------------------------------------------------
   // Columns closer than COLUMN_SNAP (in u, i.e. well below 1 µm) are merged to avoid sliver triangles;
   // a blind slot end then uses the existing column. The board edges u = ±1 always stay exact.
   const COLUMN_SNAP = 1e-5;
-  const blindU = new Map<Slot, number>();
+  const blindU = new Map<Cavity, number>();
   const cols: number[] = [];
   const addColumn = (u: number): number => {
     const near = cols.find((c) => Math.abs(c - u) < COLUMN_SNAP);
@@ -68,18 +106,17 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     return u;
   };
   for (let i = 0; i <= widthSegments; i++) addColumn(-1 + (2 * i) / widthSegments);
-  for (const s of slotList) {
-    if (!s.blind) continue;
-    const hwNarrow = Math.min(halfWidthAt(p, s.y - s.width / 2), halfWidthAt(p, s.y + s.width / 2));
-    const u = addColumn(s.xMax / hwNarrow);
+  for (const c of cavities) {
+    if (!c.blind) continue;
+    const u = addColumn(c.xMax / c.hwNarrow);
     addColumn(-u);
-    blindU.set(s, u);
+    blindU.set(c, u);
   }
   const U = cols.sort((a, b) => a - b);
   const nu = U.length - 1;
   const nv = rows.length - 1;
 
-  const isSlotCell = (i: number, j: number): Slot | undefined => {
+  const isSlotCell = (i: number, j: number): Cavity | undefined => {
     if (i < 0 || j < 0 || i >= nu || j >= nv) return undefined;
     const s = slotOfRow[j];
     if (!s) return undefined;
@@ -108,7 +145,7 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
       const z = surfaceZ(p, x, y);
       const g = gridIndex(i, j);
       let solid = false;
-      let slot: Slot | undefined;
+      let slot: Cavity | undefined;
       for (const [ci, cj] of [
         [i - 1, j - 1],
         [i, j - 1],
@@ -121,7 +158,7 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
         else solid = true;
       }
       if (solid) T[g] = addVertex([x, y, z]);
-      if (slot) B[g] = addVertex([x, y, z - slot.depth]);
+      if (slot) B[g] = addVertex([x, y, slot.bottom(z)]);
       D[g] = addVertex([x, y, 0]);
     }
   }

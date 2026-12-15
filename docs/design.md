@@ -130,6 +130,9 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
     §6.2). Fixed widths shows the widths at the nut and the 12th fret; string spacing shows the spreads at the nut
     and the saddle, the string count, the distribution, the string set and one gauge field per string. The edge
     distances belong to both modes and come last.
+  - **Nut & zero fret** (iteration 16, collapsed by default): switches for the zero fret and the nut slot, each with
+    its sizes below it when on (nut slot: width, depth, extension before it; §6.11). The zero-fret slot depth shows the fret slot depth until a depth of its own is entered; a fretless board
+    shows no zero fret.
   - **Two-column grid:** related values are paired (scale length | frets, width at nut | 12th fret, the two edge
     distances, radius at nut | 12th fret, slot width | depth). Long or unpaired fields span both columns.
 - **Header:**
@@ -211,6 +214,7 @@ This convention is fixed and used everywhere: geometry, the 3D view, DXF/STL and
 | Width from                        | widths                 | widths              | widths                   |
 | Strings / distribution            | 6 / equal              | 6 / equal           | 4 / equal                |
 | String set (gauges, §6.3)         | normal tension (28–43) | Light (12–53)       | 4-string medium (45–105) |
+| Zero fret / nut slot (§6.11)      | off / off              | off / off           | off / off                |
 
 All values are in mm. Values marked `*` were not given in the requirements; they are proposed defaults. The bass preset
 is a Precision-style 34" board, chosen by the author on 2026-12-10. At about 607 mm it is longer than the current
@@ -326,6 +330,8 @@ board edges. They are used for the preview and for validation, e.g. to check tha
   slot runs through both edges.
 - The slot bottom is at `z = surfaceZ(x, y_n) − depth`. At the edges this is `T − depth`, so validation requires
   `depth < T`.
+- With a **zero fret** (§6.11) the slots start with the zero-fret slot: fret 0 at y = 0, same width, its own depth if
+  set.
 
 ### 6.6 Validation
 
@@ -345,6 +351,15 @@ interpolation values in mm. The rules are:
 - Blind binding width must be positive and smaller than the narrowest half width.
 - Slots (fret slots, or fret lines on fretless boards) must not overlap: their width must be smaller than the smallest fret spacing, which is between the last two frets.
 - The extra length after the last fret must be more than half the slot width, so the last slot ends inside the board. A fretless board without lines has no minimum.
+- **Zero fret and nut slot** (iteration 16, §6.11), only when switched on:
+  - the distance from the zero fret to the nut must be at least `minZeroFretNutDistance` from
+    `src/config/limits.json` (2.5 mm), so the wood between them does not break when the fret is hammered in, and
+    more than half the slot width (`zeroFretTooClose`); its own slot depth must be positive and less than `T`;
+  - the extension before the nut slot must not be negative;
+  - the nut slot must be at least as wide as the cutter of the nut slot operation (2 mm, `nutSlotTooNarrow`; taken
+    from `cam-strategy.json`);
+  - the nut slot depth must be more than the crown rise at the nut face, so the flat bottom reaches both edges
+    (`nutSlotTooShallow`), and less than the crown thickness there.
 
 ### 6.7 Module layout (iteration 1)
 
@@ -389,7 +404,33 @@ configurable width and depth at the fret positions.
   - The mesh volume (divergence theorem) matches the **analytic volume** (`core/geometry/volume.ts`: the exact section area of the circular arc, integrated with Simpson's rule, minus `depth × slot footprint`). It matches to 1e-6 for flat boards and 1e-3 for radiused boards (chord error). A convergence test checks that the error shrinks as the resolution grows.
   - All of this also runs as a property test over random valid parameter sets.
 
-### 6.10 Profiles
+### 6.11 Zero fret and nut slot (iteration 16)
+
+Decided by the author on 2026-12-15. Both are independent switches; together they are the common electric zero-fret
+layout.
+
+- **y = 0 stays the scale origin**: the zero fret, or without one the nut's front face. The frets do not move. A zero fret
+  or a nut slot extends the board **before** y = 0 (`boardStart(p)` ≤ 0, `geometry.start`); the outline, radius,
+  strings and crown are extrapolated there like at the other end. `geometry.length` is the total length
+  `end − start`.
+- **Zero fret** (`zeroFret`, ignored on fretless boards): a fret slot at y = 0 with the fret slot width
+  (`slots()` fret 0). Its depth is `zeroFretSlotDepth`, or the fret slot depth when that is `null`, the default. The
+  field "Zero-fret slot depth" shows the fret slot depth (and follows it) until a depth of its own is entered. `zeroFretNutDistance` (UI: "Distance to nut", default 3) is the distance from the zero-fret centre to the
+  nut's front face, at least `minZeroFretNutDistance` (2.5, `src/config/limits.json`; decided on 2026-12-15).
+  Without a nut slot the nut stands against the head end, so the board starts that distance before the zero fret.
+- **Nut slot** (`nutSlot`): a slot across the full width near the head end, open at both edges, with a **flat
+  bottom**. Its wall towards the body is the nut's front face.
+  - `nutSlotExtension` (default 0, added on 2026-12-15) leaves wood before the slot, towards the head. At 0 the slot
+    is open at the head end (a rebate); otherwise it has a second wall there (`headWall`) and the nut sits in a groove.
+  - Width along the neck `nutSlotWidth` (default 4.8 ≈ 3/16"), depth `nutSlotDepth` (default 3) below the **crown at
+    the front face**, so the bottom is at `crownThickness(y_face) − depth` (`geometry/nut.ts`).
+  - The front face is at y = 0 without a zero fret, and at `−zeroFretNutDistance` with one. The slot reaches
+    `nutSlotWidth` before the face, and the board starts `nutSlotExtension` before the slot.
+- The mesh (STL, 3D view) cuts the nut slot as a cavity with a flat bottom; the volume subtracts it exactly.
+- Top view: the zero fret is labelled "0". Hovering it (from the nut to halfway to fret 1) shows its slot depth and the
+  distance to the nut: to the nut's front face with a nut slot, otherwise to the head end of the board, where the nut
+  stands.
+- Data from before has neither (`completeParams`).
 
 `core/geometry/section.ts` computes the board profile (without slots) at a position y. The UI shows the profiles at the nut, the 12th fret and the board end at true scale, all with the same scale. Each shows its crown thickness, width and edge thickness.
 
@@ -409,6 +450,7 @@ File names look like `fretboard-<type>-<scale><unit>.<ext>`, e.g. `fretboard-ste
 | ------------------ | --------------------------------------------------------------------------- | ------------ |
 | `OUTLINE`          | closed board outline                                                        | 7            |
 | `SLOTS`            | closed rectangle per slot (fret slots or fret lines, incl. blind binding)   | 1 (red)      |
+| `NUT_SLOT`         | the nut slot as a closed outline (iteration 16, §6.11)                      | 30           |
 | `SLOT_CENTERLINES` | one line per slot along its centre (e.g. for a slot cut with a single pass) | 6            |
 | `FRET_POSITIONS`   | fret lines on a plain fretless board (reference only)                       | 3            |
 | `CENTERLINE`       | board centerline                                                            | 5            |
@@ -578,24 +620,24 @@ finishing ≤ max stepdown). `buildCamConfig` combines the selected fixture and 
 Each entry of `fixtures[]` has an `id` and the keys below (shown for the guitar fixture, `fixtures[0]`); each entry of
 `materials[]` has an `id` and its facing stepdowns.
 
-| Key                              | Value                            | Meaning                                                                                                                                                                                                    |
-| -------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                        | `2`                              | Schema version of the file (2: fixture and material lists).                                                                                                                                                |
-| `units`                          | `mm`                             | Unit of all values in this file. The G-code output unit is chosen separately.                                                                                                                              |
-| `wcs.workOffset`                 | `G54`                            | Work offset used in both setups. Fusion WCS offset 0 equals G54.                                                                                                                                           |
-| `wcs.programNumber`              | `1001`                           | Program number (`O1001`), as in Fusion.                                                                                                                                                                    |
-| `machine.rapidFeedrate`          | `5000`                           | Rapid traverse rate in mm/min, only used for the time estimates in the CAM tab (§8.9). 5000 is the `highFeedrate` of the Fusion MASSO post; set it to the machine's real rapid rate.                       |
-| `fixture.id`, `fixture.name`     | `guitar`, `Fretboard_Fixture v1` | Id (stored in the job) and name, as in Fusion. The name appears in the CAM tab and the G-code notes.                                                                                                       |
-| `fixture.sizeX/Y/Z`              | `150 / 534.51 / 20`              | Fixture plate size. **Workpiece zero** is the corner of the fixture top at X 0, Y 0, which is the bass-side, body-end corner. Z 0 is the fixture top, which is also the glue face in the frontside setup.  |
-| `fixture.nut.x`, `fixture.nut.y` | `75.0`, `494.51`                 | **Distance from workpiece zero to the nut-side end of the board, on the centerline.** The board centerline is at X = 75.0.                                                                                 |
-| `fixture.boardDirection`         | `-Y`                             | Going from the nut toward the body is machine −Y. So `Y_machine = nut.y − y_board`.                                                                                                                        |
-| `fixture.trebleSide`             | `+X`                             | In the frontside setup the treble edge is at +X ("Contour Right"). So `X_machine = nut.x + x_board`.                                                                                                       |
-| `fixture.indexPins.diameter`     | `6`                              | Diameter of the pins and holes. The holes are drilled with T1, the 6 mm flat end mill.                                                                                                                     |
-| `fixture.indexPins.depthInBoard` | `3.5`                            | Depth of the blind pin holes in the glue face. The fixture holes go all the way through (20 mm).                                                                                                           |
-| `fixture.indexPins.positions[]`  | see file                         | Pin centres in machine coordinates (frontside). Relative to the nut they are at (±13.0, 13.65) and (±15.859, 356.518). They are symmetric about the centerline, so the holes still line up after the flip. |
-| `stock.sideOffset`               | `10`                             | The blank extends this far beyond the board's bounding box on every side (as the stock of the Fusion backside setup). Used for the facing area and the minimum blank size in the setup notes.              |
-| `materials[]`                    | see below                        | `ebony` 1 / 0.5, `rosewood` 1 / 0.5, `maple` 1.5 / 0.5: `facingMaxStepdown` / `facingFinishingStepdown` (mm). The names are translated (`materials.<id>`).                                                 |
-| `jobDefaults`                    | see below                        | `fixture: guitar`, `material: ebony`, `blankThickness: 9`, `backsideAllowance: 1`: the job parameters of a new design (§8.11).                                                                             |
+| Key                              | Value                            | Meaning                                                                                                                                                                                                                                      |
+| -------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                        | `2`                              | Schema version of the file (2: fixture and material lists).                                                                                                                                                                                  |
+| `units`                          | `mm`                             | Unit of all values in this file. The G-code output unit is chosen separately.                                                                                                                                                                |
+| `wcs.workOffset`                 | `G54`                            | Work offset used in both setups. Fusion WCS offset 0 equals G54.                                                                                                                                                                             |
+| `wcs.programNumber`              | `1001`                           | Program number (`O1001`), as in Fusion.                                                                                                                                                                                                      |
+| `machine.rapidFeedrate`          | `5000`                           | Rapid traverse rate in mm/min, only used for the time estimates in the CAM tab (§8.9). 5000 is the `highFeedrate` of the Fusion MASSO post; set it to the machine's real rapid rate.                                                         |
+| `fixture.id`, `fixture.name`     | `guitar`, `Fretboard_Fixture v1` | Id (stored in the job) and name, as in Fusion. The name appears in the CAM tab and the G-code notes.                                                                                                                                         |
+| `fixture.sizeX/Y/Z`              | `150 / 534.51 / 20`              | Fixture plate size. **Workpiece zero** is the corner of the fixture top at X 0, Y 0, which is the bass-side, body-end corner. Z 0 is the fixture top, which is also the glue face in the frontside setup.                                    |
+| `fixture.nut.x`, `fixture.nut.y` | `75.0`, `494.51`                 | **Distance from workpiece zero to the nut-side end of the board, on the centerline.** The board centerline is at X = 75.0. Since iteration 16 this is the scale origin (y = 0); a zero fret or nut slot extends the board beyond it (§6.11). |
+| `fixture.boardDirection`         | `-Y`                             | Going from the nut toward the body is machine −Y. So `Y_machine = nut.y − y_board`.                                                                                                                                                          |
+| `fixture.trebleSide`             | `+X`                             | In the frontside setup the treble edge is at +X ("Contour Right"). So `X_machine = nut.x + x_board`.                                                                                                                                         |
+| `fixture.indexPins.diameter`     | `6`                              | Diameter of the pins and holes. The holes are drilled with T1, the 6 mm flat end mill.                                                                                                                                                       |
+| `fixture.indexPins.depthInBoard` | `3.5`                            | Depth of the blind pin holes in the glue face. The fixture holes go all the way through (20 mm).                                                                                                                                             |
+| `fixture.indexPins.positions[]`  | see file                         | Pin centres in machine coordinates (frontside). Relative to the nut they are at (±13.0, 13.65) and (±15.859, 356.518). They are symmetric about the centerline, so the holes still line up after the flip.                                   |
+| `stock.sideOffset`               | `10`                             | The blank extends this far beyond the board's bounding box on every side (as the stock of the Fusion backside setup). Used for the facing area and the minimum blank size in the setup notes.                                                |
+| `materials[]`                    | see below                        | `ebony` 1 / 0.5, `rosewood` 1 / 0.5, `maple` 1.5 / 0.5: `facingMaxStepdown` / `facingFinishingStepdown` (mm). The names are translated (`materials.<id>`).                                                                                   |
+| `jobDefaults`                    | see below                        | `fixture: guitar`, `material: ebony`, `blankThickness: 9`, `backsideAllowance: 1`: the job parameters of a new design (§8.11).                                                                                                               |
 
 The pins belong to the **fixture**, not to the design, so their machine positions never change. Depending on the scale
 length, a pin can end up under a fret slot. This is accepted and **not validated** (decision 9 in §8.6).
@@ -621,6 +663,7 @@ symmetric about X 75.0, so this was treated as a modelling artefact and 75.0 is 
 | 1   | 6 mm flat       | flat end mill | 6   | 2      | 18           | 24000 |
 | 9   | 8mm ball end    | ball end mill | 8   | 2      | 18           | 24000 |
 | 18  | 0.6mm flat end  | flat end mill | 0.6 | 2      | 3            | 24000 |
+| 14  | 2mm flat end    | flat end mill | 2   | 2      | 6            | 24000 |
 
 Diameters and lengths are in mm. All tools turn clockwise.
 
@@ -630,18 +673,19 @@ Operations run in the order listed, setup by setup. Lengths are in mm, feeds in 
 `src/config/cam-strategy.json` and run `npm run docs:cam`. A unit test fails if this section and the JSON file
 differ, and the schema rejects stock to leave on operations that are not marked as roughing (§8.6).
 
-| #   | Setup               | Operation         | Strategy                        | T#  | RPM   | Feed cut / plunge / ramp      | What it does                                                                                                     | Depth (top → bottom)                                 | Stepdown                                     | Stepover                     | Entry / leads                                                       | Leave (radial / axial) |
-| --- | ------------------- | ----------------- | ------------------------------- | --- | ----- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- | ---------------------- |
-| B1  | Fretboard Backside  | Planer            | face                            | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Faces the glue side flat across the whole stock, down to the facing target (§8.6).                               | stock top → facing target (§8.6)                     | ≤ 1 + finishing 0.5 (`material` in cam.json) | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
-| B2  | Fretboard Backside  | Index Pins        | drill                           | 1   | 24000 | – / 1000 / –                  | Drills the index pin holes (tool Ø = pin Ø) with a plain drilling cycle.                                         | hole top → pin hole depth (`indexPins.depthInBoard`) | one level                                    | –                            | –                                                                   | 0 / 0                  |
-| B3  | Fretboard Backside  | Rough Contour     | 2D contour (roughing)           | 1   | 24000 | 1500 / 500 / 1500             | Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours.         | stock top → fixture top (Z 0)                        | one level                                    | –                            | profile ramp 2°, ≤ 3 per ramp                                       | 3 / 0                  |
-| F1a | Fretboard Frontside | Face Front        | face (flat boards only)         | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Flat boards: faces the playing surface down to the edge thickness, removing the backside allowance.              | stock top → surface                                  | ≤ 0.5, even levels                           | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
-| F1b | Fretboard Frontside | Fretboard Radius  | parallel (radiused boards only) | 9   | 24000 | 2000 / 500 / 1000             | Radiused boards: machines the radius (or compound radius) with parallel passes, removing the backside allowance. | stock top → surface                                  | one level                                    | 0.75, passes along Y, zigzag | lead arcs R 0.8; tool centre within the outline + 1.5               | 0 / 0                  |
-| F2  | Fretboard Frontside | Fret Slots        | slot                            | 18  | 24000 | 1000 / 333 / 1000             | Cuts the fret slots at constant depth below the radiused surface; blind slots stop at the binding.               | surface → slot depth below the surface               | ≤ 0.5                                        | –                            | profile ramp 2°, ≤ 0.75 per ramp; retract 1; feed height 0.5        | 0 / 0                  |
-| F3  | Fretboard Frontside | Contour Soundhole | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the body end of the board as an open contour.                                                               | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
-| F4  | Fretboard Frontside | Contour Saddle    | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the nut end of the board as an open contour.                                                                | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
-| F5  | Fretboard Frontside | Contour Right     | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the treble edge (+X) as an open contour.                                                                    | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
-| F6  | Fretboard Frontside | Contour Left      | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the bass edge (−X) as an open contour.                                                                      | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
+| #   | Setup               | Operation         | Strategy                        | T#  | RPM   | Feed cut / plunge / ramp      | What it does                                                                                                                                | Depth (top → bottom)                                 | Stepdown                                     | Stepover                     | Entry / leads                                                       | Leave (radial / axial) |
+| --- | ------------------- | ----------------- | ------------------------------- | --- | ----- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- | ---------------------- |
+| B1  | Fretboard Backside  | Planer            | face                            | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Faces the glue side flat across the whole stock, down to the facing target (§8.6).                                                          | stock top → facing target (§8.6)                     | ≤ 1 + finishing 0.5 (`material` in cam.json) | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
+| B2  | Fretboard Backside  | Index Pins        | drill                           | 1   | 24000 | – / 1000 / –                  | Drills the index pin holes (tool Ø = pin Ø) with a plain drilling cycle.                                                                    | hole top → pin hole depth (`indexPins.depthInBoard`) | one level                                    | –                            | –                                                                   | 0 / 0                  |
+| B3  | Fretboard Backside  | Rough Contour     | 2D contour (roughing)           | 1   | 24000 | 1500 / 500 / 1500             | Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours.                                    | stock top → fixture top (Z 0)                        | one level                                    | –                            | profile ramp 2°, ≤ 3 per ramp                                       | 3 / 0                  |
+| F1a | Fretboard Frontside | Face Front        | face (flat boards only)         | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Flat boards: faces the playing surface down to the edge thickness, removing the backside allowance.                                         | stock top → surface                                  | ≤ 0.5, even levels                           | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
+| F1b | Fretboard Frontside | Fretboard Radius  | parallel (radiused boards only) | 9   | 24000 | 2000 / 500 / 1000             | Radiused boards: machines the radius (or compound radius) with parallel passes, removing the backside allowance.                            | stock top → surface                                  | one level                                    | 0.75, passes along Y, zigzag | lead arcs R 0.8; tool centre within the outline + 1.5               | 0 / 0                  |
+| F2  | Fretboard Frontside | Fret Slots        | slot                            | 18  | 24000 | 1000 / 333 / 1000             | Cuts the fret slots at constant depth below the radiused surface; blind slots stop at the binding.                                          | surface → slot depth below the surface               | ≤ 0.5                                        | –                            | profile ramp 2°, ≤ 0.75 per ramp; retract 1; feed height 0.5        | 0 / 0                  |
+| F7  | Fretboard Frontside | Nut Slot          | 2D pocket                       | 14  | 24000 | 800 / 250 / –                 | Clears the nut slot at the head end (only boards with a nut slot): zigzag passes across the board, the last one along the nut's front face. | surface → nut slot bottom (flat)                     | ≤ 2 + finishing 0.5                          | 1, passes along X, zigzag    | plunges outside the part; extended 5 at both ends                   | 0 / 0                  |
+| F3  | Fretboard Frontside | Contour Soundhole | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the body end of the board as an open contour.                                                                                          | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
+| F4  | Fretboard Frontside | Contour Saddle    | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the nut end of the board as an open contour.                                                                                           | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
+| F5  | Fretboard Frontside | Contour Right     | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the treble edge (+X) as an open contour.                                                                                               | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
+| F6  | Fretboard Frontside | Contour Left      | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the bass edge (−X) as an open contour.                                                                                                 | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
 
 Defaults for all operations:
 
@@ -732,7 +776,7 @@ change, and review the diff.
 ### 8.9 Toolpath visualization (iteration 7)
 
 The **CAM** tab (next to Top view and 3D view) previews the programs of one setup at a time: **Backside (B1–B3)** or
-**Frontside (F1–F6)**.
+**Frontside (F1–F7)**.
 
 - **Source:** `core/cam/preview.ts` posts the program **in mm** with the MASSO post and interprets it with the G-code
   simulator, so the preview shows exactly what the machine receives (rounding included). Moves to and from machine home
@@ -796,8 +840,23 @@ author on 2026-12-10):
    - The through-slot run-outs (r + 1 = 1.3 mm beyond the edge) stay inside the area surfaced by the ball.
 2. **F2 fret slots**, unchanged (§8.1). On a fretless board the slots are the fret lines; without fret lines F2 is
    skipped and the rest of the program still runs. After F1 the surface is at its final height, so the slot entry ("plunge onto the
-   surface") no longer meets the 1 mm backside allowance.
-3. **F3–F6 outline contours** (body end, nut, treble edge, bass edge) with the 6 mm flat end mill, each edge as an
+   surface") no longer meets the 1 mm backside allowance. The zero-fret slot (§6.11) is one more slot, at its own
+   depth; the flute length check uses the deepest slot.
+3. **F7 nut slot** (iteration 16, only boards with a nut slot; decided by the author on 2026-12-15). It runs after F2
+   and before the contours, so its passes exit into waste that F3–F6 cut away, not across a finished edge. The id F7
+   keeps the existing ids (and the golden files) unchanged.
+   - Tool **T14, 2 mm flat end mill**. Flute length, rpm and feeds (6 mm, 24000 rpm, 800 / 250 mm/min) are assumed
+     values, to be checked against the reference document in Fusion.
+   - Depth from the highest crown over the slot down to the flat bottom: levels of **2 mm**, then a **0.5 mm finishing
+     step** (`depth.stepdown`, `depth.finishingStepdown`; `levelsWithFinish`).
+   - Per level, zigzag passes **along X** (across the board), 1 mm apart, from the head side to the last pass one tool
+     radius before the nut face, which leaves the wall. An open slot starts with the tool centre on the board end;
+     with an extension before the slot, the first pass is one tool radius after the head-side wall. The passes reach `extension`
+     (5) + r beyond the widest edge, so each level plunges outside the front stock and the steps between passes are in
+     the air.
+   - A nut slot narrower than the tool is a parameter error (§6.6); a depth beyond the flute length is
+     `slotDeeperThanFlute`.
+4. **F3–F6 outline contours** (body end, nut, treble edge, bass edge) with the 6 mm flat end mill, each edge as an
    **open contour**:
    - The edge is extended by `extension` at both ends (10 at the ends, 5 at the sides) and run in the **climb
      direction**: clockwise around the board, seen from above. The tool stays on the outside at the tool radius.
@@ -810,7 +869,7 @@ author on 2026-12-10):
      cut away. This is why the ends are cut first.
    - Lead arcs (`leadRadius`) are not output, because the IR has no arcs. Since every pass starts in the air, beyond the
      extension, a straight lead-in is sufficient.
-4. The contours cut through the board. The program notes say to secure it with the index pins and double-sided tape
+5. The contours cut through the board. The program notes say to secure it with the index pins and double-sided tape
    before running them.
 
 The **front stock** (`frontStockOutline`) is the board outline offset by the radial stock that B3 leaves (3 mm, mitred
@@ -832,7 +891,9 @@ Tests (`core/cam/frontside.test.ts`, on the posted G-code):
   Z 0.
 
 `job.test.ts` checks the fret slot invariants on the F2 section alone. The golden file is
-`core/cam/__golden__/steel-frontside.nc`.
+`core/cam/__golden__/steel-frontside.nc`. `nutSlot.test.ts` checks F7: order, tool, levels (≤ 2 mm, 0.5 mm finishing
+step to the bottom), passes from the head end to one radius before the nut face, plunges outside the stock, the
+zero-fret slot depth in F2, and the flute length and fixture checks.
 
 ### 8.11 Material & blank parameters (iteration 11)
 
@@ -971,8 +1032,8 @@ npm run build && npm run preview
 | 13  | Presets as JSON files with a preset config, download current parameters as preset, fret hover measures                    | done   |
 | 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | done   |
 | 15  | Strings: string count, spacing engine, 12-string                                                                          | done   |
-| 16  | Zero fret and nut slot for electric boards                                                                                | next   |
-| 17  | Fanned frets                                                                                                              | open   |
+| 16  | Zero fret and nut slot for electric boards                                                                                | done   |
+| 17  | Fanned frets                                                                                                              | next   |
 | 18  | Dot inlays and complex inlay positioning                                                                                  | open   |
 | 19  | Side dots (separate CAM setup)                                                                                            | open   |
 | 20  | CAM: simulation at real feedrate, configurable max feedrates                                                              | open   |
@@ -1039,9 +1100,17 @@ Done; see §6.3 (strings, string sets), §3.2 (display panel) and §7.1 (DXF lay
 
 #### Iteration 16: zero fret and nut slot
 
-- **Zero fret:** a fret slot at the nut position, with a variable board length before it.
-- **Nut slot** for electric guitar boards: a pocket at the nut end of the board.
-- Open: the zero-fret slot width; the nut slot size, the tool, and which setup cuts it.
+Done; see §6.11 (geometry), §6.6 (validation), §7.1 (`NUT_SLOT` layer) and §8.10 (F7). Decided on 2026-12-15:
+
+- Zero fret and nut slot are independent switches in a new section "Nut & zero fret".
+- Zero fret: the fret slot width; the depth defaults to the fret slot depth and can be set on its own. CAM cuts it in
+  F2 at that depth. Its distance to the nut is a parameter, at least 2.5 mm (`src/config/limits.json`).
+- Nut slot: a slot across the full width with a flat bottom (width along the neck and depth below the crown), with an
+  optional extension (wood) before it towards the head; without one it is open at the head end.
+- CAM: a new frontside operation F7 with a 2 mm flat end mill (T14), 2 mm stepdowns and a 0.5 mm finishing step. A nut
+  slot narrower than 2 mm is an error.
+- The fixture's `nut` point stays the scale origin; the head end extends beyond it, into the room at the fixture end
+  (`boardExceedsFixtureHead` if it does not fit).
 
 #### Iteration 17: fanned frets
 
@@ -1081,6 +1150,15 @@ Done; see §6.3 (strings, string sets), §3.2 (display panel) and §7.1 (DXF lay
 
 - [x] Merge "width" and "Strings" section. Width should be default strategy. Strings is a different strategy for calculating the width. Either or show. (done in iteration 15, §6.2)
 - [ ] Show radius in profiles
+- [ ] Improve measures in top view
+  - show distances to nut
+  - nut width
+  - distance zero fret to nut
+  - length of individual frets (distance to previous fret)
+  - overall fretboard length
+  - width at nut
+  - width at 12th fret
+- [ ] Remove profiles in CAM view
 - [ ] Improve visualization of the "Display" panel. Should use same style as parameters panel
 - [ ] Group parameters into standard and advanced settings. Make first impression much simpler and allow to dig deeper upon demand
 - [ ] Allow managing multiple, properly rendered fixtures from an export fil

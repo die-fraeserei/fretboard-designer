@@ -17,6 +17,12 @@ function renderView(
   return r.geometry;
 }
 
+function renderLength(preset: string): number {
+  const r = computeFretboard(paramsFromPreset(preset));
+  if (!r.ok) throw new Error('invalid params');
+  return r.geometry.length;
+}
+
 describe('TopView2D', () => {
   it('draws the outline, one slot per fret and all strings', () => {
     const g = renderView(paramsFromPreset('nylon'));
@@ -108,5 +114,33 @@ describe('TopView2D', () => {
     expect(screen.queryByTestId('string')).not.toBeInTheDocument();
     expect(screen.getByTestId('centerline')).toBeInTheDocument();
     expect(screen.getByTestId('measures')).toBeInTheDocument();
+  });
+
+  it('draws the nut slot and the zero-fret slot, and measures from the head end', () => {
+    const g = renderView(paramsFromPreset('steel', { zeroFret: true, nutSlot: true }));
+    expect(screen.getAllByTestId('fret-slot')).toHaveLength(21);
+    const points = screen.getByTestId('nut-slot').getAttribute('points')!.split(' ');
+    expect(points.map((pt) => Number(pt.split(',')[1]))).toEqual([-7.8, -7.8, -3, -3]);
+    expect(screen.getByTestId('dim-length')).toHaveTextContent(`${g.length.toFixed(2)} mm`);
+    expect(g.length).toBeCloseTo(renderLength('steel') + 7.8, 9);
+  });
+
+  it('labels the zero fret 0 and shows its slot depth and distance to the nut on hover', () => {
+    renderView(paramsFromPreset('steel', { zeroFret: true, zeroFretSlotDepth: 3, nutSlot: true }));
+    expect(screen.getByTestId('fret-number-0')).toHaveTextContent('0');
+    const zone = screen.getByLabelText('Fret 0');
+    fireEvent.mouseEnter(zone);
+    const card = screen.getByTestId('fret-card');
+    expect(within(card).getByText('Zero fret (0)')).toBeInTheDocument();
+    expect(card).toHaveTextContent('Slot depth3.00 mm');
+    expect(card).toHaveTextContent('Distance to nut3.00 mm');
+    fireEvent.mouseLeave(zone);
+    expect(screen.queryByTestId('fret-card')).not.toBeInTheDocument();
+  });
+
+  it('measures the zero fret to the head end without a nut slot', () => {
+    renderView(paramsFromPreset('steel', { zeroFret: true, zeroFretNutDistance: 10 }));
+    fireEvent.mouseEnter(screen.getByLabelText('Fret 0'));
+    expect(screen.getByTestId('fret-card')).toHaveTextContent('Distance to nut10.00 mm');
   });
 });

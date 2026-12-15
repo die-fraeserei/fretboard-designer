@@ -55,6 +55,29 @@ export interface FretboardParams {
   stringSpacing: StringSpacing;
   /** String diameters in mm, from string 1 (the highest, treble side) to the lowest (bass side). */
   stringGauges: number[];
+  /**
+   * Zero fret (iteration 16): a fret slot at y = 0, the scale origin. The nut is
+   * `zeroFretNutDistance` before it, towards the headstock. Ignored on fretless boards.
+   */
+  zeroFret: boolean;
+  /**
+   * Distance from the zero-fret centre to the nut's front face; at least
+   * `limits.json` → `minZeroFretNutDistance`. Without a nut slot the nut stands against the head end.
+   */
+  zeroFretNutDistance: number;
+  /** Depth of the zero-fret slot; `null` = the fret slot depth (the default, shown in the field until edited). */
+  zeroFretSlotDepth: number | null;
+  /**
+   * Nut slot (iteration 16): a rebate across the full width at the head end of the board, with a
+   * flat bottom. Without a zero fret, its wall (the nut's front face) is at y = 0.
+   */
+  nutSlot: boolean;
+  /** Width of the nut slot along the neck (the nut thickness). */
+  nutSlotWidth: number;
+  /** Depth of the nut slot, below the crown at the nut's front face. */
+  nutSlotDepth: number;
+  /** Board length before the nut slot, towards the head; 0 = the slot is open at the head end. */
+  nutSlotExtension: number;
 }
 
 export const WIDTH_MODES = ['width', 'strings'] as const;
@@ -92,6 +115,13 @@ export const fretboardParamsSchema = z.object({
   stringCount: z.number().int(),
   stringSpacing: z.enum(STRING_SPACINGS),
   stringGauges: z.array(finite),
+  zeroFret: z.boolean(),
+  zeroFretNutDistance: finite,
+  zeroFretSlotDepth: finite.nullable(),
+  nutSlot: z.boolean(),
+  nutSlotWidth: finite,
+  nutSlotDepth: finite,
+  nutSlotExtension: finite,
 }) satisfies z.ZodType<FretboardParams>;
 
 /** The width mode and string parameters (iteration 15): data from before has none of them. */
@@ -105,9 +135,22 @@ export const STRING_KEYS = [
 ] as const;
 export type StringKey = (typeof STRING_KEYS)[number];
 
+/** The zero fret and nut slot parameters (iteration 16): data from before has none of them. */
+export const NUT_KEYS = [
+  'zeroFret',
+  'zeroFretNutDistance',
+  'zeroFretSlotDepth',
+  'nutSlot',
+  'nutSlotWidth',
+  'nutSlotDepth',
+  'nutSlotExtension',
+] as const;
+export type NutKey = (typeof NUT_KEYS)[number];
+
 /**
- * Schema for stored or shared params: like `fretboardParamsSchema`, but the string parameters may be
- * missing (designs, links and preset files from before iteration 15). `completeStrings` fills them.
+ * Schema for stored or shared params: like `fretboardParamsSchema`, but the parameters added later
+ * may be missing (designs, links and preset files from before iterations 15 and 16).
+ * `completeParams` fills them.
  */
 export const storedParamsSchema = fretboardParamsSchema.partial({
   widthMode: true,
@@ -116,6 +159,13 @@ export const storedParamsSchema = fretboardParamsSchema.partial({
   stringCount: true,
   stringSpacing: true,
   stringGauges: true,
+  zeroFret: true,
+  zeroFretNutDistance: true,
+  zeroFretSlotDepth: true,
+  nutSlot: true,
+  nutSlotWidth: true,
+  nutSlotDepth: true,
+  nutSlotExtension: true,
 });
 export type StoredParams = z.infer<typeof storedParamsSchema>;
 
@@ -154,6 +204,9 @@ export const VALIDATION_CODES = [
   'stringCountRange',
   'gaugeCountMismatch',
   'stringsTooTight',
+  'zeroFretTooClose',
+  'nutSlotTooNarrow',
+  'nutSlotTooShallow',
 ] as const;
 
 export type ValidationCode = (typeof VALIDATION_CODES)[number];

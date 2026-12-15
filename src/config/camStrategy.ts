@@ -10,7 +10,7 @@ const positive = z.number().positive();
 const nonNegative = z.number().nonnegative();
 
 export const TOOL_TYPES = ['face mill', 'flat end mill', 'ball end mill'] as const;
-export const OP_STRATEGIES = ['face', 'drill', 'contour2d', 'parallel', 'slot'] as const;
+export const OP_STRATEGIES = ['face', 'drill', 'contour2d', 'parallel', 'slot', 'pocket'] as const;
 
 /** What an operation machines; resolved from the fretboard geometry and cam.json at runtime. */
 export const OP_GEOMETRIES = [
@@ -19,6 +19,7 @@ export const OP_GEOMETRIES = [
   'outline',
   'surface',
   'fretSlots',
+  'nutSlot',
   'edgeBodyEnd',
   'edgeNut',
   'edgeTreble',
@@ -33,6 +34,7 @@ export const DEPTH_BOTTOMS = [
   'fixtureTop',
   'surface',
   'slotDepth',
+  'nutSlotBottom',
 ] as const;
 
 const toolSchema = z.object({
@@ -69,6 +71,8 @@ const operationSchema = z.object({
     bottom: z.enum(DEPTH_BOTTOMS),
     /** Max depth per Z level; 'material' takes the facing stepdowns from cam.json; omitted = one level. */
     stepdown: z.union([positive, z.literal('material')]).optional(),
+    /** A last, thinner level at the bottom (finishing step), below the roughing levels. */
+    finishingStepdown: positive.optional(),
     /** Split the depth into equal levels. */
     even: z.boolean().default(false),
     /** Added to the bottom reference, e.g. -0.1 to cut 0.1 below the fixture top. */
@@ -167,6 +171,17 @@ export type CamSetup = CamStrategy['setups'][number];
 export type CamOperation = CamSetup['operations'][number];
 
 export const CAM_STRATEGY: CamStrategy = camStrategySchema.parse(raw);
+
+/**
+ * Diameter of the tool that cuts the nut slot (operation with geometry `nutSlot`, iteration 16), or
+ * 0 if no enabled operation cuts it. The nut slot must be at least this wide.
+ */
+export function nutSlotToolDiameter(s: CamStrategy = CAM_STRATEGY): number {
+  const op = s.setups
+    .flatMap((x) => x.operations)
+    .find((o) => o.geometry === 'nutSlot' && o.enabled);
+  return op ? toolByNumber(op.tool, s).diameter : 0;
+}
 
 export function toolByNumber(n: number, s: CamStrategy = CAM_STRATEGY): CamTool {
   const tool = s.tools.find((t) => t.number === n);

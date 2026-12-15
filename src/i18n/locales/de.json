@@ -36,7 +36,14 @@
     "stringGauges": "Saitenstärken",
     "widthMode": "Breite festlegen",
     "stringSpreadAtNut": "Abstand am Sattel",
-    "stringSpreadAtSaddle": "Abstand am Steg"
+    "stringSpreadAtSaddle": "Abstand am Steg",
+    "zeroFret": "Nullbund",
+    "zeroFretNutDistance": "Abstand zum Sattel",
+    "zeroFretSlotDepth": "Schlitztiefe Nullbund",
+    "nutSlot": "Sattelschlitz",
+    "nutSlotWidth": "Breite Sattelschlitz",
+    "nutSlotDepth": "Tiefe Sattelschlitz",
+    "nutSlotExtension": "Überstand vor dem Sattelschlitz"
   },
   "validation": {
     "mustBePositive": "Muss größer als null sein.",
@@ -55,7 +62,10 @@
     "blankTooThin": "Muss mindestens die Dicke in der Mitte plus Aufmaß ({{min}}) sein.",
     "stringCountRange": "Muss eine ganze Zahl zwischen {{min}} und {{max}} sein.",
     "gaugeCountMismatch": "Für jede Saite wird eine Stärke gebraucht.",
-    "stringsTooTight": "Die Saiten berühren sich: mehr Breite, kleinere Randabstände oder dünnere Saiten."
+    "stringsTooTight": "Die Saiten berühren sich: mehr Breite, kleinere Randabstände oder dünnere Saiten.",
+    "zeroFretTooClose": "Mindestens {{min}}: Sonst kann das Holz zwischen Nullbund und Sattel beim Einschlagen des Bundstäbchens ausbrechen.",
+    "nutSlotTooNarrow": "Der Sattelschlitz muss mindestens {{min}} breit sein: so breit ist der Fräser, der ihn schneidet.",
+    "nutSlotTooShallow": "Der Sattelschlitz muss tiefer als {{min}} sein, damit sein flacher Boden bis an beide Ränder reicht."
   },
   "geometry": {
     "length": "Griffbrettlänge",
@@ -79,7 +89,9 @@
     "flat": "Flach (kein Radius)",
     "slots": "Bundschlitze",
     "material": "Material & Rohling",
-    "resetShort": "Zurücksetzen"
+    "resetShort": "Zurücksetzen",
+    "nut": "Sattel & Nullbund",
+    "nutPlain": "Ohne"
   },
   "units": {
     "label": "Einheiten",
@@ -107,7 +119,8 @@
     "error3d": "Die 3D-Ansicht konnte nicht angezeigt werden.",
     "showStrings": "Saiten anzeigen",
     "canvasLabel": "Interaktive 3D-Ansicht des Griffbretts. Ziehen zum Drehen, Scrollen zum Zoomen, mit rechter Maustaste ziehen zum Verschieben.",
-    "fretLabel": "Bund {{n}}"
+    "fretLabel": "Bund {{n}}",
+    "zeroFretLabel": "Nullbund (0)"
   },
   "info": {
     "title": "Maße",
@@ -121,7 +134,9 @@
     "overview": "Übersicht",
     "stations": "Stationen",
     "radius": "Radius",
-    "flat": "flach"
+    "flat": "flach",
+    "slotDepth": "Schlitztiefe",
+    "toNut": "Abstand zum Sattel"
   },
   "sections": {
     "title": "Querschnitte",
@@ -135,7 +150,7 @@
     "stl": "STL – 3D-Netz",
     "gcodeHint": "G-Code für eine MASSO-Steuerung, in der Export-Einheit, Nullpunkt G54 auf der Griffbrett-Vorrichtung. Rückseite: Rohling mit der Leimfläche nach oben; plant die Leimfläche, bohrt die Indexstift-Löcher und schruppt die Kontur. Dann das Griffbrett um die Mittellinie wenden, auf die Indexstifte setzen und das Programm für die Vorderseite fahren: Oberfläche (Planfräser bei flachen, Kugelfräser bei gewölbten Griffbrettern), Bundschlitze und die Außenkonturen. Die Konturen fräsen bis in die Vorrichtung durch, daher das Griffbrett vorher sichern (Stifte, Klebeband). Die Aufspannung steht als Kommentar am Anfang jeder Datei. Jedes Programm vor dem Fräsen in einem Simulator oder mit einem Luftschnitt prüfen.",
     "gcodeBack": "Rückseite (B1–B3)",
-    "gcodeFront": "Vorderseite (F1–F6)",
+    "gcodeFront": "Vorderseite (F1–F7)",
     "cad": "CAD",
     "gcode": "G-Code (MASSO)",
     "gcodeNote": "Die Aufspannung steht am Anfang jeder G-Code-Datei. Das Griffbrett vor den Konturen sichern und jedes Programm im Simulator oder mit einem Luftschnitt prüfen.",
@@ -155,13 +170,14 @@
       "blankTooThin": "Der Rohling ({{blank}}) ist dünner als die Dicke nach der Rückseite ({{required}}: Mitte + Aufmaß Rückseite).",
       "pinOutsideBoard": "Der Indexstift bei {{x}} / {{y}} von Mittellinie / Sattel passt nicht ins Griffbrett.",
       "pinHoleTooDeep": "Die Indexstift-Bohrungen ({{depth}}) sind so tief wie die Randdicke ({{thickness}}) oder tiefer.",
-      "invalidJob": "Die Einstellungen unter Material & Rohling sind ungültig (siehe Parameter)."
+      "invalidJob": "Die Einstellungen unter Material & Rohling sind ungültig (siehe Parameter).",
+      "boardExceedsFixtureHead": "Das Griffbrett ragt {{length}} über den Sattelpunkt der Vorrichtung hinaus (Platz: {{maxLength}})."
     }
   },
   "camView": {
     "side": {
       "back": "Rückseite (B1–B3)",
-      "front": "Vorderseite (F1–F6)"
+      "front": "Vorderseite (F1–F7)"
     },
     "opLabel": "{{id}} {{name}} – T{{tool}} Ø {{diameter}}",
     "legend": "Durchgezogen: Fräsbewegungen, gestrichelt: Eilgang.",
@@ -259,7 +275,14 @@
       "stringGauges": "Durchmesser jeder Saite, von Saite 1 (hoch) bis zur tiefsten, wie auf der Saitenpackung. Sie bestimmen den ausgeglichenen Abstand und wie dick die Saiten gezeichnet werden.",
       "widthMode": "Wie die Breite des Griffbretts festgelegt wird: mit festen Breiten am Sattel und am 12. Bund, oder aus dem Saitenabstand (Abstand der äußeren Saiten am Sattel und am Steg) plus den beiden Randabständen. Beim Umschalten bleibt das Griffbrett gleich; die Werte werden umgerechnet.",
       "stringSpreadAtNut": "Abstand der Mitten der beiden äußeren Saiten am Sattel. Breite am Sattel = dieser Abstand + beide Randabstände.",
-      "stringSpreadAtSaddle": "Abstand der Mitten der beiden äußeren Saiten an der Stegeinlage, also bei der Mensur. Zusammen mit dem Abstand am Sattel bestimmt er, wie das Griffbrett breiter wird."
+      "stringSpreadAtSaddle": "Abstand der Mitten der beiden äußeren Saiten an der Stegeinlage, also bei der Mensur. Zusammen mit dem Abstand am Sattel bestimmt er, wie das Griffbrett breiter wird.",
+      "zeroFret": "Ein Bundstäbchen direkt am Sattelpunkt (Bund 0). Die Saiten liegen auf ihm statt auf dem Sattel; der Sattel führt sie nur noch. Die Mensur beginnt am Nullbund. Das Griffbrett reicht um die Länge vor dem Nullbund weiter Richtung Kopfplatte.",
+      "zeroFretNutDistance": "Abstand von der Mitte des Nullbunds bis zur Vorderkante des Sattels. Er muss mindestens den Wert aus src/config/limits.json haben (2,5 mm), damit das Holz dazwischen beim Einschlagen des Bundstäbchens nicht ausbricht. Ohne Sattelschlitz steht der Sattel am Griffbrettende.",
+      "zeroFretSlotDepth": "Der Nullbund-Schlitz ist so breit wie die anderen Bundschlitze. Seine Tiefe ist zunächst dieselbe und folgt ihr; für einen Nullbund mit längerem Fuß lässt sich hier eine eigene Tiefe eintragen.",
+      "nutSlot": "Eine Stufe über die ganze Breite am kopfseitigen Ende, mit flachem Boden, in der der Sattel sitzt (z. B. bei E-Gitarren). Ohne Nullbund liegt die Vorderkante des Sattels am Mensur-Anfang. Gefräst mit einem 2-mm-Fräser (CAM F7).",
+      "nutSlotWidth": "Länge des Sattelschlitzes entlang des Halses, also die Stärke des Sattels. Mindestens so breit wie der Fräser (2 mm).",
+      "nutSlotDepth": "Tiefe des flachen Bodens unter der Wölbung (Mitte) an der Vorderkante des Sattels. Sie muss größer als die Wölbung sein, damit der Boden bis an die Ränder reicht.",
+      "nutSlotExtension": "Holz, das vor dem Sattelschlitz Richtung Kopfplatte stehen bleibt. Bei 0 ist der Schlitz zum Kopf hin offen; sonst hat er zwei Wände, und der Sattel sitzt in einer Nut. Das Griffbrett wird um diesen Wert länger (mit Nullbund liegt er in der Länge vor dem Nullbund)."
     },
     "ill": {
       "nut": "Sattel",
@@ -323,7 +346,14 @@
       "spreadAtNut": "Abstand am Sattel",
       "outerCentres": "Mitte bis Mitte der äußeren Saiten",
       "spreadAtSaddle": "Abstand am Steg",
-      "atScaleLength": "bei der Mensur"
+      "atScaleLength": "bei der Mensur",
+      "zeroFret": "Nullbund",
+      "distanceToNut": "Abstand zum Sattel",
+      "zeroFretDepthNote": "Vorgabe: wie die anderen Bundschlitze",
+      "depthBelowCrown": "Tiefe",
+      "headstock": "Kopfplatte",
+      "sideView": "Seitenansicht",
+      "extension": "Überstand"
     }
   },
   "strings": {

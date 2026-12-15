@@ -36,7 +36,14 @@
     "stringGauges": "String gauges",
     "widthMode": "Width from",
     "stringSpreadAtNut": "Spread at nut",
-    "stringSpreadAtSaddle": "Spread at saddle"
+    "stringSpreadAtSaddle": "Spread at saddle",
+    "zeroFret": "Zero fret",
+    "zeroFretNutDistance": "Distance to nut",
+    "zeroFretSlotDepth": "Zero-fret slot depth",
+    "nutSlot": "Nut slot",
+    "nutSlotWidth": "Nut slot width",
+    "nutSlotDepth": "Nut slot depth",
+    "nutSlotExtension": "Extension before nut slot"
   },
   "validation": {
     "mustBePositive": "Must be greater than zero.",
@@ -55,7 +62,10 @@
     "blankTooThin": "Must be at least the crown thickness plus the allowance ({{min}}).",
     "stringCountRange": "Must be a whole number between {{min}} and {{max}}.",
     "gaugeCountMismatch": "Every string needs a gauge.",
-    "stringsTooTight": "The strings touch: more width, smaller edge distances or thinner strings."
+    "stringsTooTight": "The strings touch: more width, smaller edge distances or thinner strings.",
+    "zeroFretTooClose": "At least {{min}}: otherwise the wood between the zero fret and the nut may break when the fret is hammered in.",
+    "nutSlotTooNarrow": "The nut slot must be at least {{min}} wide: that is the width of the cutter that cuts it.",
+    "nutSlotTooShallow": "The nut slot must be deeper than {{min}}, so its flat bottom reaches both edges."
   },
   "geometry": {
     "length": "Board length",
@@ -79,7 +89,9 @@
     "flat": "Flat (no radius)",
     "slots": "Fret slots",
     "material": "Material & blank",
-    "resetShort": "Reset"
+    "resetShort": "Reset",
+    "nut": "Nut & zero fret",
+    "nutPlain": "None"
   },
   "units": {
     "label": "Units",
@@ -107,7 +119,8 @@
     "error3d": "The 3D view could not be displayed.",
     "showStrings": "Show strings",
     "canvasLabel": "Interactive 3D view of the fretboard. Drag to rotate, scroll to zoom, right-drag to pan.",
-    "fretLabel": "Fret {{n}}"
+    "fretLabel": "Fret {{n}}",
+    "zeroFretLabel": "Zero fret (0)"
   },
   "info": {
     "title": "Dimensions",
@@ -121,7 +134,9 @@
     "overview": "Overview",
     "stations": "Stations",
     "radius": "Radius",
-    "flat": "flat"
+    "flat": "flat",
+    "slotDepth": "Slot depth",
+    "toNut": "Distance to nut"
   },
   "sections": {
     "title": "Profiles",
@@ -135,7 +150,7 @@
     "stl": "STL – 3D mesh",
     "gcodeHint": "G-code for a MASSO controller, in the export unit, work offset G54 on the fretboard fixture. Backside: blank glue face up; faces the glue side, drills the index pin holes and roughs the outline. Then flip the board about its centerline onto the index pins and run the frontside program: surfacing (face mill on flat boards, ball end mill on radiused ones), fret slots and the outline contours, which cut through to the fixture, so secure the board (pins, tape) before them. The setup is repeated as comments at the top of each file. Check each program in a simulator or with an air cut before machining.",
     "gcodeBack": "Backside (B1–B3)",
-    "gcodeFront": "Frontside (F1–F6)",
+    "gcodeFront": "Frontside (F1–F7)",
     "cad": "CAD",
     "gcode": "G-code (MASSO)",
     "gcodeNote": "Setup notes are at the top of each G-code file. Secure the board before the contours and check each program with a simulator or an air cut.",
@@ -155,13 +170,14 @@
       "blankTooThin": "The blank ({{blank}}) is thinner than the thickness after the backside ({{required}}: crown + backside allowance).",
       "pinOutsideBoard": "The index pin at {{x}} / {{y}} from the centerline / nut does not fit inside the board.",
       "pinHoleTooDeep": "The index pin holes ({{depth}}) are as deep as the edge thickness ({{thickness}}) or deeper.",
-      "invalidJob": "The material & blank settings are invalid (see the parameter panel)."
+      "invalidJob": "The material & blank settings are invalid (see the parameter panel).",
+      "boardExceedsFixtureHead": "The board extends {{length}} beyond the fixture's nut point (room: {{maxLength}})."
     }
   },
   "camView": {
     "side": {
       "back": "Backside (B1–B3)",
-      "front": "Frontside (F1–F6)"
+      "front": "Frontside (F1–F7)"
     },
     "opLabel": "{{id}} {{name}} – T{{tool}} Ø {{diameter}}",
     "legend": "Solid: cutting moves, dashed: rapid moves.",
@@ -259,7 +275,14 @@
       "stringGauges": "Diameter of each string, from string 1 (high) to the lowest, as on the string pack. They set the compensated spacing and how thick the strings are drawn.",
       "widthMode": "How the board width is defined: with fixed widths at the nut and the 12th fret, or from the string spacing (the spread of the outer strings at the nut and the saddle) plus both edge distances. Switching keeps the board the same; the values are converted.",
       "stringSpreadAtNut": "Distance between the centres of the two outer strings at the nut. Width at the nut = this spread + both edge distances.",
-      "stringSpreadAtSaddle": "Distance between the centres of the two outer strings at the saddle, i.e. at the scale length. Together with the spread at the nut, it sets how the board widens."
+      "stringSpreadAtSaddle": "Distance between the centres of the two outer strings at the saddle, i.e. at the scale length. Together with the spread at the nut, it sets how the board widens.",
+      "zeroFret": "A fret right at the nut position (fret 0). The strings rest on it instead of on the nut, which only guides them. The scale length starts at the zero fret. The board extends by the length before the zero fret towards the headstock.",
+      "zeroFretNutDistance": "Distance from the centre of the zero fret to the nut's front face. It must be at least the minimum in src/config/limits.json (2.5 mm), so the wood between them does not break when the fret is hammered in. Without a nut slot, the nut stands against the end of the board.",
+      "zeroFretSlotDepth": "The zero-fret slot is as wide as the other fret slots. Its depth starts as theirs and follows it; for a zero fret with a longer tang, enter a depth of its own here.",
+      "nutSlot": "A step across the full width at the head end, with a flat bottom, in which the nut sits (e.g. on electric guitars). Without a zero fret, the nut's front face is at the start of the scale. Cut with a 2 mm cutter (CAM F7).",
+      "nutSlotWidth": "Length of the nut slot along the neck, i.e. the thickness of the nut. At least as wide as the cutter (2 mm).",
+      "nutSlotDepth": "Depth of the flat bottom below the crown (centre) at the nut's front face. It must be more than the crown rise, so the bottom reaches the edges.",
+      "nutSlotExtension": "Wood left before the nut slot, towards the headstock. At 0 the slot is open at the head end; otherwise it has two walls and the nut sits in a groove. The board gets longer by this value (with a zero fret, it lies within the length before the zero fret)."
     },
     "ill": {
       "nut": "Nut",
@@ -323,7 +346,14 @@
       "spreadAtNut": "Spread at nut",
       "outerCentres": "Centre to centre of the outer strings",
       "spreadAtSaddle": "Spread at saddle",
-      "atScaleLength": "at the scale length"
+      "atScaleLength": "at the scale length",
+      "zeroFret": "Zero fret",
+      "distanceToNut": "Distance to nut",
+      "zeroFretDepthNote": "default: like the other fret slots",
+      "depthBelowCrown": "Depth",
+      "headstock": "Headstock",
+      "sideView": "Side view",
+      "extension": "Extension"
     }
   },
   "strings": {

@@ -1,5 +1,5 @@
 import { gaugesFor } from '../config/stringSets';
-import type { FretboardParams, StoredParams } from './params';
+import type { FretboardParams, NutKey, StoredParams } from './params';
 import { spreadsFromWidths } from './geometry/widths';
 
 /** The string parameters that come from the preset (the width mode and spreads come from the widths). */
@@ -10,12 +10,25 @@ export function defaultStringParams(): StringParams {
   return { stringCount: 6, stringSpacing: 'equal', stringGauges: gaugesFor(6) };
 }
 
+/** Zero fret and nut slot for data that has none (iteration 16): both off, with usable sizes. */
+export const DEFAULT_NUT_PARAMS = {
+  zeroFret: false,
+  zeroFretNutDistance: 3,
+  zeroFretSlotDepth: null,
+  nutSlot: false,
+  nutSlotWidth: 4.8,
+  nutSlotDepth: 3,
+  nutSlotExtension: 0,
+} as const satisfies Pick<FretboardParams, NutKey>;
+
 /**
- * Fills missing parameters of iteration 15 (older data): the width mode is `width`, the spreads
- * follow from the widths, and the strings come from `defaults`. Gauges that are missing for a given
- * string count come from the first set with that many strings.
+ * Fills the parameters that older data lacks.
+ * - Iteration 15: the width mode is `width`, the spreads follow from the widths, and the strings
+ *   come from `defaults`. Gauges that are missing for a given string count come from the first set
+ *   with that many strings.
+ * - Iteration 16: no zero fret and no nut slot (`DEFAULT_NUT_PARAMS`).
  */
-export function completeStrings(
+export function completeParams(
   p: StoredParams,
   defaults: StringParams = defaultStringParams(),
 ): FretboardParams {
@@ -24,6 +37,7 @@ export function completeStrings(
     p.stringGauges ??
     (stringCount === defaults.stringCount ? defaults.stringGauges : gaugesFor(stringCount));
   const spreads = spreadsFromWidths(p);
+  const nut = DEFAULT_NUT_PARAMS;
   return {
     ...p,
     widthMode: p.widthMode ?? 'width',
@@ -32,5 +46,13 @@ export function completeStrings(
     stringCount,
     stringSpacing: p.stringSpacing ?? defaults.stringSpacing,
     stringGauges: [...stringGauges],
+    zeroFret: p.zeroFret ?? nut.zeroFret,
+    zeroFretNutDistance: p.zeroFretNutDistance ?? nut.zeroFretNutDistance,
+    zeroFretSlotDepth:
+      p.zeroFretSlotDepth === undefined ? nut.zeroFretSlotDepth : p.zeroFretSlotDepth,
+    nutSlot: p.nutSlot ?? nut.nutSlot,
+    nutSlotWidth: p.nutSlotWidth ?? nut.nutSlotWidth,
+    nutSlotDepth: p.nutSlotDepth ?? nut.nutSlotDepth,
+    nutSlotExtension: p.nutSlotExtension ?? nut.nutSlotExtension,
   };
 }

@@ -14,6 +14,7 @@ import { planBacksideFacing } from './facing';
 import { facingMoves, pinHoleMoves, roughContourMoves, type Rect } from './ops/backside';
 import { depthLevels } from './ops/common';
 import { fretSlotMoves } from './ops/fretSlots';
+import { nutSlotMoves, nutSlotTop } from './ops/nutSlot';
 import { edgeContourMoves, edgeSegment, radiusSurfacingMoves, type Edge } from './ops/frontside';
 import { offsetConvex } from './polygon';
 import type { CamIssue, CamProgram, Move, ToolpathSection } from './toolpath';
@@ -44,19 +45,32 @@ export function stockRect(geometry: FretboardGeometry, config: CamConfig = CAM_C
   return {
     xMin: nut.x - hw - m,
     xMax: nut.x + hw + m,
-    yMin: nut.y - geometry.length - m,
-    yMax: nut.y + m,
+    yMin: nut.y - geometry.end - m,
+    yMax: nut.y - geometry.start + m,
   };
 }
 
-/** Checks that do not depend on a specific operation. */
+/**
+ * Checks that do not depend on a specific operation. The fixture's `nut` point is the scale origin
+ * (y = 0); a zero fret or a nut slot extends the board beyond it, towards the fixture end.
+ */
 export function fixtureIssues(geometry: FretboardGeometry, config: CamConfig): CamIssue[] {
-  const { nut, sizeX } = config.fixture;
+  const { nut, sizeX, sizeY } = config.fixture;
   const hw = maxHalfWidth(geometry);
-  const fits = nut.y - geometry.length >= 0 && nut.x - hw >= 0 && nut.x + hw <= sizeX;
-  return fits
-    ? []
-    : [{ code: 'boardExceedsFixture', values: { length: geometry.length, maxLength: nut.y } }];
+  const issues: CamIssue[] = [];
+  if (nut.y - geometry.end < 0 || nut.x - hw < 0 || nut.x + hw > sizeX) {
+    issues.push({
+      code: 'boardExceedsFixture',
+      values: { length: geometry.end, maxLength: nut.y },
+    });
+  }
+  if (nut.y - geometry.start > sizeY) {
+    issues.push({
+      code: 'boardExceedsFixtureHead',
+      values: { length: -geometry.start, maxLength: sizeY - nut.y },
+    });
+  }
+  return issues;
 }
 
 function zMin(moves: Move[]): number {
@@ -101,7 +115,7 @@ export function buildBacksideProgram(
   const pr = pins.diameter / 2;
   for (const pin of indexPinsOnBoard(config)) {
     const hw = Math.min(halfWidthAt(params, pin.y - pr), halfWidthAt(params, pin.y + pr));
-    if (pin.y - pr < 0 || pin.y + pr > geometry.length || Math.abs(pin.x) + pr > hw) {
+    if (pin.y - pr < geometry.start || pin.y + pr > geometry.end || Math.abs(pin.x) + pr > hw) {
       issues.push({ code: 'pinOutsideBoard', values: { x: pin.x, y: pin.y } });
     }
   }
@@ -202,7 +216,8 @@ const isEdge = (g: string): g is Edge => (EDGES as readonly string[]).includes(g
 
 /**
  * Frontside program (§8.10): F1 surfacing (face mill on flat boards, ball end mill on radiused
- * ones), F2 fret slots, F3–F6 outline contours down to the fixture top plus `bottomOffset`.
+ * ones), F2 fret slots (with the zero-fret slot), F7 nut slot (iteration 16, only with a nut slot),
+ * F3–F6 outline contours down to the fixture top plus `bottomOffset`.
  */
 export function buildFrontsideProgram(
   params: FretboardParams,
@@ -210,9 +225,13 @@ export function buildFrontsideProgram(
   { strategy = CAM_STRATEGY, config = CAM_CONFIG }: CamOptions = {},
 ): CamResult {
   const { setup, ops: enabled } = enabledOps(strategy, 'front');
-  // A fretless board without fret lines has no slots: F2 is skipped, the rest still runs.
+  // A fretless board without fret lines has no slots: F2 is skipped, the rest still runs. F7 runs
+  // only with a nut slot.
   const ops = enabled.filter(
-    (o) => appliesTo(o, params) && (o.geometry !== 'fretSlots' || geometry.slots.length > 0),
+    (o) =>
+      appliesTo(o, params) &&
+      (o.geometry !== 'fretSlots' || geometry.slots.length > 0) &&
+      (o.geometry !== 'nutSlot' || geometry.nutSlot !== null),
   );
 
   const issues = fixtureIssues(geometry, config);
@@ -226,10 +245,23 @@ export function buildFrontsideProgram(
         values: { tool: tool.diameter, slot: slot.width, number: tool.number },
       });
     }
-    if (slot && slot.depth > tool.fluteLength) {
+    // The zero-fret slot may be deeper than the others.
+    const depth = Math.max(...geometry.slots.map((s) => s.depth));
+    if (slot && depth > tool.fluteLength) {
       issues.push({
         code: 'slotDeeperThanFlute',
-        values: { depth: slot.depth, flute: tool.fluteLength, number: tool.number },
+        values: { depth, flute: tool.fluteLength, number: tool.number },
+      });
+    }
+  }
+  const nutOp = ops.find((o) => o.geometry === 'nutSlot');
+  if (nutOp && geometry.nutSlot) {
+    const tool = toolByNumber(nutOp.tool, strategy);
+    const depth = nutSlotTop(params, geometry.nutSlot) - geometry.nutSlot.bottomZ;
+    if (depth > tool.fluteLength) {
+      issues.push({
+        code: 'slotDeeperThanFlute',
+        values: { depth, flute: tool.fluteLength, number: tool.number },
       });
     }
   }
@@ -262,6 +294,13 @@ export function buildFrontsideProgram(
         stockTop,
       });
       return section(op, strategy, moves);
+    }
+    if (op.geometry === 'nutSlot' && geometry.nutSlot) {
+      return section(
+        op,
+        strategy,
+        nutSlotMoves(params, geometry.nutSlot, op, tool, strategy, config, stockTop),
+      );
     }
     if (isEdge(op.geometry)) {
       if (op.depth.bottom !== 'fixtureTop') {

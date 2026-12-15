@@ -7,6 +7,7 @@ import { DxfWriter, type DxfPoint } from './dxfWriter';
 export const DXF_LAYERS = {
   outline: 'OUTLINE',
   slots: 'SLOTS',
+  nutSlot: 'NUT_SLOT',
   slotCenterlines: 'SLOT_CENTERLINES',
   fretPositions: 'FRET_POSITIONS',
   centerline: 'CENTERLINE',
@@ -38,9 +39,11 @@ const LABEL_HEIGHT_MM = 2.5;
 
 /**
  * 2D top view of the fretboard as DXF in board coordinates (X = width, Y = length from the nut, origin on
- * the centerline at the nut), in the requested unit:
- * - OUTLINE: closed board outline
- * - SLOTS: closed slot rectangles (fret slots or fret lines)
+ * the centerline at the nut, i.e. the scale origin: the zero fret or the nut's front face), in the
+ * requested unit:
+ * - OUTLINE: closed board outline (from the head end, before y = 0 with a zero fret or nut slot)
+ * - SLOTS: closed slot rectangles (fret slots or fret lines, the zero-fret slot included)
+ * - NUT_SLOT: the nut slot as a closed outline (iteration 16)
  * - SLOT_CENTERLINES: one line per slot along its center
  * - FRET_POSITIONS: fret lines on a plain fretless board (reference only, nothing to cut)
  * - CENTERLINE, STRINGS: reference lines (all strings, iteration 15)
@@ -60,6 +63,7 @@ export function fretboardToDxf(
   const w = new DxfWriter(unit)
     .addLayer(L.outline, 7)
     .addLayer(L.slots, 1)
+    .addLayer(L.nutSlot, 30)
     .addLayer(L.slotCenterlines, 6)
     .addLayer(L.fretPositions, 3)
     .addLayer(L.centerline, 5)
@@ -84,11 +88,30 @@ export function fretboardToDxf(
     );
     w.line(L.slotCenterlines, c({ x: s.xMin, y: s.y }), c({ x: s.xMax, y: s.y }));
   }
+  if (g.nutSlot) {
+    const [bassHead, trebleHead, trebleEnd, bassEnd] = g.outline;
+    // The outline edges are straight: the nut slot corners lie on them.
+    const at = (a: DxfPoint, b: DxfPoint, y: number) => ({
+      x: a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y),
+      y,
+    });
+    const { yStart, yEnd } = g.nutSlot;
+    w.polyline(
+      L.nutSlot,
+      [
+        at(bassHead!, bassEnd!, yStart),
+        at(trebleHead!, trebleEnd!, yStart),
+        at(trebleHead!, trebleEnd!, yEnd),
+        at(bassHead!, bassEnd!, yEnd),
+      ].map(c),
+      true,
+    );
+  }
   if (g.slots.length === 0) {
     for (const f of g.frets) w.line(L.fretPositions, c(f.line.a), c(f.line.b));
   }
 
-  if (refs.centerline) w.line(L.centerline, c({ x: 0, y: 0 }), c({ x: 0, y: g.length }));
+  if (refs.centerline) w.line(L.centerline, c({ x: 0, y: g.start }), c({ x: 0, y: g.end }));
   if (refs.strings) for (const s of g.strings) w.line(L.strings, c(s.line.a), c(s.line.b));
   if (refs.measures) dimensions(w, g, unit, c);
   for (const f of refs.fretNumbers ? g.frets : []) {
@@ -119,12 +142,13 @@ function dimensions(
   const h = fromMm(LABEL_HEIGHT_MM, unit);
   const hwMax = Math.max(g.stations.nut.width, g.stations.end.width) / 2;
   const x = -hwMax - 6 * LABEL_HEIGHT_MM;
-  w.line(L, c({ x, y: 0 }), c({ x, y: g.length }));
-  for (const y of [0, g.length]) w.line(L, c({ x: x - 1.5, y }), c({ x: x + 1.5, y }));
-  w.text(L, c({ x: x - LABEL_HEIGHT_MM, y: g.length / 2 }), h, formatLength(g.length, unit), 90);
+  w.line(L, c({ x, y: g.start }), c({ x, y: g.end }));
+  for (const y of [g.start, g.end]) w.line(L, c({ x: x - 1.5, y }), c({ x: x + 1.5, y }));
+  const mid = (g.start + g.end) / 2;
+  w.text(L, c({ x: x - LABEL_HEIGHT_MM, y: mid }), h, formatLength(g.length, unit), 90);
   for (const [station, y] of [
-    [g.stations.nut, -2 * LABEL_HEIGHT_MM],
-    [g.stations.end, g.length + 3 * LABEL_HEIGHT_MM],
+    [g.stations.nut, g.start - 2 * LABEL_HEIGHT_MM],
+    [g.stations.end, g.end + 3 * LABEL_HEIGHT_MM],
   ] as const) {
     w.line(L, c({ x: -station.width / 2, y }), c({ x: station.width / 2, y }));
     w.text(L, c({ x: 0, y: y - 1.5 * LABEL_HEIGHT_MM }), h, formatLength(station.width, unit));

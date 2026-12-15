@@ -125,4 +125,24 @@ describe('fretboardToDxf', () => {
     expect(onLayer(dxf, DXF_LAYERS.slots, 'POLYLINE')).toHaveLength(20);
     expect(onLayer(dxf, DXF_LAYERS.pins, 'CIRCLE')).toHaveLength(4);
   });
+
+  it('writes the nut slot and the zero-fret slot, and measures from the head end', () => {
+    const g = geometry(paramsFromPreset('steel', { zeroFret: true, nutSlot: true }));
+    const dxf = parse(fretboardToDxf(g, 'mm'));
+    const [nut] = onLayer<IPolylineEntity>(dxf, DXF_LAYERS.nutSlot, 'POLYLINE');
+    expect(nut!.shape).toBe(true);
+    const ys = nut!.vertices.map((v) => v.y);
+    expect(Math.min(...ys)).toBeCloseTo(-7.8, 5);
+    expect(Math.max(...ys)).toBeCloseTo(-3, 5);
+    // The corners lie on the board edges.
+    const hw = g.outline[1]!.x;
+    // The file has 6 decimals.
+    expect(nut!.vertices[1]!.x).toBeCloseTo(hw, 5);
+    expect(onLayer<IPolylineEntity>(dxf, DXF_LAYERS.slots, 'POLYLINE')).toHaveLength(21);
+    const [center] = onLayer<ILineEntity>(dxf, DXF_LAYERS.centerline, 'LINE');
+    expect(center!.vertices[0]!.y).toBeCloseTo(-7.8, 5);
+    const texts = onLayer<ITextEntity>(dxf, DXF_LAYERS.dimensions, 'TEXT').map((t) => t.text);
+    expect(texts).toContain(`${g.length.toFixed(2)} mm`);
+    expect(onLayer(parse(fretboardToDxf(steel, 'mm')), DXF_LAYERS.nutSlot, 'POLYLINE')).toEqual([]);
+  });
 });

@@ -1,5 +1,6 @@
 import type { FretboardParams } from '../params';
-import { boardLength, halfWidthAt } from './outline';
+import { boardEnd, boardStart, halfWidthAt } from './outline';
+import { nutSlot } from './nut';
 import { slots } from './slots';
 import { crownRiseAt, radiusAt } from './surface';
 
@@ -13,16 +14,30 @@ export function sectionArea(p: FretboardParams, y: number): number {
   return 2 * hw * (p.thickness + crownRiseAt(p, y) - r) + arc;
 }
 
+/** ∫ f(y) dy over [a, b] with Simpson's rule (`steps` even). */
+function simpson(f: (y: number) => number, a: number, b: number, steps: number): number {
+  const h = (b - a) / steps;
+  let sum = f(a) + f(b);
+  for (let i = 1; i < steps; i++) sum += (i % 2 === 1 ? 4 : 2) * f(a + i * h);
+  return (sum * h) / 3;
+}
+
 /**
  * Volume of the finished board in mm³: the section area integrated along the length (Simpson's rule),
- * minus the slot volumes (depth × footprint, since slot bottoms follow the surface).
+ * minus the slot volumes (depth × footprint, since slot bottoms follow the surface) and the nut slot
+ * (the section above its flat bottom).
  */
 export function boardVolume(p: FretboardParams, steps = 2000): number {
-  const yEnd = boardLength(p);
-  const h = yEnd / steps;
-  let sum = sectionArea(p, 0) + sectionArea(p, yEnd);
-  for (let i = 1; i < steps; i++) sum += (i % 2 === 1 ? 4 : 2) * sectionArea(p, i * h);
-  const solid = (sum * h) / 3;
+  const solid = simpson((y) => sectionArea(p, y), boardStart(p), boardEnd(p), steps);
   const removed = slots(p).reduce((acc, s) => acc + s.depth * s.width * (s.xMax - s.xMin), 0);
-  return solid - removed;
+  const nut = nutSlot(p);
+  const rebate = nut
+    ? simpson(
+        (y) => sectionArea(p, y) - 2 * halfWidthAt(p, y) * nut.bottomZ,
+        nut.yStart,
+        nut.yEnd,
+        200,
+      )
+    : 0;
+  return solid - removed - rebate;
 }

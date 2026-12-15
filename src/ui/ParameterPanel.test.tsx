@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { paramsFromPreset } from '../core/presets';
 import { useDesignStore } from '../state/designStore';
@@ -243,5 +243,51 @@ describe('ParameterPanel material & blank', () => {
     useDesignStore.getState().setWidthMode('strings');
     render(<ParameterPanel issues={[{ field: 'stringGauges', code: 'stringsTooTight' }]} />);
     expect(screen.getByText(/The strings touch/)).toBeInTheDocument();
+  });
+});
+
+describe('ParameterPanel nut & zero fret (iteration 16)', () => {
+  const section = () => screen.getByTestId('section-head') as HTMLDetailsElement;
+  const box = (name: string) => screen.getByRole('checkbox', { name });
+  const field = (name: string) => screen.queryByRole('textbox', { name });
+
+  it('is collapsed with a summary and shows the sizes of what is switched on', async () => {
+    useDesignStore.getState().applyPreset('steel');
+    render(<ParameterPanel issues={[]} />);
+    expect(section().open).toBe(false);
+    expect(section().querySelector('summary')).toHaveTextContent('Nut & zero fretNone');
+    expect(field('Distance to nut')).not.toBeInTheDocument();
+    expect(field('Nut slot width')).not.toBeInTheDocument();
+
+    await userEvent.click(box('Zero fret'));
+    expect(field('Distance to nut')).toHaveValue('3');
+    // Shows the fret slot depth, and follows it, until a depth of its own is entered.
+    expect(field('Zero-fret slot depth')).toHaveValue('2.5');
+    expect(params().zeroFretSlotDepth).toBeNull();
+    act(() => useDesignStore.getState().setParam('fretSlotDepth', 2.8));
+    expect(field('Zero-fret slot depth')).toHaveValue('2.8');
+    await userEvent.clear(field('Zero-fret slot depth')!);
+    await userEvent.type(field('Zero-fret slot depth')!, '3');
+    expect(params().zeroFretSlotDepth).toBe(3);
+
+    await userEvent.click(box('Nut slot'));
+    expect(field('Nut slot width')).toHaveValue('4.8');
+    expect(field('Nut slot depth')).toHaveValue('3');
+    expect(field('Extension before nut slot')).toHaveValue('0');
+    expect(section().querySelector('summary')).toHaveTextContent('Zero fret · Nut slot');
+  });
+
+  it('has no zero fret on a fretless board, and opens with an error', () => {
+    useDesignStore.getState().applyPreset('steel');
+    useDesignStore.getState().setParam('fretless', true);
+    useDesignStore.getState().setParam('nutSlot', true);
+    render(
+      <ParameterPanel
+        issues={[{ field: 'nutSlotWidth', code: 'nutSlotTooNarrow', values: { min: 2 } }]}
+      />,
+    );
+    expect(screen.queryByRole('checkbox', { name: 'Zero fret' })).not.toBeInTheDocument();
+    expect(section().open).toBe(true);
+    expect(screen.getByText(/at least 2.00 mm wide/)).toBeInTheDocument();
   });
 });

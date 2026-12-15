@@ -1,5 +1,5 @@
 import type { FretboardParams } from '../params';
-import { boardLength, halfWidthAt, twelfthFretY } from './outline';
+import { boardEnd, boardStart, halfWidthAt, twelfthFretY } from './outline';
 
 /**
  * Fingerboard radius at position y, interpolated linearly between the nut and the 12th fret and
@@ -41,10 +41,11 @@ export function surfaceZ(p: FretboardParams, x: number, y: number): number {
  * (radius and width both change), so sample densely, and include both ends.
  */
 export function maxCrownThickness(p: FretboardParams, samples = 200): number {
-  const yEnd = boardLength(p);
+  const y0 = boardStart(p);
+  const yEnd = boardEnd(p);
   let max = -Infinity;
   for (let i = 0; i <= samples; i++) {
-    max = Math.max(max, crownThicknessAt(p, (yEnd * i) / samples));
+    max = Math.max(max, crownThicknessAt(p, y0 + ((yEnd - y0) * i) / samples));
   }
   return max;
 }

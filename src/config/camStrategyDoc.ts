@@ -21,6 +21,7 @@ const BOTTOM_LABEL: Record<CamOperation['depth']['bottom'], string> = {
   fixtureTop: 'fixture top (Z 0)',
   surface: 'surface',
   slotDepth: 'slot depth below the surface',
+  nutSlotBottom: 'nut slot bottom (flat)',
 };
 
 const STRATEGY_LABEL: Record<CamOperation['strategy'], string> = {
@@ -29,6 +30,7 @@ const STRATEGY_LABEL: Record<CamOperation['strategy'], string> = {
   contour2d: '2D contour',
   parallel: 'parallel',
   slot: 'slot',
+  pocket: '2D pocket',
 };
 
 const dash = '–';
@@ -50,7 +52,8 @@ function stepdown(op: CamOperation, cfg: CamConfig): string {
     const m = cfg.material;
     return `≤ ${m.facingMaxStepdown} + finishing ${m.facingFinishingStepdown} (\`material\` in cam.json)`;
   }
-  return `≤ ${s}${op.depth.even ? ', even levels' : ''}`;
+  const finish = op.depth.finishingStepdown;
+  return `≤ ${s}${op.depth.even ? ', even levels' : ''}${finish ? ` + finishing ${finish}` : ''}`;
 }
 
 function bottomOffset(op: CamOperation): string {

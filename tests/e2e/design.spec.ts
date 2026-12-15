@@ -171,3 +171,29 @@ test('the string spread defines the board width in string spacing mode', async (
   // 37 + 4.5 + 4.5
   await expect(page.getByTestId('dim-width-nut')).toHaveText('46.00 mm');
 });
+
+test('zero fret and nut slot extend the board and show in the top view', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  const length = page.getByTestId('dim-length');
+  const before = parseFloat((await length.textContent())!);
+  await openSection(page, 'head');
+  await page.getByLabel('Zero fret', { exact: true }).check();
+  await page.getByLabel('Nut slot', { exact: true }).check();
+  await expect(page.getByTestId('nut-slot')).toBeVisible();
+  // 3 mm from the zero fret to the nut, plus the 4.8 mm nut slot.
+  await expect(length).toHaveText(`${(before + 7.8).toFixed(2)} mm`);
+  await expect(page.getByTestId('fret-slot')).toHaveCount(21);
+
+  // Narrower than the 2 mm cutter.
+  await page.getByLabel('Nut slot width', { exact: true }).fill('1.5');
+  await expect(page.getByTestId('section-head').getByRole('alert')).toContainText(
+    'The nut slot must be at least 2.00 mm wide',
+  );
+  await page.getByLabel('Nut slot width', { exact: true }).fill('4.8');
+
+  await page.getByRole('tab', { name: 'CAM' }).click();
+  await page.getByRole('radio', { name: 'Frontside (F1–F7)' }).check();
+  await page.getByRole('tab', { name: 'Statistics' }).click();
+  await expect(page.getByRole('table', { name: 'Statistics' })).toContainText('F7 Nut Slot');
+});

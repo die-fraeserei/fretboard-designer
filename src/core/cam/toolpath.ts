@@ -36,6 +36,7 @@ export type CamIssueCode =
   | 'toolWiderThanSlot'
   | 'slotDeeperThanFlute'
   | 'boardExceedsFixture'
+  | 'boardExceedsFixtureHead'
   | 'blankTooThin'
   | 'pinOutsideBoard'
   | 'pinHoleTooDeep';

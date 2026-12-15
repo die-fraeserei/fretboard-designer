@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import presetConfig from '../config/presets.json';
 import { storedParamsSchema, type FretboardParams, type StoredParams } from './params';
-import { completeStrings, type StringParams } from './stringParams';
+import { completeParams, type StringParams } from './stringParams';
 import { validateParams } from './validation';
 
 /**
@@ -82,7 +82,7 @@ export function loadPresets(config: unknown, files: Record<string, unknown>): In
     if (!parsed.success) throw new Error(`Invalid preset ${name}: ${message(parsed.error)}`);
     const file = parsed.data;
     if (file.id !== id) throw new Error(`Invalid preset ${name}: id "${file.id}" must be "${id}"`);
-    const params: FretboardParams = completeStrings({ instrumentType: id, ...file.params });
+    const params: FretboardParams = completeParams({ instrumentType: id, ...file.params });
     const issues = validateParams(params);
     if (issues.length > 0) {
       const list = issues.map((i) => `${i.field} (${i.code})`).join(', ');
@@ -174,5 +174,5 @@ export function completeStoredParams(p: StoredParams): FretboardParams {
     stringSpacing: preset.params.stringSpacing,
     stringGauges: preset.params.stringGauges,
   };
-  return completeStrings(p, defaults);
+  return completeParams(p, defaults);
 }

@@ -87,7 +87,7 @@ test('G-code downloads: backside and frontside MASSO programs', async ({ page })
   expect(back.text).toContain('(B2 Index Pins)');
   expect(back.text.trimEnd().endsWith('M30')).toBe(true);
 
-  const front = await nc('Frontside (F1–F6)');
+  const front = await nc('Frontside (F1–F7)');
   expect(front.file).toBe('fretboard-steel-645mm-frontside.nc');
   expect(front.text).toContain('T18 M6\nS24000 M3\nG54\n');
   expect(front.text.match(/\(Fret \d+\)/g)).toHaveLength(20);

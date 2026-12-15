@@ -30,6 +30,23 @@ const variants: [string, FretboardParams][] = [
   ],
   ['fretless', paramsFromPreset('nylon', { fretless: true })],
   ['fretless with fret lines', paramsFromPreset('nylon', { fretless: true, fretLines: true })],
+  ['steel with a nut slot', paramsFromPreset('steel', { nutSlot: true })],
+  [
+    'steel with a nut slot and wood before it',
+    paramsFromPreset('steel', { nutSlot: true, nutSlotExtension: 3 }),
+  ],
+  [
+    'steel with zero fret (own depth) and nut slot',
+    paramsFromPreset('steel', { zeroFret: true, zeroFretSlotDepth: 3, nutSlot: true }),
+  ],
+  [
+    'steel with zero fret and blind binding',
+    paramsFromPreset('steel', { zeroFret: true, blindBinding: true }),
+  ],
+  [
+    'nylon with zero fret and nut slot',
+    paramsFromPreset('nylon', { zeroFret: true, nutSlot: true }),
+  ],
 ];
 
 describe('buildFretboardMesh', () => {

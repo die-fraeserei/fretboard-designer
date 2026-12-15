@@ -239,7 +239,7 @@ describe('F3–F6: outline contours', () => {
         const clear =
           id === 'F3' || id === 'F4'
             ? !containsPoint(s.to, rough) && distanceToBoundary(s.to, rough) >= re - EPS
-            : b.y < -re + EPS || b.y > g.length + re - EPS;
+            : b.y < g.start - re + EPS || b.y > g.end + re - EPS;
         if (!clear) out.push(`${id}: plunge into stock at line ${s.line}`);
       }
       // The last pass at full depth runs exactly one tool radius outside the edge.
