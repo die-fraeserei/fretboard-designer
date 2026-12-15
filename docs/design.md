@@ -1033,10 +1033,10 @@ npm run build && npm run preview
 | 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | done   |
 | 15  | Strings: string count, spacing engine, 12-string                                                                          | done   |
 | 16  | Zero fret and nut slot for electric boards                                                                                | done   |
-| 17  | Fanned frets                                                                                                              | next   |
-| 18  | Dot inlays and complex inlay positioning                                                                                  | open   |
-| 19  | Side dots (separate CAM setup)                                                                                            | open   |
-| 20  | CAM: simulation at real feedrate, configurable max feedrates                                                              | open   |
+| 17  | CAM: simulation at real feedrate, configurable max feedrates                                                              | next   |
+| 18  | Fanned frets                                                                                                              | open   |
+| 19  | Dot inlays and complex inlay positioning                                                                                  | open   |
+| 20  | Side dots (separate CAM setup)                                                                                            | open   |
 | 21  | Exports: STEP and editable Fusion file (Python script)                                                                    | open   |
 
 ### 12.1 Backlog
@@ -1112,29 +1112,29 @@ Done; see §6.11 (geometry), §6.6 (validation), §7.1 (`NUT_SLOT` layer) and §
 - The fixture's `nut` point stays the scale origin; the head end extends beyond it, into the room at the fixture end
   (`boardExceedsFixtureHead` if it does not fit).
 
-#### Iteration 17: fanned frets
+#### Iteration 17: CAM simulation and feedrates
+
+- The CAM simulation follows the toolpath at the actual feedrate (time-based playback with a speed factor).
+- Configurable (max.) feedrates.
+- Open: which limits are configurable (per tool, per operation, machine maximum) and where (`cam-strategy.json` or
+  the UI).
+
+#### Iteration 18: fanned frets
 
 - Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
 - Open: which fret is perpendicular (configurable?); how the outline and the radius behave along slanted frets.
 
-#### Iteration 18: inlays
+#### Iteration 19: inlays
 
 - **Dot inlays** in the playing surface, including pocket CAM.
 - **Complex inlay positioning.**
 - Open: layout presets (single / double dots, positions), dot diameter and depth, the tool, and the operation order
   relative to the slots.
 
-#### Iteration 19: side dots
+#### Iteration 20: side dots
 
 - Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
 - Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
-
-#### Iteration 20: CAM simulation and feedrates
-
-- The CAM simulation follows the toolpath at the actual feedrate (time-based playback with a speed factor).
-- Configurable (max.) feedrates.
-- Open: which limits are configurable (per tool, per operation, machine maximum) and where (`cam-strategy.json` or
-  the UI).
 
 #### Iteration 21: STEP and Fusion exports
 
