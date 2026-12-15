@@ -1095,15 +1095,15 @@ npm run build && npm run preview
 | 16  | Zero fret and nut slot for electric boards                                                                                                    | done   |
 | 17  | CAM: simulation at real feedrate, configurable max feedrates                                                                                  | done   |
 | 18  | UI polish II: radius in the profiles, top-view measures, Display panel style, standard and advanced parameters, preset wording and versioning | done   |
-| 19  | 12-string and other course instruments: strings per course, gap within a course                                                               | next   |
-| 20  | Fanned frets                                                                                                                                  | open   |
+| 19  | Vacuum clamping without index pins                                                                                                            | next   |
+| 20  | Side dots (separate CAM setup)                                                                                                                | open   |
 | 21  | Dot inlays and complex inlay positioning                                                                                                      | open   |
-| 22  | Side dots (separate CAM setup)                                                                                                                | open   |
-| 23  | STEP export                                                                                                                                   | open   |
-| 24  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
-| 25  | Fixtures from a file and custom index pin positions                                                                                           | open   |
-| 26  | Vacuum clamping without index pins                                                                                                            | open   |
-| 27  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
+| 22  | Fanned frets                                                                                                                                  | open   |
+| 23  | Fixtures from a file and custom index pin positions                                                                                           | open   |
+| 24  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
+| 25  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
+| 26  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
+| 27  | STEP export                                                                                                                                   | open   |
 
 ### 12.1 Backlog
 
@@ -1204,18 +1204,16 @@ and §7.1 (`DIMENSIONS`). Decided on 2026-12-15 from rendered mockups, refined i
 - **Template select:** "Fretboard type" / "Griffbrett-Vorlage".
 - **Versioning:** the rules are documented; no migration code until a format actually changes.
 
-#### Iteration 19: 12-string and course instruments
+#### Iteration 19: vacuum clamping without index pins
 
-- Strings per course and a gap within a course (postponed in iteration 15), through the string spacing, the top view,
-  the 3D view and the DXF.
-- Open: which instruments and course layouts (12-string guitar with octave strings, mandolin, bass with courses); how
-  the gauges per course are set (string sets); whether the gap is measured centre-to-centre or edge-to-edge; how the
-  compensated distribution treats a course.
+- A variant for pure vacuum clamping: backside facing only, no backside contour and no index pins.
+- Open: how the board is registered for the frontside without pins; how the outline contour holds the part (tabs,
+  onion skin); whether the variant is chosen with the fixture or as a job option.
 
-#### Iteration 20: fanned frets
+#### Iteration 20: side dots
 
-- Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
-- Open: which fret is perpendicular (configurable?); how the outline and the radius behave along slanted frets.
+- Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
+- Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
 
 #### Iteration 21: inlays
 
@@ -1224,20 +1222,35 @@ and §7.1 (`DIMENSIONS`). Decided on 2026-12-15 from rendered mockups, refined i
 - Open: layout presets (single / double dots, positions), dot diameter and depth, the tool, and the operation order
   relative to the slots.
 
-#### Iteration 22: side dots
+#### Iteration 22: fanned frets
 
-- Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
-- Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
+- Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
+- Open: which fret is perpendicular (configurable?); how the outline and the radius behave along slanted frets.
 
-#### Iteration 23: STEP export
+#### Iteration 23: fixtures and index pins
 
-- First an exact B-rep writer of our own (planes and the conical compound-radius surface, slots as cuts). If the
-  results are not convincing, fall back to opencascade.js (LGPL-2.1), loaded only after the user ticks an
-  "acknowledge" checkbox before the download. The project's own code can stay MIT-licensed; the OCCT WASM must stay a
-  separate, replaceable file shipped with the LGPL text, its copyright notice and a link to its source.
-- Open: the scope (slots, binding, fret lines).
+- Several fixtures, each rendered properly in the CAM view, managed from a file.
+- Custom positions for the index pins.
+- Open: where the fixtures come from (a config file in the repo, or a file the user imports and exports in the UI);
+  the fixture file format; how custom pin positions are validated and carried into the pin pattern export for the
+  neck.
 
-#### Iteration 24: Fusion plugin
+#### Iteration 24: 12-string and course instruments
+
+- Strings per course and a gap within a course (postponed in iteration 15), through the string spacing, the top view,
+  the 3D view and the DXF.
+- Open: which instruments and course layouts (12-string guitar with octave strings, mandolin, bass with courses); how
+  the gauges per course are set (string sets); whether the gap is measured centre-to-centre or edge-to-edge; how the
+  compensated distribution treats a course.
+
+#### Iteration 25: jigs
+
+- A slot template for a table-saw slot jig.
+- A drilling jig for bridge pins.
+- Open: the jig material and thickness; what the slot template references (nut end, centreline); the bridge pin
+  layout (string spacing at the saddle, pin diameter); where the programs appear in the Export menu.
+
+#### Iteration 26: Fusion plugin
 
 - A Fusion add-in that builds the board in Fusion from an exported parameter file (the preset JSON), parametrically:
   user parameters, sketch, bodies, slots. Fusion's `.f3d` format cannot be written directly.
@@ -1246,26 +1259,13 @@ and §7.1 (`DIMENSIONS`). Decided on 2026-12-15 from rendered mockups, refined i
   the user parameters; how the add-in is distributed and installed; how it follows changes to the preset format
   (versioning in iteration 18).
 
-#### Iteration 25: fixtures and index pins
+#### Iteration 27: STEP export
 
-- Several fixtures, each rendered properly in the CAM view, managed from a file.
-- Custom positions for the index pins.
-- Open: where the fixtures come from (a config file in the repo, or a file the user imports and exports in the UI);
-  the fixture file format; how custom pin positions are validated and carried into the pin pattern export for the
-  neck.
-
-#### Iteration 26: vacuum clamping without index pins
-
-- A variant for pure vacuum clamping: backside facing only, no backside contour and no index pins.
-- Open: how the board is registered for the frontside without pins; how the outline contour holds the part (tabs,
-  onion skin); whether the variant is chosen with the fixture or as a job option.
-
-#### Iteration 27: jigs
-
-- A slot template for a table-saw slot jig.
-- A drilling jig for bridge pins.
-- Open: the jig material and thickness; what the slot template references (nut end, centreline); the bridge pin
-  layout (string spacing at the saddle, pin diameter); where the programs appear in the Export menu.
+- First an exact B-rep writer of our own (planes and the conical compound-radius surface, slots as cuts). If the
+  results are not convincing, fall back to opencascade.js (LGPL-2.1), loaded only after the user ticks an
+  "acknowledge" checkbox before the download. The project's own code can stay MIT-licensed; the OCCT WASM must stay a
+  separate, replaceable file shipped with the LGPL text, its copyright notice and a link to its source.
+- Open: the scope (slots, binding, fret lines).
 
 #### Not scheduled
 
