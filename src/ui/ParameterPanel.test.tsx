@@ -2,11 +2,61 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { paramsFromPreset } from '../core/presets';
 import { useDesignStore } from '../state/designStore';
+import { usePanelStore } from '../state/panelStore';
 import { ParameterPanel } from './ParameterPanel';
 
 const params = () => useDesignStore.getState().params;
 
+// Most tests cover the full panel: they switch the advanced parameters on (iteration 18).
+const showAdvanced = () => usePanelStore.setState({ advanced: true });
+
+describe('ParameterPanel standard and advanced parameters (iteration 18)', () => {
+  it('shows only the standard parameters until the switch is on, and remembers it', async () => {
+    render(<ParameterPanel issues={[]} />);
+    const visible = (label: string) => screen.queryByLabelText(label) !== null;
+    expect(visible('Fretboard type')).toBe(true);
+    expect(visible('Scale length')).toBe(true);
+    expect(visible('Number of frets')).toBe(true);
+    expect(visible('Width at nut')).toBe(true);
+    expect(visible('Flat (no radius)')).toBe(true);
+    expect(visible('Extra length after last fret')).toBe(false);
+    expect(visible('Width from')).toBe(false);
+    expect(visible('Edge to bass string')).toBe(false);
+    for (const id of ['slots', 'head', 'material']) {
+      expect(screen.queryByTestId(`section-${id}`)).not.toBeInTheDocument();
+    }
+    expect(screen.getByTestId('section-widths')).toHaveTextContent(/^Width/);
+
+    await userEvent.click(screen.getByLabelText('Advanced parameters'));
+    expect(usePanelStore.getState().advanced).toBe(true);
+    expect(JSON.parse(localStorage.getItem('fretboard-designer.panel')!).state.advanced).toBe(true);
+    expect(visible('Extra length after last fret')).toBe(true);
+    expect(visible('Width from')).toBe(true);
+    for (const id of ['slots', 'head', 'material']) {
+      expect(screen.getByTestId(`section-${id}`)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId('section-widths')).toHaveTextContent(/^Width & strings/);
+  });
+
+  it('shows the string spreads instead of the widths when the strings define the width', () => {
+    useDesignStore.getState().setWidthMode('strings');
+    render(<ParameterPanel issues={[]} />);
+    expect(screen.getByLabelText('Spread at nut')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Width at nut')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Number of strings')).not.toBeInTheDocument();
+  });
+
+  it('shows a hidden parameter while it has an error', () => {
+    render(<ParameterPanel issues={[{ field: 'fretSlotDepth', code: 'slotDepthTooDeep' }]} />);
+    expect(screen.getByTestId('section-slots')).toBeInTheDocument();
+    expect(screen.getByLabelText('Fret slot depth')).toBeInTheDocument();
+    expect(screen.queryByTestId('section-material')).not.toBeInTheDocument();
+  });
+});
+
 describe('ParameterPanel', () => {
+  beforeEach(showAdvanced);
+
   it('shows the nylon preset values', () => {
     render(<ParameterPanel issues={[]} />);
     expect(screen.getByLabelText('Scale length')).toHaveValue('650');
@@ -17,7 +67,7 @@ describe('ParameterPanel', () => {
 
   it('applies a preset', async () => {
     render(<ParameterPanel issues={[]} />);
-    await userEvent.selectOptions(screen.getByLabelText('Instrument type'), 'steel');
+    await userEvent.selectOptions(screen.getByLabelText('Fretboard type'), 'steel');
     expect(params()).toEqual(paramsFromPreset('steel'));
     expect(screen.getByLabelText('Radius at nut')).toHaveValue('406.5');
     expect(screen.getByLabelText('Flat (no radius)')).not.toBeChecked();
@@ -89,6 +139,8 @@ describe('ParameterPanel', () => {
 });
 
 describe('ParameterPanel sections', () => {
+  beforeEach(showAdvanced);
+
   const section = (id: string) => screen.getByTestId(`section-${id}`) as HTMLDetailsElement;
 
   it('collapses the fret slot section by default and shows a summary', () => {
@@ -130,6 +182,8 @@ describe('ParameterPanel sections', () => {
 });
 
 describe('ParameterPanel material & blank', () => {
+  beforeEach(showAdvanced);
+
   const section = () => screen.getByTestId('section-material') as HTMLDetailsElement;
 
   it('is collapsed by default and summarises material and blank thickness', () => {
@@ -169,7 +223,7 @@ describe('ParameterPanel material & blank', () => {
   it('has a help button for every field, which does not focus or toggle the field', async () => {
     render(<ParameterPanel issues={[]} />);
     for (const name of [
-      'Instrument type',
+      'Fretboard type',
       'Scale length',
       'Flat (no radius)',
       'Fixture',
@@ -247,6 +301,8 @@ describe('ParameterPanel material & blank', () => {
 });
 
 describe('ParameterPanel nut & zero fret (iteration 16)', () => {
+  beforeEach(showAdvanced);
+
   const section = () => screen.getByTestId('section-head') as HTMLDetailsElement;
   const box = (name: string) => screen.getByRole('checkbox', { name });
   const field = (name: string) => screen.queryByRole('textbox', { name });

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { LANGUAGE_STORAGE_KEY } from './i18n';
 import { useDesignStore } from './state/designStore';
+import { usePanelStore } from './state/panelStore';
 
 /** Picks a display unit from the header menu (the export panel has its own unit choice). */
 async function displayUnit(name: string) {
@@ -57,6 +58,7 @@ describe('App', () => {
   });
 
   it('shows validation errors at the field and instead of the drawing', async () => {
+    usePanelStore.setState({ advanced: true });
     render(<App />);
     const depth = screen.getByLabelText('Fret slot depth');
     await userEvent.clear(depth);
@@ -116,11 +118,19 @@ describe('App view tabs', () => {
     expect(screen.queryByTestId('top-view')).not.toBeInTheDocument();
   });
 
-  it('shows profiles at nut, 12th fret and board end', () => {
+  it('shows profiles at nut, 12th fret and board end, but not below the CAM tab', async () => {
     useDesignStore.getState().applyPreset('steel');
     render(<App />);
-    expect(screen.getByTestId('section-nut')).toHaveTextContent('Crown: 5.60 mm');
-    expect(screen.getByTestId('section-end')).toHaveTextContent('Crown: 6.04 mm');
-    expect(screen.getByTestId('section-twelfth')).toHaveTextContent('Width 54.00 mm');
+    expect(screen.getByTestId('crown-nut')).toHaveTextContent(/^5\.6$/);
+    expect(screen.getByTestId('crown-end')).toHaveTextContent(/^6\.0$/);
+    expect(screen.getByTestId('width-twelfth')).toHaveTextContent(/^54\.0$/);
+    expect(screen.getByTestId('section-nut')).toHaveTextContent('R 406.5');
+    await userEvent.click(screen.getByRole('tab', { name: 'CAM' }));
+    expect(screen.queryByTestId('section-nut')).not.toBeInTheDocument();
+  });
+
+  it('labels a flat board as flat in the profiles', () => {
+    render(<App />);
+    expect(screen.getByTestId('section-nut')).toHaveTextContent('flat');
   });
 });

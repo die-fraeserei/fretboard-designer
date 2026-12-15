@@ -17,6 +17,14 @@ export function formatLength(valueMm: number, unit: LengthUnit): string {
   return `${fromMm(valueMm, unit).toFixed(digits)} ${unit}`;
 }
 
+/**
+ * A measure in a drawing (top view, profiles; iteration 18): the number only, the unit is shown once
+ * per drawing. 0.1 mm or 0.001 in.
+ */
+export function formatMeasure(valueMm: number, unit: LengthUnit): string {
+  return fromMm(valueMm, unit).toFixed(unit === 'mm' ? 1 : 3);
+}
+
 /** Decimals shown in input fields: enough to round-trip typical luthier values. */
 const INPUT_DIGITS: Record<LengthUnit, number> = { mm: 3, in: 4 };
 

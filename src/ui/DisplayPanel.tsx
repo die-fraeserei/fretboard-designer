@@ -1,29 +1,35 @@
 import { useTranslation } from 'react-i18next';
-import { DISPLAY_KEYS, useDisplayStore } from '../state/displayStore';
+import { MEASURE_KEYS, useDisplayStore, type DisplayKey } from '../state/displayStore';
 import { CheckboxField } from './CheckboxField';
+import { Section } from './Section';
+
+const ELEMENT_KEYS: DisplayKey[] = ['strings', 'centerline', 'fretNumbers'];
 
 /**
- * The panel to the right of the top view (iteration 15): switches for the reference elements, in
- * the style of the parameter switches. The DXF export contains the same elements.
+ * The panel to the right of the top view (iterations 15 and 18): a card in the style of the
+ * parameter sections with switches for the reference elements and the three groups of measures.
+ * The DXF export contains the same elements.
  */
 export function DisplayPanel() {
   const { t } = useTranslation();
   const display = useDisplayStore((s) => s.display);
   const setDisplay = useDisplayStore((s) => s.setDisplay);
+  const toggle = (key: DisplayKey) => (
+    <CheckboxField
+      key={key}
+      label={t(`display.${key}`)}
+      checked={display[key]}
+      onChange={(on) => setDisplay(key, on)}
+    />
+  );
   return (
-    <section className="display-panel" aria-labelledby="display-panel-title">
-      <h2 id="display-panel-title" className="display-panel-title">
-        {t('display.title')}
-      </h2>
-      {DISPLAY_KEYS.map((key) => (
-        <CheckboxField
-          key={key}
-          label={t(`display.${key}`)}
-          checked={display[key]}
-          onChange={(on) => setDisplay(key, on)}
-        />
-      ))}
+    <div className="display-panel">
+      <Section id="display" title={t('display.title')}>
+        {ELEMENT_KEYS.map(toggle)}
+        <div className="group-head full">{t('display.measures')}</div>
+        {MEASURE_KEYS.map(toggle)}
+      </Section>
       <p className="display-panel-hint">{t('display.exportHint')}</p>
-    </section>
+    </div>
   );
 }

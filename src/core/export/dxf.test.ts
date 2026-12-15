@@ -8,7 +8,7 @@ import DxfParser, {
 import { computeFretboard, type FretboardGeometry } from '../fretboard';
 import type { FretboardParams } from '../params';
 import { paramsFromPreset } from '../presets';
-import { DXF_LAYERS, fretboardToDxf } from './dxf';
+import { ALL_REFERENCES, DXF_LAYERS, fretboardToDxf } from './dxf';
 
 function geometry(p: FretboardParams): FretboardGeometry {
   const r = computeFretboard(p);
@@ -76,13 +76,33 @@ describe('fretboardToDxf', () => {
     expect(onLayer(dxf, DXF_LAYERS.centerline, 'LINE')).toHaveLength(1);
     expect(onLayer(dxf, DXF_LAYERS.strings, 'LINE')).toHaveLength(6);
     const measures = onLayer<ITextEntity>(dxf, DXF_LAYERS.dimensions, 'TEXT').map((e) => e.text);
+    const fromNut = steel.frets.map((f) => `${f.y.toFixed(2)} mm`);
+    const spacing = steel.frets.map(
+      (f, i) => `${(f.y - (i === 0 ? 0 : steel.frets[i - 1]!.y)).toFixed(2)} mm`,
+    );
     expect(measures).toEqual([
       `${steel.length.toFixed(2)} mm`,
       '44.00 mm',
+      '54.00 mm',
       `${steel.stations.end.width.toFixed(2)} mm`,
+      ...fromNut.flatMap((n, i) => [n, spacing[i]]),
     ]);
     const labels = onLayer<ITextEntity>(dxf, DXF_LAYERS.labels, 'TEXT');
     expect(labels.map((l) => l.text)).toEqual(steel.frets.map((f) => String(f.number)));
+  });
+
+  it('writes each group of measures only when it is switched on (iteration 18)', () => {
+    const texts = (refs: Partial<typeof ALL_REFERENCES>) =>
+      onLayer<ITextEntity>(
+        parse(fretboardToDxf(steel, 'mm', undefined, { ...ALL_REFERENCES, ...refs })),
+        DXF_LAYERS.dimensions,
+        'TEXT',
+      ).map((e) => e.text);
+    expect(texts({ measuresFromNut: false, measuresSpacing: false })).toHaveLength(4);
+    expect(texts({ measuresOverview: false, measuresSpacing: false })).toEqual(
+      steel.frets.map((f) => `${f.y.toFixed(2)} mm`),
+    );
+    expect(texts({ measuresOverview: false, measuresFromNut: false })[11]).toBe('19.18 mm');
   });
 
   it('writes fret positions (not slots) for a plain fretless board', () => {
@@ -107,7 +127,14 @@ describe('fretboardToDxf', () => {
   });
 
   it('leaves out the reference elements that are switched off in the top view', () => {
-    const refs = { strings: false, centerline: false, fretNumbers: false, measures: false };
+    const refs = {
+      strings: false,
+      centerline: false,
+      fretNumbers: false,
+      measuresOverview: false,
+      measuresFromNut: false,
+      measuresSpacing: false,
+    };
     const dxf = parse(fretboardToDxf(steel, 'mm', undefined, refs));
     for (const layer of [
       DXF_LAYERS.strings,

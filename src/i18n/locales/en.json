@@ -8,11 +8,11 @@
     "de": "Deutsch"
   },
   "presets": {
-    "label": "Instrument type",
+    "label": "Fretboard type",
     "custom": "Custom"
   },
   "params": {
-    "instrumentType": "Instrument type",
+    "instrumentType": "Fretboard type",
     "scaleLength": "Scale length",
     "fretCount": "Number of frets",
     "widthAtNut": "Width at nut",
@@ -80,7 +80,7 @@
   },
   "panel": {
     "title": "Fretboard parameters",
-    "instrument": "Instrument",
+    "instrument": "Template",
     "modified": "Modified from preset",
     "reset": "Reset to preset",
     "scale": "Scale & frets",
@@ -91,7 +91,9 @@
     "material": "Material & blank",
     "resetShort": "Reset",
     "nut": "Nut & zero fret",
-    "nutPlain": "None"
+    "nutPlain": "None",
+    "widthsSimple": "Width",
+    "advanced": "Advanced parameters"
   },
   "units": {
     "label": "Units",
@@ -141,7 +143,8 @@
   "sections": {
     "title": "Profiles",
     "crown": "Crown",
-    "edge": "Edge"
+    "edge": "Edge",
+    "flat": "flat"
   },
   "export": {
     "title": "Export",
@@ -378,8 +381,11 @@
     "strings": "Strings",
     "centerline": "Centreline",
     "fretNumbers": "Fret numbers",
+    "exportHint": "Also applies to the DXF export: it contains only the elements switched on.",
     "measures": "Measures",
-    "exportHint": "Also applies to the DXF export: it contains only the elements switched on."
+    "measuresOverview": "Overview",
+    "measuresFromNut": "Distance to nut",
+    "measuresSpacing": "Fret spacing"
   },
   "widthMode": {
     "width": "Fixed widths",

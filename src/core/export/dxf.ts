@@ -18,21 +18,29 @@ export const DXF_LAYERS = {
 } as const;
 
 /**
- * The reference elements to include (the top view's display switches, iteration 15): strings,
- * centerline, fret numbers (LABELS) and measures (DIMENSIONS). The board itself is always included.
+ * The reference elements to include (the top view's display switches, iterations 15 and 18):
+ * strings, centerline, fret numbers (LABELS) and the three groups of measures (DIMENSIONS). The
+ * board itself is always included.
  */
 export interface DxfReferences {
   strings: boolean;
   centerline: boolean;
   fretNumbers: boolean;
-  measures: boolean;
+  /** Board length and the widths at the nut, the 12th fret and the board end. */
+  measuresOverview: boolean;
+  /** The distance of each fret to the nut (the scale origin). */
+  measuresFromNut: boolean;
+  /** The spacing between neighbouring frets. */
+  measuresSpacing: boolean;
 }
 
 export const ALL_REFERENCES: DxfReferences = {
   strings: true,
   centerline: true,
   fretNumbers: true,
-  measures: true,
+  measuresOverview: true,
+  measuresFromNut: true,
+  measuresSpacing: true,
 };
 
 const LABEL_HEIGHT_MM = 2.5;
@@ -48,7 +56,8 @@ const LABEL_HEIGHT_MM = 2.5;
  * - FRET_POSITIONS: fret lines on a plain fretless board (reference only, nothing to cut)
  * - CENTERLINE, STRINGS: reference lines (all strings, iteration 15)
  * - LABELS: fret numbers next to the bass edge
- * - DIMENSIONS: board length and the widths at the nut and the board end, as lines and text
+ * - DIMENSIONS: board length and the widths at the nut, the 12th fret and the board end, as lines and
+ *   text; the distance of each fret to the nut (treble side) and the fret spacing (bass side)
  * - PINS: index pin holes
  * The reference layers are filled only for the elements switched on in `refs`.
  */
@@ -113,7 +122,8 @@ export function fretboardToDxf(
 
   if (refs.centerline) w.line(L.centerline, c({ x: 0, y: g.start }), c({ x: 0, y: g.end }));
   if (refs.strings) for (const s of g.strings) w.line(L.strings, c(s.line.a), c(s.line.b));
-  if (refs.measures) dimensions(w, g, unit, c);
+  if (refs.measuresOverview) dimensions(w, g, unit, c);
+  if (refs.measuresFromNut || refs.measuresSpacing) fretDimensions(w, g, unit, c, refs);
   for (const f of refs.fretNumbers ? g.frets : []) {
     w.text(
       L.labels,
@@ -148,9 +158,41 @@ function dimensions(
   w.text(L, c({ x: x - LABEL_HEIGHT_MM, y: mid }), h, formatLength(g.length, unit), 90);
   for (const [station, y] of [
     [g.stations.nut, g.start - 2 * LABEL_HEIGHT_MM],
+    [g.stations.twelfth, g.stations.twelfth.y],
     [g.stations.end, g.end + 3 * LABEL_HEIGHT_MM],
   ] as const) {
     w.line(L, c({ x: -station.width / 2, y }), c({ x: station.width / 2, y }));
     w.text(L, c({ x: 0, y: y - 1.5 * LABEL_HEIGHT_MM }), h, formatLength(station.width, unit));
   }
+}
+
+/**
+ * Per fret (iteration 18): the distance to the nut beside the treble edge, at the fret, and the
+ * spacing to the previous fret beyond the length dimension on the bass side, between the frets.
+ */
+function fretDimensions(
+  w: DxfWriter,
+  g: FretboardGeometry,
+  unit: LengthUnit,
+  c: (p: DxfPoint) => DxfPoint,
+  refs: DxfReferences,
+) {
+  const L = DXF_LAYERS.dimensions;
+  const h = fromMm(LABEL_HEIGHT_MM, unit);
+  const hwMax = Math.max(g.stations.nut.width, g.stations.end.width) / 2;
+  g.frets.forEach((f, i) => {
+    const prev = i === 0 ? 0 : g.frets[i - 1]!.y;
+    if (refs.measuresFromNut) {
+      w.text(
+        L,
+        c({ x: hwMax + 2 * LABEL_HEIGHT_MM, y: f.y - LABEL_HEIGHT_MM / 2 }),
+        h,
+        formatLength(f.y, unit),
+      );
+    }
+    if (refs.measuresSpacing) {
+      const y = (prev + f.y) / 2 - LABEL_HEIGHT_MM / 2;
+      w.text(L, c({ x: -hwMax - 14 * LABEL_HEIGHT_MM, y }), h, formatLength(f.y - prev, unit));
+    }
+  });
 }

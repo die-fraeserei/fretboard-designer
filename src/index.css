@@ -73,8 +73,11 @@ details.section > summary {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.55rem 0.8rem;
-  font-weight: 600;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: #1d1d1f;
   user-select: none;
 }
 details.section > summary::-webkit-details-marker {
@@ -104,13 +107,13 @@ details.section > summary:focus-visible {
 }
 .section-summary {
   font-weight: 400;
-  font-size: 0.8rem;
-  color: #888;
+  font-size: 0.74rem;
+  color: #a1a1a6;
 }
 .section-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.45rem;
+  gap: 0.65rem;
   padding: 0 0.8rem 0.8rem;
 }
 .section-body > .full {
@@ -137,9 +140,10 @@ details.section > summary:focus-visible {
 .field.framed > label,
 .field.framed > .field-head > label {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   line-height: 1.25;
-  color: #777;
+  letter-spacing: 0.01em;
+  color: #86868b;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -154,6 +158,7 @@ details.section > summary:focus-visible {
   outline: none;
   background: transparent;
   font: inherit;
+  font-size: 0.9rem;
   color: inherit;
   min-width: 0;
   padding: 0;
@@ -177,8 +182,8 @@ details.section > summary:focus-visible {
   flex: none;
   width: 1.6rem;
   text-align: right;
-  color: #8a8a8a;
-  font-size: 0.8rem;
+  color: #a1a1a6;
+  font-size: 0.72rem;
 }
 .field.framed.toggle {
   display: flex;
@@ -187,7 +192,7 @@ details.section > summary:focus-visible {
   gap: 0.5rem;
   padding: 0.45rem 0.5rem;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: 0.84rem;
 }
 input.switch {
   appearance: none;
@@ -270,14 +275,52 @@ input.switch:focus-visible {
   stroke: #d6d6d6;
   stroke-linecap: round;
 }
+/* Labels and measures of the top view (iteration 18): one quiet grey, hairlines, no colour coding. */
 .top-view text {
-  fill: #444;
-  font-family: system-ui, sans-serif;
+  fill: #8e8e93;
+  font-family: -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
-.top-view .dimension line {
-  stroke: #666;
-  stroke-width: 1px;
+.top-view .fret-number {
+  fill: #aeaeb2;
+}
+.top-view .side-label,
+.top-view .unit-note {
+  fill: #aeaeb2;
+}
+.top-view .side-label {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.top-view text.active {
+  fill: #1d1d1f;
+  font-weight: 600;
+}
+:is(.top-view, .cross-sections) .hair {
+  stroke: #d1d1d6;
+  stroke-width: 0.75px;
+  fill: none;
   vector-effect: non-scaling-stroke;
+}
+/* The width at the 12th fret sits on the wood: white hairline arrows and a light label. */
+:is(.top-view, .cross-sections) .on-wood-line {
+  stroke: #fff;
+  stroke-opacity: 0.55;
+  stroke-width: 0.75px;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+:is(.top-view, .cross-sections) .on-wood-arrow {
+  fill: #fff;
+  fill-opacity: 0.55;
+}
+:is(.top-view, .cross-sections) .on-wood-label {
+  fill: #fff;
+  opacity: 0.7;
+}
+:is(.top-view, .cross-sections) text.on-wood {
+  fill: #2c2c2e;
 }
 .invalid {
   color: #b3261e;
@@ -324,38 +367,50 @@ input.switch:focus-visible {
   background: #fff;
   border: 1px solid #ddd;
 }
-.cross-sections .cross-section-list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-}
-.cross-sections figure {
-  margin: 0;
+.cross-sections {
+  margin-top: 1rem;
   background: #fff;
   border: 1px solid #ddd;
   border-radius: 6px;
-  padding: 0.5rem;
+  -webkit-font-smoothing: antialiased;
+}
+.cross-sections h2 {
+  margin: 0;
+  padding: 0.55rem 0.8rem 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #1d1d1f;
+}
+.cross-sections .cross-section-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cross-sections figure {
+  margin: 0;
+}
+.cross-sections figure + figure {
+  border-left: 1px solid #f0f0f2;
 }
 .cross-sections svg {
+  display: block;
   width: 100%;
   height: auto;
 }
 .cross-sections .board {
   fill: #6b4226;
-  stroke: #2b1a0e;
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
 }
-.cross-sections .centerline {
-  stroke: #999;
-  stroke-dasharray: 4 2;
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
+.cross-sections text {
+  fill: #8e8e93;
+  font-family: -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
-.cross-sections figcaption {
-  font-size: 0.85rem;
-  color: #555;
-  text-align: center;
+.cross-sections text.name,
+.cross-sections text.unit-note {
+  fill: #aeaeb2;
+}
+.cross-sections text.name {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 /* Header buttons and dropdown menus */
 .menu-wrap {
@@ -1257,7 +1312,7 @@ input.switch:focus-visible {
 /* Top view tab (iteration 15): the view and its display panel in one frame */
 .top-view-tab {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 13rem;
+  grid-template-columns: minmax(0, 1fr) 14.5rem;
   background: #fff;
   border: 1px solid #ddd;
   /* hangs from the tab line, like the other views */
@@ -1274,29 +1329,27 @@ input.switch:focus-visible {
   align-self: center;
 }
 .display-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
   padding: 0.6rem;
   background: #fbfaf8;
   border-left: 1px solid var(--line, #d8d4cc);
 }
-.display-panel-title {
-  margin: 0 0 0.1rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #999;
+.display-panel details.section {
+  margin: 0;
+}
+.display-panel .section-body {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+}
+.display-panel .group-head {
+  margin: 0.35rem 0 0;
 }
 .display-panel .field.framed.toggle {
-  font-size: 0.85rem;
   padding: 0.35rem 0.5rem;
 }
 .display-panel-hint {
-  margin: 0.1rem 0 0;
-  font-size: 0.75rem;
-  color: #888;
+  margin: 0.5rem 0.2rem 0;
+  font-size: 0.72rem;
+  color: #a1a1a6;
   line-height: 1.35;
 }
 @media (max-width: 900px) {
@@ -1315,9 +1368,9 @@ input.switch:focus-visible {
   align-items: center;
   gap: 0.3rem;
   margin-top: 0.2rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #666;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #86868b;
 }
 
 /* Nut slot (iteration 16): the rebate floor, lighter than the board. */
@@ -1326,4 +1379,23 @@ input.switch:focus-visible {
   stroke: #2b1a0e;
   stroke-width: 0.5px;
   vector-effect: non-scaling-stroke;
+}
+
+/* Parameter panel (iteration 18): refined type; the advanced switch is a plain row. */
+.parameter-panel,
+.display-panel {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: #1d1d1f;
+}
+.advanced-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.8rem 0.75rem;
+  font-size: 0.84rem;
+}
+.advanced-switch label {
+  cursor: pointer;
 }

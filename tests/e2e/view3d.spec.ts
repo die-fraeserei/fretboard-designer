@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withAdvancedParameters } from './advanced';
+
+test.beforeEach(({ page }) => withAdvancedParameters(page));
 
 /** Share of canvas pixels that look like the board's wood colour (#6b4226, shaded). */
 async function woodPixelRatio(page: Page): Promise<number> {

@@ -1,4 +1,11 @@
-import { formatInputValue, formatLength, fromMm, parseInputValue, toMm } from './units';
+import {
+  formatInputValue,
+  formatLength,
+  formatMeasure,
+  fromMm,
+  parseInputValue,
+  toMm,
+} from './units';
 
 describe('units', () => {
   it('converts mm to inches and back', () => {
@@ -34,5 +41,11 @@ describe('input values', () => {
     for (const text of ['', ' ', 'abc', '1.2.3', '1e3', '12mm', '-']) {
       expect(parseInputValue(text, 'mm')).toBeNull();
     }
+  });
+
+  it('formats drawing measures as numbers only: 0.1 mm or 0.001 in', () => {
+    expect(formatMeasure(322.5, 'mm')).toBe('322.5');
+    expect(formatMeasure(44, 'mm')).toBe('44.0');
+    expect(formatMeasure(25.4 * 2.0473, 'in')).toBe('2.047');
   });
 });

@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { withAdvancedParameters } from './advanced';
+
+test.beforeEach(({ page }) => withAdvancedParameters(page));
 
 test('material & blank settings drive the backside program and are shared', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  await page.getByLabel('Fretboard type', { exact: true }).selectOption('steel');
   await page.getByTestId('section-material').locator('summary').click();
   await page.getByLabel('Material', { exact: true }).selectOption('maple');
   await expect(page.getByLabel('Facing stepdown', { exact: true })).toHaveValue('1.5');
@@ -33,6 +36,7 @@ test('material & blank settings drive the backside program and are shared', asyn
       baseURL: page.url().replace(/#.*$/, ''),
     });
   const other = await fresh.newPage();
+  await withAdvancedParameters(other);
   await other.goto(page.url());
   await other.getByTestId('section-material').locator('summary').click();
   await expect(other.getByLabel('Blank thickness', { exact: true })).toHaveValue('12');

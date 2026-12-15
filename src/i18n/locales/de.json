@@ -8,11 +8,11 @@
     "de": "Deutsch"
   },
   "presets": {
-    "label": "Instrumententyp",
+    "label": "Griffbrett-Vorlage",
     "custom": "Benutzerdefiniert"
   },
   "params": {
-    "instrumentType": "Instrumententyp",
+    "instrumentType": "Griffbrett-Vorlage",
     "scaleLength": "Mensur",
     "fretCount": "Anzahl Bünde",
     "widthAtNut": "Breite am Sattel",
@@ -80,7 +80,7 @@
   },
   "panel": {
     "title": "Griffbrett-Parameter",
-    "instrument": "Instrument",
+    "instrument": "Vorlage",
     "modified": "Gegenüber der Vorlage geändert",
     "reset": "Auf Vorlage zurücksetzen",
     "scale": "Mensur & Bünde",
@@ -91,7 +91,9 @@
     "material": "Material & Rohling",
     "resetShort": "Zurücksetzen",
     "nut": "Sattel & Nullbund",
-    "nutPlain": "Ohne"
+    "nutPlain": "Ohne",
+    "widthsSimple": "Breite",
+    "advanced": "Erweiterte Parameter"
   },
   "units": {
     "label": "Einheiten",
@@ -141,7 +143,8 @@
   "sections": {
     "title": "Querschnitte",
     "crown": "Mitte",
-    "edge": "Rand"
+    "edge": "Rand",
+    "flat": "flach"
   },
   "export": {
     "title": "Export",
@@ -378,8 +381,11 @@
     "strings": "Saiten",
     "centerline": "Mittellinie",
     "fretNumbers": "Bundnummern",
+    "exportHint": "Gilt auch für den DXF-Export: er enthält nur die eingeschalteten Elemente.",
     "measures": "Maße",
-    "exportHint": "Gilt auch für den DXF-Export: er enthält nur die eingeschalteten Elemente."
+    "measuresOverview": "Übersicht",
+    "measuresFromNut": "Abstand zum Sattel",
+    "measuresSpacing": "Bundabstände"
   },
   "widthMode": {
     "width": "Feste Breiten",

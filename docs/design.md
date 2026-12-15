@@ -102,6 +102,21 @@ As a result, almost all correctness can be verified with fast unit tests without
 The layout was chosen from three rendered mockups (variant C, "compact grid").
 
 - **Parameter panel:**
+  - **Standard and advanced parameters** (iteration 18, mockup variant A; decided 2026-12-15): a plain "Advanced
+    parameters" switch (no frame) at the top of the panel. Off (the default), the panel shows only:
+    - the template select;
+    - scale length and number of frets;
+    - the two widths of the selected "Width from" mode (widths at the nut and the 12th fret, or the string spreads at
+      the nut and the saddle), in a section titled "Width";
+    - Radius & thickness.
+
+    On, it adds the extra length, the "Width from" select with all string fields and the edge distances (the section
+    becomes "Width & strings"), and the sections Fret slots (with fretless), Nut & zero fret and Material & blank.
+    A hidden parameter with a validation error is shown anyway, with its section. Hidden values keep their values.
+    The switch is a view preference (`state/panelStore.ts`, localStorage `fretboard-designer.panel`).
+
+  - **Typography** (iteration 18): section titles 0.88rem in medium weight, field labels 0.66rem in a soft grey,
+    values 0.9rem, units and summaries in a lighter grey; 0.65rem between the fields of a section.
   - Each section is a collapsible card (`ui/Section.tsx`, native `<details>/<summary>`). Its open state is remembered
     per section in `localStorage` (`fretboard-designer.section.<id>`).
   - Defaults: all sections open, except **Fret slots** and **Material & blank** (§8.11), which show a summary instead
@@ -142,15 +157,33 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
   - Keyboard: ↓ / Enter / Space open the menu, arrows and Home / End move, Esc closes and returns focus; it also
     closes on an outside click.
   - **Share** is an icon button (named "Copy share link") with a short toast ("Link copied", 2 s; errors 5 s).
-- **View tabs** (iteration 12): Top view, 3D view, Dimensions, CAM. Below the views: the profiles only.
-  - **Display panel** (iteration 15, `ui/DisplayPanel.tsx`): to the right of the top view, in the same frame, switches
-    in the style of the parameter switches for Strings, Centreline, Fret numbers and Measures, and the hint that they
-    also apply to the DXF export. The DXF writes the reference layers (STRINGS, CENTERLINE, LABELS, DIMENSIONS) only
+- **View tabs** (iteration 12): Top view, 3D view, Dimensions, CAM. Below the views: the profiles only, and none below
+  the CAM tab (iteration 18).
+  - **Display panel** (iteration 15, `ui/DisplayPanel.tsx`): to the right of the top view, in the same frame. Since
+    iteration 18 it is a card like the parameter sections ("Display"): switches for Strings, Centreline and Fret
+    numbers, then under "Measures" the switches Overview, Distance to nut and Fret spacing, and the hint that they
+    also apply to the DXF export. Settings stored before iteration 18 had one "Measures" switch; it applies to all
+    three groups. The DXF writes the reference layers (STRINGS, CENTERLINE, LABELS, DIMENSIONS) only
     for the elements switched on; the board, slots and pins are always included. The 3D view's "Show strings"
     follows the same switch. The settings are a view preference (`state/displayStore.ts`, localStorage
     `fretboard-designer.display`), not part of the design or the share link. Below 900 px the panel moves under the
     view.
   - The strings are drawn at their real diameter (at least 0.35 mm).
+  - **Measures in the top view** (iteration 18, refined from mockup M1 on 2026-12-15): quiet and reduced.
+    - One grey (`#8e8e93`) for the measures, a lighter grey for the fret numbers, the side labels and the unit;
+      hairlines instead of dimension arrows; no colour coding. The unit appears once, bottom right; the labels are
+      numbers only (0.1 mm or 0.001 in, `formatMeasure`).
+    - The labels have a fixed size on screen (9 px, fret numbers 8 px), whatever the board length or the window
+      width: the view measures its width (`ResizeObserver`) and sizes the margins and fonts in pixels.
+    - **Overview:** the board length as a hairline with a gap for the number, below the board; the widths at the head
+      end and the board end beside the board; the width at the 12th fret on the wood, along the fret, with white
+      arrows to both edges and a label on a 70 % white background; the zero fret to nut distance as a small note at
+      the head end.
+    - **Distance to nut:** upright above the treble edge at each fret. **Fret spacing:** a row below the fret numbers,
+      each value between its two frets.
+    - The space for every measure is always reserved, so the board does not move when measures are switched.
+    - Hovering a fret highlights it and shows its labels dark and bold (and the fret card, iteration 13).
+    - The treble and bass labels sit small, in capitals, at the board end.
   - The tabs are plain text on one line (as in the mockups); the selected tab is bold and underlined in the accent
     colour. The top view, Dimensions and CAM hang from that line without a top border; the 3D view keeps its frame
     because the "Show outer strings" checkbox sits above the canvas.
@@ -163,6 +196,8 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
   - a short safety note (setup notes in the file, secure the board, air cut).
   - A G-code export that fails keeps the menu open and lists the CAM issues in it. While the design is invalid, the
     button is disabled.
+- **Template select** (iteration 18): the preset select is labelled "Fretboard type" / "Griffbrett-Vorlage", in a
+  section "Template" / "Vorlage", so it does not suggest that you pick an instrument.
 - **Reset** (variant C): below the preset select, "● Modified from preset" and a link-style "Reset" button (named
   "Reset to preset").
 - **Footer** (variant B): "Made with 🤎 by die-fraeserei.de" on the left; the GitHub link and the app version
@@ -242,6 +277,16 @@ Material & blank (§8.11) are not part of a preset and stay as they are.
   dynamically so it can catch the error). When a listed file is missing but another file carries that id, the message
   names it and the rename that fixes it.
 
+- **Format versions** (iteration 18, decided 2026-12-15: rules only, no migration code yet). Preset files,
+  `presets.json`, the saved design (localStorage) and the share link each carry `version: 1` (the link: `v`).
+  - A **new optional parameter** does not change the version: data without it is completed with a default
+    (`completeParams` / `completeStoredParams`, as for the strings of iteration 15 and the zero fret of iteration 16).
+    The default must keep the board as it was (e.g. a switch defaults to off).
+  - A **renamed, removed or re-interpreted parameter**, or a changed unit or meaning, raises the version of all four
+    formats together. That change then adds a migration from the old version (one step per version), used by all four
+    readers, so old preset files, saved designs and links keep working.
+  - Until then a reader accepts only the versions it knows; anything else is rejected (a preset file stops the app
+    with an error naming it; saved data and links are ignored).
 - **Download as preset:** "Export → Design → Preset (JSON)" asks for a name and downloads the current geometry as
   `<id>.json` in the same format.
   - The id is derived from the name: lowercase, umlauts transliterated, other characters → `-`.
@@ -432,7 +477,15 @@ layout.
   stands.
 - Data from before has neither (`completeParams`).
 
-`core/geometry/section.ts` computes the board profile (without slots) at a position y. The UI shows the profiles at the nut, the 12th fret and the board end at true scale, all with the same scale. Each shows its crown thickness, width and edge thickness.
+### 6.12 Profiles (cross-sections)
+
+`core/geometry/section.ts` computes the board profile (without slots) at a position y. The UI shows the profiles at the
+nut, the 12th fret and the board end at true scale, all with the same scale (`ui/CrossSections.tsx`). Since iteration
+18 (mockup P1) they are drawn in the style of the top view's measures, in one white panel with hairlines between the
+three: the station name small in capitals; the radius above the crown ("R 406.5", or "flat"); the crown thickness on
+the wood with arrows and a light label; the edge thickness beside the board; the width as a hairline with a gap below.
+The unit appears once. At true scale the crown of a 406.5 mm radius is only about 0.6 mm high; an exaggerated crown
+(mockup P2) was not chosen.
 
 ## 7. Exports
 
@@ -446,18 +499,18 @@ File names look like `fretboard-<type>-<scale><unit>.<ext>`, e.g. `fretboard-ste
 - Entities: `LINE`, `POLYLINE` (closed via flag 70 = 1), `CIRCLE` and `TEXT`.
 - Header: `$ACADVER`, `$INSUNITS` (4 = mm, 1 = inch), `$MEASUREMENT` and `$EXTMIN`/`$EXTMAX`. There is a layer table with colours and a `STANDARD` text style. `$INSUNITS` is formally an R2000 variable; R12 readers ignore it, and most modern importers use it.
 
-| Layer              | Content                                                                     | Colour (ACI) |
-| ------------------ | --------------------------------------------------------------------------- | ------------ |
-| `OUTLINE`          | closed board outline                                                        | 7            |
-| `SLOTS`            | closed rectangle per slot (fret slots or fret lines, incl. blind binding)   | 1 (red)      |
-| `NUT_SLOT`         | the nut slot as a closed outline (iteration 16, §6.11)                      | 30           |
-| `SLOT_CENTERLINES` | one line per slot along its centre (e.g. for a slot cut with a single pass) | 6            |
-| `FRET_POSITIONS`   | fret lines on a plain fretless board (reference only)                       | 3            |
-| `CENTERLINE`       | board centerline                                                            | 5            |
-| `STRINGS`          | all strings (iteration 15)                                                  | 8            |
-| `LABELS`           | fret numbers next to the bass edge                                          | 2            |
-| `DIMENSIONS`       | board length and the widths at the nut and the board end, as lines and text | 3            |
-| `PINS`             | index pin holes (Ø6, §8.3), e.g. to drill matching holes in the neck        | 4            |
+| Layer              | Content                                                                                                                                                                                            | Colour (ACI) |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `OUTLINE`          | closed board outline                                                                                                                                                                               | 7            |
+| `SLOTS`            | closed rectangle per slot (fret slots or fret lines, incl. blind binding)                                                                                                                          | 1 (red)      |
+| `NUT_SLOT`         | the nut slot as a closed outline (iteration 16, §6.11)                                                                                                                                             | 30           |
+| `SLOT_CENTERLINES` | one line per slot along its centre (e.g. for a slot cut with a single pass)                                                                                                                        | 6            |
+| `FRET_POSITIONS`   | fret lines on a plain fretless board (reference only)                                                                                                                                              | 3            |
+| `CENTERLINE`       | board centerline                                                                                                                                                                                   | 5            |
+| `STRINGS`          | all strings (iteration 15)                                                                                                                                                                         | 8            |
+| `LABELS`           | fret numbers next to the bass edge                                                                                                                                                                 | 2            |
+| `DIMENSIONS`       | the switched-on measures (iteration 18): board length and the widths at the nut, the 12th fret and the board end; the distance of each fret to the nut (treble side); the fret spacing (bass side) | 3            |
+| `PINS`             | index pin holes (Ø6, §8.3), e.g. to drill matching holes in the neck                                                                                                                               | 4            |
 
 The `PINS` layer is the pin pattern for the neck: the holes are in the glue face at the fixture's pin positions,
 relative to the nut and centerline. The pattern is symmetric about the centerline, so it is the same seen from the
@@ -1041,8 +1094,8 @@ npm run build && npm run preview
 | 15  | Strings: string count, spacing engine, 12-string                                                                                              | done   |
 | 16  | Zero fret and nut slot for electric boards                                                                                                    | done   |
 | 17  | CAM: simulation at real feedrate, configurable max feedrates                                                                                  | done   |
-| 18  | UI polish II: radius in the profiles, top-view measures, Display panel style, standard and advanced parameters, preset wording and versioning | next   |
-| 19  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
+| 18  | UI polish II: radius in the profiles, top-view measures, Display panel style, standard and advanced parameters, preset wording and versioning | done   |
+| 19  | 12-string and other course instruments: strings per course, gap within a course                                                               | next   |
 | 20  | Fanned frets                                                                                                                                  | open   |
 | 21  | Dot inlays and complex inlay positioning                                                                                                      | open   |
 | 22  | Side dots (separate CAM setup)                                                                                                                | open   |
@@ -1137,18 +1190,19 @@ Done; see §8.9 (playback) and §8.3 (`machine.maxCuttingFeedrate`). Decisions (
 
 #### Iteration 18: UI polish II
 
-Mockups first, as in iteration 12.
+Done; see §3.2 (parameter panel, display panel, measures, template select), §6.12 (profiles), §5 (format versions)
+and §7.1 (`DIMENSIONS`). Decided on 2026-12-15 from rendered mockups, refined in several rounds:
 
-- **Profiles:** show the radius in the profiles; no profiles below the CAM view.
-- **Top-view measures:** the distance of each fret to the nut, the length of each fret (distance to the previous
-  fret), the overall board length, the nut width, the widths at the nut and at the 12th fret, and the distance from the
-  zero fret to the nut.
-- **Display panel** in the style of the parameter panel.
-- **Standard and advanced parameters:** a simple first impression, with the details available on demand.
-- **Preset select wording:** the label should not suggest that you pick an instrument.
-- **Preset format versioning:** a format version in the preset files, with migrations or defaults for older versions.
-- Open: which measures are shown by default and how they stay readable; which parameters count as standard; the new
-  wording of the preset select; the version scheme and where migrations apply (preset files, saved state, share URLs).
+- **Standard and advanced parameters:** variant A, one "Advanced parameters" switch at the top, without a frame and
+  without a hint line. The fret slots (with fretless) are advanced.
+- **Typography:** smaller and lighter section titles and labels, more space between the fields.
+- **Top-view measures:** variant M1 with three switches (overview, distance to nut, fret spacing), refined: one quiet
+  grey, small type, hairlines, the unit once, the width at the 12th fret on the wood with arrows, the space always
+  reserved, the hovered fret emphasised.
+- **Display panel:** a card like the parameter sections.
+- **Profiles:** variant P1 (true scale) in the style of the top view; no profiles below the CAM tab.
+- **Template select:** "Fretboard type" / "Griffbrett-Vorlage".
+- **Versioning:** the rules are documented; no migration code until a format actually changes.
 
 #### Iteration 19: 12-string and course instruments
 
@@ -1219,4 +1273,4 @@ Mockups first, as in iteration 12.
 
 ## Backlog
 
-New to-dos go here. The to-dos up to 2026-12-15 are transferred into §12.1.
+- [ ] introduce a pricing model

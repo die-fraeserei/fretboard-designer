@@ -87,7 +87,10 @@ export function App() {
                   </Suspense>
                 )}
               </div>
-              <CrossSections params={result.params} geometry={result.geometry} unit={unit} />
+              {/* The CAM tab has its own view of the board: no profiles below it (iteration 18). */}
+              {tab !== 'cam' && (
+                <CrossSections params={result.params} geometry={result.geometry} unit={unit} />
+              )}
             </>
           ) : (
             <div className="invalid" role="alert" data-testid="invalid-design">

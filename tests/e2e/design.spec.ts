@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withAdvancedParameters } from './advanced';
+
+test.beforeEach(({ page }) => withAdvancedParameters(page));
 
 /** Opens a collapsible section of the parameter panel (some are collapsed by default). */
 async function openSection(page: Page, id: string) {
@@ -19,7 +22,7 @@ test('selecting a preset updates form, drawing and dimensions', async ({ page })
   await page.goto('./');
   await expect(page.getByTestId('fret-slot')).toHaveCount(19);
 
-  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  await page.getByLabel('Fretboard type', { exact: true }).selectOption('steel');
   await expect(page.getByTestId('fret-slot')).toHaveCount(20);
   await expect(page.getByLabel('Radius at nut', { exact: true })).toHaveValue('406.5');
 
@@ -49,16 +52,16 @@ test('editing parameters, validation and units', async ({ page }) => {
 
   await pickUnit(page, 'inch');
   await expect(page.getByLabel('Scale length', { exact: true })).toHaveValue('25.5906');
-  await expect(page.getByTestId('dim-width-nut')).toHaveText('2.047 in');
+  await expect(page.getByTestId('dim-width-nut')).toHaveText('2.047');
 });
 
 test('design and unit survive a reload', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  await page.getByLabel('Fretboard type', { exact: true }).selectOption('steel');
   await page.getByLabel('Scale length', { exact: true }).fill('628');
   await pickUnit(page, 'inch');
   await page.reload();
-  await expect(page.getByLabel('Instrument type', { exact: true })).toHaveValue('steel');
+  await expect(page.getByLabel('Fretboard type', { exact: true })).toHaveValue('steel');
   await expect(page.getByLabel('Scale length', { exact: true })).toHaveValue('24.7244');
 });
 
@@ -68,7 +71,7 @@ test('share link reproduces the design in a fresh browser context', async ({
   baseURL,
 }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  await page.getByLabel('Fretboard type', { exact: true }).selectOption('steel');
   await page.getByLabel('Number of frets', { exact: true }).fill('24');
   await openFretSlots(page);
   await page.getByLabel('Blind binding', { exact: true }).check();
@@ -77,6 +80,7 @@ test('share link reproduces the design in a fresh browser context', async ({
 
   const fresh = await browser.newContext({ baseURL });
   const other = await fresh.newPage();
+  await withAdvancedParameters(other);
   await other.goto(shared);
   await expect(other.getByTestId('fret-slot')).toHaveCount(24);
   await expect(other.getByLabel('Blind binding width', { exact: true })).toHaveValue('2');
@@ -96,7 +100,7 @@ test('copy share link puts the current URL on the clipboard', async ({ page, con
 
 test('hovering a fret in the top view shows its measures', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  await page.getByLabel('Fretboard type', { exact: true }).selectOption('steel');
   const fret12 = page.getByTestId('fret-hit').nth(11);
   await fret12.hover();
   const card = page.getByRole('tooltip');
@@ -138,7 +142,7 @@ test('the help button of a parameter shows its illustrated help card', async ({ 
 
 test('choosing a string count and set changes the strings in the top view', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  await page.getByLabel('Fretboard type', { exact: true }).selectOption('steel');
   await page.getByLabel('Width from', { exact: true }).selectOption('strings');
   await expect(page.getByLabel('Spread at nut', { exact: true })).toHaveValue('35');
   await expect(page.getByTestId('string')).toHaveCount(6);
@@ -163,18 +167,18 @@ test('choosing a string count and set changes the strings in the top view', asyn
 
 test('the string spread defines the board width in string spacing mode', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
-  await expect(page.getByTestId('dim-width-nut')).toHaveText('44.00 mm');
+  await page.getByLabel('Fretboard type', { exact: true }).selectOption('steel');
+  await expect(page.getByTestId('dim-width-nut')).toHaveText('44.0');
   await page.getByLabel('Width from', { exact: true }).selectOption('strings');
   await expect(page.getByLabel('Width at nut', { exact: true })).toHaveCount(0);
   await page.getByLabel('Spread at nut', { exact: true }).fill('37');
   // 37 + 4.5 + 4.5
-  await expect(page.getByTestId('dim-width-nut')).toHaveText('46.00 mm');
+  await expect(page.getByTestId('dim-width-nut')).toHaveText('46.0');
 });
 
 test('zero fret and nut slot extend the board and show in the top view', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type', { exact: true }).selectOption('steel');
+  await page.getByLabel('Fretboard type', { exact: true }).selectOption('steel');
   const length = page.getByTestId('dim-length');
   const before = parseFloat((await length.textContent())!);
   await openSection(page, 'head');
@@ -182,7 +186,7 @@ test('zero fret and nut slot extend the board and show in the top view', async (
   await page.getByLabel('Nut slot', { exact: true }).check();
   await expect(page.getByTestId('nut-slot')).toBeVisible();
   // 3 mm from the zero fret to the nut, plus the 4.8 mm nut slot.
-  await expect(length).toHaveText(`${(before + 7.8).toFixed(2)} mm`);
+  await expect(length).toHaveText((before + 7.8).toFixed(1));
   await expect(page.getByTestId('fret-slot')).toHaveCount(21);
 
   // Narrower than the 2 mm cutter.
@@ -196,4 +200,21 @@ test('zero fret and nut slot extend the board and show in the top view', async (
   await page.getByRole('radio', { name: 'Frontside (F1–F7)' }).check();
   await page.getByRole('tab', { name: 'Statistics' }).click();
   await expect(page.getByRole('table', { name: 'Statistics' })).toContainText('F7 Nut Slot');
+});
+
+test('the standard view shows the main parameters; the switch reveals the rest', async ({
+  browser,
+}) => {
+  // A fresh context without the advanced setting of the other tests.
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('./');
+  await expect(page.getByLabel('Scale length', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('section-slots')).toHaveCount(0);
+  await expect(page.getByTestId('section-material')).toHaveCount(0);
+  await page.getByLabel('Advanced parameters').check();
+  await expect(page.getByTestId('section-slots')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Advanced parameters')).toBeChecked();
+  await context.close();
 });

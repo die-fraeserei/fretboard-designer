@@ -1,5 +1,5 @@
 import { DEFAULT_DISPLAY, type DisplayOptions } from '../state/displayStore';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { computeFretboard } from '../core/fretboard';
 import type { FretboardParams } from '../core/params';
@@ -48,10 +48,50 @@ describe('TopView2D', () => {
     expect(screen.queryAllByTestId('fret-slot')).toHaveLength(0);
   });
 
-  it('labels dimensions in the selected unit', () => {
+  it('labels the measures with numbers in the selected unit, the unit once', () => {
     renderView(paramsFromPreset('nylon'), 'in');
-    expect(screen.getByTestId('dim-length')).toHaveTextContent('17.641 in');
-    expect(screen.getByTestId('dim-width-nut')).toHaveTextContent('2.047 in');
+    expect(screen.getByTestId('dim-length')).toHaveTextContent(/^17\.641$/);
+    expect(screen.getByTestId('dim-width-nut')).toHaveTextContent(/^2\.047$/);
+    expect(document.querySelector('.unit-note')).toHaveTextContent(/^in$/);
+  });
+
+  it('shows the three groups of measures (iteration 18)', () => {
+    const g = renderView(paramsFromPreset('steel'));
+    expect(screen.getByTestId('dim-width-12')).toHaveTextContent(/^54\.0$/);
+    expect(screen.getByTestId('dim-width-end')).toHaveTextContent(g.stations.end.width.toFixed(1));
+    const fromNut = screen.getByTestId('measures-from-nut').querySelectorAll('text');
+    expect([...fromNut].map((t) => t.textContent)).toEqual(g.frets.map((f) => f.y.toFixed(1)));
+    const spacing = screen.getByTestId('measures-spacing').querySelectorAll('text');
+    expect(spacing).toHaveLength(20);
+    expect(spacing[0]).toHaveTextContent('36.2');
+    expect(spacing[11]).toHaveTextContent('19.2');
+    expect(screen.queryByTestId('dim-zero-fret')).not.toBeInTheDocument();
+  });
+
+  it('keeps the board in place when measures are switched off', () => {
+    const view = () => screen.getByTestId('top-view').getAttribute('viewBox');
+    renderView(paramsFromPreset('steel'));
+    const all = view();
+    cleanup();
+    renderView(paramsFromPreset('steel'), 'mm', {
+      ...DEFAULT_DISPLAY,
+      measuresOverview: false,
+      measuresFromNut: false,
+      measuresSpacing: false,
+    });
+    expect(view()).toBe(all);
+    expect(screen.queryByTestId('measures-overview')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('measures-from-nut')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('measures-spacing')).not.toBeInTheDocument();
+  });
+
+  it('emphasises the labels of the hovered fret', () => {
+    renderView(paramsFromPreset('steel'));
+    fireEvent.mouseEnter(screen.getAllByTestId('fret-hit')[11]!);
+    const active = [...document.querySelectorAll('.top-view text.active')].map(
+      (t) => t.textContent,
+    );
+    expect(active).toEqual(['12', '322.5', '19.2']);
   });
 
   it('shows the measures of a fret on hover and hides them when the pointer leaves', () => {
@@ -98,14 +138,16 @@ describe('TopView2D', () => {
       strings: true,
       centerline: false,
       fretNumbers: false,
-      measures: false,
+      measuresOverview: false,
+      measuresFromNut: false,
+      measuresSpacing: false,
     });
     const lines = screen.getAllByTestId('string');
     expect(lines.map((l) => Number(l.getAttribute('stroke-width')))).toEqual(
       g.strings.map((s) => Math.max(s.gauge, 0.35)),
     );
     expect(screen.queryByTestId('centerline')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('measures')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('measures-overview')).not.toBeInTheDocument();
     expect(document.querySelectorAll('.fret-number')).toHaveLength(0);
   });
 
@@ -113,7 +155,7 @@ describe('TopView2D', () => {
     renderView(paramsFromPreset('steel'), 'mm', { ...DEFAULT_DISPLAY, strings: false });
     expect(screen.queryByTestId('string')).not.toBeInTheDocument();
     expect(screen.getByTestId('centerline')).toBeInTheDocument();
-    expect(screen.getByTestId('measures')).toBeInTheDocument();
+    expect(screen.getByTestId('measures-overview')).toBeInTheDocument();
   });
 
   it('draws the nut slot and the zero-fret slot, and measures from the head end', () => {
@@ -121,7 +163,8 @@ describe('TopView2D', () => {
     expect(screen.getAllByTestId('fret-slot')).toHaveLength(21);
     const points = screen.getByTestId('nut-slot').getAttribute('points')!.split(' ');
     expect(points.map((pt) => Number(pt.split(',')[1]))).toEqual([-7.8, -7.8, -3, -3]);
-    expect(screen.getByTestId('dim-length')).toHaveTextContent(`${g.length.toFixed(2)} mm`);
+    expect(screen.getByTestId('dim-length')).toHaveTextContent(g.length.toFixed(1));
+    expect(screen.getByTestId('dim-zero-fret')).toHaveTextContent(/^3\.0$/);
     expect(g.length).toBeCloseTo(renderLength('steel') + 7.8, 9);
   });
 

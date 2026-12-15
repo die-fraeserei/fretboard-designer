@@ -1,10 +1,18 @@
-import { useId, useMemo, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FretboardGeometry } from '../core/fretboard';
 import { fretMeasures, type FretMeasures } from '../core/geometry/measures';
 import { halfWidthAt } from '../core/geometry/outline';
 import type { FretboardParams } from '../core/params';
-import { formatLength, type LengthUnit } from '../core/units';
+import { formatLength, formatMeasure, type LengthUnit } from '../core/units';
 import { DEFAULT_DISPLAY, type DisplayOptions } from '../state/displayStore';
 
 interface TopView2DProps {
@@ -24,8 +32,26 @@ interface Hover {
   flip: boolean;
 }
 
-const MARGIN = { left: 16, right: 16, top: 8, bottom: 22 };
-const FONT = 3.2;
+/**
+ * The layout around the board in screen pixels (iteration 18): the labels keep their size whatever
+ * the board length or the window width. The space for every measure is always reserved, so the
+ * board does not move when measures are switched on or off.
+ */
+const PX = {
+  left: 40,
+  right: 66,
+  top: 40,
+  /** Baselines below the bass edge: fret numbers, fret spacing, board length. */
+  fretNumbers: 15,
+  spacing: 32,
+  length: 52,
+  bottom: 62,
+  /** Font sizes. */
+  font: 9,
+  fretNumberFont: 8,
+};
+/** Width of the view before it is measured (and in tests, where nothing is laid out). */
+const DEFAULT_WIDTH_PX = 900;
 
 /**
  * Top view (seen from +Z), drawn in board millimetres. The board lies horizontally: nut on the left,
@@ -42,6 +68,17 @@ export function TopView2D({
   const wrapRef = useRef<HTMLDivElement>(null);
   const cardId = useId();
   const [hover, setHover] = useState<Hover | null>(null);
+  const [widthPx, setWidthPx] = useState(DEFAULT_WIDTH_PX);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const w = entry?.contentRect.width ?? 0;
+      if (w > 0) setWidthPx(w);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const measures = useMemo(() => fretMeasures(params, g.frets, g.slots), [params, g]);
   const hovered = hover ? measures.find((m) => m.number === hover.fret) : undefined;
   // The zero fret (iteration 16): fret 0 at y = 0. The nut is at its front face, or else against
@@ -74,11 +111,13 @@ export function TopView2D({
         : undefined;
   const hwMax = Math.max(g.stations.nut.width, g.stations.end.width) / 2;
   const x0 = g.start; // screen x of the head end (≤ 0)
+  // Millimetres per screen pixel: the board fills the width between the margins.
+  const u = g.length / Math.max(widthPx - PX.left - PX.right, 100);
   const viewBox = [
-    x0 - MARGIN.left,
-    -hwMax - MARGIN.top,
-    g.length + MARGIN.left + MARGIN.right,
-    2 * hwMax + MARGIN.top + MARGIN.bottom,
+    x0 - PX.left * u,
+    -hwMax - PX.top * u,
+    g.length + (PX.left + PX.right) * u,
+    2 * hwMax + (PX.top + PX.bottom) * u,
   ].join(' ');
   const outline = g.outline.map((p) => `${p.x},${p.y}`).join(' ');
   const nutSlot =
@@ -91,7 +130,6 @@ export function TopView2D({
     ]
       .map(([side, y]) => `${side! * halfWidthAt(params, y!)},${y}`)
       .join(' ');
-  const dimY = hwMax + 15; // screen y of the length dimension line
 
   return (
     <div className="top-view-wrap" ref={wrapRef}>
@@ -163,74 +201,18 @@ export function TopView2D({
             ))}
         </g>
 
-        {/* Annotations in screen coordinates. */}
-        {display.fretNumbers && zero && (
-          <text
-            className="fret-number"
-            x={0}
-            y={hwMax + 5}
-            fontSize={FONT * 0.8}
-            textAnchor="middle"
-            data-testid="fret-number-0"
-          >
-            0
-          </text>
-        )}
-        {display.fretNumbers &&
-          g.frets.map((f) => (
-            <text
-              key={f.number}
-              className="fret-number"
-              x={f.y}
-              y={hwMax + 5}
-              fontSize={FONT * 0.8}
-              textAnchor="middle"
-            >
-              {f.number}
-            </text>
-          ))}
-        {display.measures && (
-          <g className="dimension" data-testid="measures">
-            <line x1={x0} y1={dimY} x2={g.end} y2={dimY} />
-            <line x1={x0} y1={dimY - 2} x2={x0} y2={dimY + 2} />
-            <line x1={g.end} y1={dimY - 2} x2={g.end} y2={dimY + 2} />
-            <text
-              x={(x0 + g.end) / 2}
-              y={dimY - 1.5}
-              fontSize={FONT}
-              textAnchor="middle"
-              data-testid="dim-length"
-            >
-              {formatLength(g.length, unit)}
-            </text>
-            <text
-              x={x0 - 7}
-              y={0}
-              fontSize={FONT}
-              textAnchor="middle"
-              transform={`rotate(-90 ${x0 - 7} 0)`}
-              data-testid="dim-width-nut"
-            >
-              {formatLength(g.stations.nut.width, unit)}
-            </text>
-            <text
-              x={g.end + 6}
-              y={0}
-              fontSize={FONT}
-              textAnchor="middle"
-              transform={`rotate(-90 ${g.end + 6} 0)`}
-              data-testid="dim-width-end"
-            >
-              {formatLength(g.stations.end.width, unit)}
-            </text>
-          </g>
-        )}
-        <text x={x0 - MARGIN.left + 1} y={-hwMax - 2} fontSize={FONT * 0.8} className="side-label">
-          {t('view.treble')}
-        </text>
-        <text x={x0 - MARGIN.left + 1} y={hwMax + 5} fontSize={FONT * 0.8} className="side-label">
-          {t('view.bass')}
-        </text>
+        {/* Annotations in screen coordinates (x = board y, y = −board x), sized in pixels. */}
+        <Annotations
+          g={g}
+          params={params}
+          unit={unit}
+          display={display}
+          u={u}
+          hwMax={hwMax}
+          nutY={nutY}
+          zero={zero !== undefined}
+          active={hover?.fret ?? null}
+        />
 
         {/* Hover / focus zones of the frets, on top of everything. */}
         <g transform="matrix(0,-1,1,0,0,0)">
@@ -350,5 +332,210 @@ function FretCard({
         <dd>{len(m.crownThickness)}</dd>
       </dl>
     </div>
+  );
+}
+
+interface AnnotationsProps {
+  g: FretboardGeometry;
+  params: FretboardParams;
+  unit: LengthUnit;
+  display: DisplayOptions;
+  /** Millimetres per screen pixel. */
+  u: number;
+  hwMax: number;
+  /** Y of the nut (the head end of the scale), ≤ 0. */
+  nutY: number;
+  zero: boolean;
+  /** The fret under the pointer: its labels are emphasised. */
+  active: number | null;
+}
+
+/**
+ * Fret numbers and the three groups of measures (iteration 18): quiet grey labels and hairlines,
+ * the unit once in the corner. Each group sits in its own reserved row.
+ */
+function Annotations({ g, params, unit, display, u, hwMax, nutY, zero, active }: AnnotationsProps) {
+  const { t } = useTranslation();
+  const m = (v: number) => formatMeasure(v, unit);
+  const font = PX.font * u;
+  const hw = (y: number) => halfWidthAt(params, y);
+  const row = (px: number) => hwMax + px * u;
+  const cls = (fret: number, base: string) => (fret === active ? `${base} active` : base);
+  const frets = [...(zero ? [{ number: 0, y: 0 }] : []), ...g.frets];
+  const spacingRow = row(PX.spacing);
+  const lengthRow = row(PX.length);
+  const twelfth = g.stations.twelfth;
+  const x12 = twelfth.y - 7.5 * u;
+  const hw12 = twelfth.width / 2;
+  const lengthGap = 20 * u;
+  const mid = (g.start + g.end) / 2;
+  const widthAt = (x: number, y: number, testId: string) => (
+    <g data-testid={testId}>
+      <path
+        className="hair"
+        d={`M${x - 2.5 * u},${-hw(y)} h${5 * u} M${x},${-hw(y)} V${-9 * u} M${x},${9 * u} V${hw(y)} M${x - 2.5 * u},${hw(y)} h${5 * u}`}
+      />
+      <text x={x} y={2.8 * u} fontSize={font} textAnchor="middle">
+        {m(2 * hw(y))}
+      </text>
+    </g>
+  );
+
+  return (
+    <g className="annotations">
+      {display.fretNumbers &&
+        frets.map((f) => (
+          <text
+            key={f.number}
+            className={cls(f.number, 'fret-number')}
+            data-testid={f.number === 0 ? 'fret-number-0' : undefined}
+            x={f.y}
+            y={row(PX.fretNumbers)}
+            fontSize={PX.fretNumberFont * u}
+            textAnchor="middle"
+          >
+            {f.number}
+          </text>
+        ))}
+
+      {display.measuresFromNut && (
+        <g className="measure" data-testid="measures-from-nut">
+          {g.frets.map((f) => {
+            const x = f.y + 3 * u;
+            const y = -hw(f.y) - 9 * u;
+            return (
+              <text
+                key={f.number}
+                className={cls(f.number, '')}
+                x={x}
+                y={y}
+                fontSize={font}
+                transform={`rotate(-90 ${x} ${y})`}
+              >
+                {m(f.y)}
+              </text>
+            );
+          })}
+        </g>
+      )}
+
+      {display.measuresSpacing && (
+        <g className="measure" data-testid="measures-spacing">
+          {[{ number: 0, y: 0 }, ...g.frets].map((f) => (
+            <line
+              key={f.number}
+              className="hair"
+              x1={f.y}
+              y1={spacingRow - 7 * u}
+              x2={f.y}
+              y2={spacingRow + u}
+            />
+          ))}
+          {g.frets.map((f, i) => {
+            const prev = i === 0 ? 0 : g.frets[i - 1]!.y;
+            return (
+              <text
+                key={f.number}
+                className={cls(f.number, '')}
+                x={(prev + f.y) / 2}
+                y={spacingRow}
+                fontSize={font}
+                textAnchor="middle"
+              >
+                {m(f.y - prev)}
+              </text>
+            );
+          })}
+        </g>
+      )}
+
+      {display.measuresOverview && (
+        <g className="measure" data-testid="measures-overview">
+          {/* Board length: a hairline with a gap for the number. */}
+          <path
+            className="hair"
+            d={`M${g.start},${lengthRow - 3 * u} v${6 * u} M${g.start},${lengthRow} H${mid - lengthGap} M${mid + lengthGap},${lengthRow} H${g.end} M${g.end},${lengthRow - 3 * u} v${6 * u}`}
+          />
+          <text
+            x={mid}
+            y={lengthRow + 2.8 * u}
+            fontSize={font}
+            textAnchor="middle"
+            data-testid="dim-length"
+          >
+            {m(g.length)}
+          </text>
+          {widthAt(g.start - 14 * u, g.start, 'dim-width-nut')}
+          {widthAt(g.end + 14 * u, g.end, 'dim-width-end')}
+          {/* Width at the 12th fret, on the wood: arrows to both edges and a light label. */}
+          <g data-testid="dim-width-12">
+            <path
+              className="on-wood-line"
+              d={`M${x12},${-hw12 + 0.6 * u} V${-14 * u} M${x12},${14 * u} V${hw12 - 0.6 * u}`}
+            />
+            <path
+              className="on-wood-arrow"
+              d={`M${x12},${-hw12 + 0.6 * u} l${-1.4 * u},${3.2 * u} h${2.8 * u} Z M${x12},${hw12 - 0.6 * u} l${-1.4 * u},${-3.2 * u} h${2.8 * u} Z`}
+            />
+            <g transform={`rotate(-90 ${x12} 0)`}>
+              <rect
+                className="on-wood-label"
+                x={x12 - 13 * u}
+                y={-8 * u}
+                width={26 * u}
+                height={11 * u}
+                rx={2.5 * u}
+              />
+              <text className="on-wood" x={x12} y={0.2 * u} fontSize={font} textAnchor="middle">
+                {m(twelfth.width)}
+              </text>
+            </g>
+          </g>
+          {/* Zero fret to nut: a small note at the head end. */}
+          {zero && (
+            <g data-testid="dim-zero-fret">
+              <path
+                className="hair"
+                d={`M${nutY / 2},${-hw(nutY / 2) - 2 * u} V${-hw(nutY / 2) - 12 * u} H${nutY / 2 - 6 * u}`}
+              />
+              <text
+                x={nutY / 2 - 8 * u}
+                y={-hw(nutY / 2) - 9.5 * u}
+                fontSize={font}
+                textAnchor="end"
+              >
+                {m(-nutY)}
+              </text>
+            </g>
+          )}
+        </g>
+      )}
+
+      <text
+        className="side-label"
+        x={g.end + 26 * u}
+        y={-hw(g.end) + 5 * u}
+        fontSize={PX.fretNumberFont * u}
+      >
+        {t('view.treble')}
+      </text>
+      <text
+        className="side-label"
+        x={g.end + 26 * u}
+        y={hw(g.end)}
+        fontSize={PX.fretNumberFont * u}
+      >
+        {t('view.bass')}
+      </text>
+      <text
+        className="unit-note"
+        x={g.end + (PX.right - 4) * u}
+        y={hwMax + (PX.bottom - 4) * u}
+        fontSize={PX.fretNumberFont * u}
+        textAnchor="end"
+      >
+        {unit}
+      </text>
+    </g>
   );
 }

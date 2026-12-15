@@ -34,7 +34,7 @@ test('switches the language in the flag menu and remembers it', async ({ page })
 
 test('bass preset: 34" board that does not fit the guitar fixture yet', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Instrument type', { exact: true }).selectOption('bass');
+  await page.getByLabel('Fretboard type', { exact: true }).selectOption('bass');
   await expect(page.getByLabel('Scale length', { exact: true })).toHaveValue('864');
   await expect(page.getByTestId('fret-slot')).toHaveCount(20);
   await page.getByRole('tab', { name: 'CAM' }).click();
