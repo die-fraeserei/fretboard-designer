@@ -1021,35 +1021,41 @@ npm run build && npm run preview
 
 ## 12. Iterations
 
-| #   | Scope                                                                                                                     | Status |
-| --- | ------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs                              | done   |
-| 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding                                    | done   |
-| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                                                   | done   |
-| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                                                | done   |
-| 4   | DXF + STL export                                                                                                          | done   |
-| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                | done   |
-| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                          | done   |
-| 7   | Toolpath visualization: CAM tab with fixture, board, toolpaths, playback, G-code listing and statistics                   | done   |
-| 8   | Frontside program: surfacing (face mill / ball end radius), fret slots, outline contours                                  | done   |
-| 9   | Radius surfacing: merged into iteration 8                                                                                 | done   |
-| 10  | Fretless + fret lines, German translation, bass preset                                                                    | done   |
-| 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns) and fixtures for longer boards (bass) | done   |
-| 12  | UI polish I: Dimensions tab, Export dropdown in the header, reset button, footer, CAM tab redesign (mockups first)        | done   |
-| 13  | Presets as JSON files with a preset config, download current parameters as preset, fret hover measures                    | done   |
-| 14  | Parameter help: tooltips with an SVG illustration per parameter                                                           | done   |
-| 15  | Strings: string count, spacing engine, 12-string                                                                          | done   |
-| 16  | Zero fret and nut slot for electric boards                                                                                | done   |
-| 17  | CAM: simulation at real feedrate, configurable max feedrates                                                              | done   |
-| 18  | Fanned frets                                                                                                              | next   |
-| 19  | Dot inlays and complex inlay positioning                                                                                  | open   |
-| 20  | Side dots (separate CAM setup)                                                                                            | open   |
-| 21  | Exports: STEP and editable Fusion file (Python script)                                                                    | open   |
+| #   | Scope                                                                                                                                         | Status |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0   | Scaffold: Vite/React/TS, lint/format, Vitest, RTL, Playwright, i18n skeleton, CI/Pages, docs                                                  | done   |
+| 1   | Geometry core: params, presets, units, frets, outline, strings, radius, slots, binding                                                        | done   |
+| 2   | Parameter UI + 2D SVG top view, unit toggle, persistence, shareable URL                                                                       | done   |
+| 3   | 3D preview (mesh, watertight/volume tests), cross-sections                                                                                    | done   |
+| 4   | DXF + STL export                                                                                                                              | done   |
+| 5   | CAM foundation (machine/tools/job, IR, MASSO post, simulator) + fret slots                                                                    | done   |
+| 6   | Back setup: facing + index pin holes; flip workflow; pin pattern export for neck                                                              | done   |
+| 7   | Toolpath visualization: CAM tab with fixture, board, toolpaths, playback, G-code listing and statistics                                       | done   |
+| 8   | Frontside program: surfacing (face mill / ball end radius), fret slots, outline contours                                                      | done   |
+| 9   | Radius surfacing: merged into iteration 8                                                                                                     | done   |
+| 10  | Fretless + fret lines, German translation, bass preset                                                                                        | done   |
+| 11  | Material & stock parameters in the UI (blank thickness, material, facing stepdowns) and fixtures for longer boards (bass)                     | done   |
+| 12  | UI polish I: Dimensions tab, Export dropdown in the header, reset button, footer, CAM tab redesign (mockups first)                            | done   |
+| 13  | Presets as JSON files with a preset config, download current parameters as preset, fret hover measures                                        | done   |
+| 14  | Parameter help: tooltips with an SVG illustration per parameter                                                                               | done   |
+| 15  | Strings: string count, spacing engine, 12-string                                                                                              | done   |
+| 16  | Zero fret and nut slot for electric boards                                                                                                    | done   |
+| 17  | CAM: simulation at real feedrate, configurable max feedrates                                                                                  | done   |
+| 18  | UI polish II: radius in the profiles, top-view measures, Display panel style, standard and advanced parameters, preset wording and versioning | next   |
+| 19  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
+| 20  | Fanned frets                                                                                                                                  | open   |
+| 21  | Dot inlays and complex inlay positioning                                                                                                      | open   |
+| 22  | Side dots (separate CAM setup)                                                                                                                | open   |
+| 23  | STEP export                                                                                                                                   | open   |
+| 24  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
+| 25  | Fixtures from a file and custom index pin positions                                                                                           | open   |
+| 26  | Vacuum clamping without index pins                                                                                                            | open   |
+| 27  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
 
 ### 12.1 Backlog
 
-The author's backlog, refined into iterations 12–21 on 2026-12-11. Each entry lists the decisions so far and the
-questions to settle when its iteration starts.
+The author's backlog, refined into iterations 12–21 on 2026-12-11 and into iterations 18–27 on 2026-12-15. Each entry
+lists the decisions so far and the questions to settle when its iteration starts.
 
 #### Iteration 12: UI polish I
 
@@ -1129,57 +1135,88 @@ Done; see §8.9 (playback) and §8.3 (`machine.maxCuttingFeedrate`). Decisions (
   (with a header note), so the G-code, the statistics and the playback agree. No per-tool limits and no feed override.
 - **Config files only:** the limits are not editable in the UI.
 
-#### Iteration 18: fanned frets
+#### Iteration 18: UI polish II
+
+Mockups first, as in iteration 12.
+
+- **Profiles:** show the radius in the profiles; no profiles below the CAM view.
+- **Top-view measures:** the distance of each fret to the nut, the length of each fret (distance to the previous
+  fret), the overall board length, the nut width, the widths at the nut and at the 12th fret, and the distance from the
+  zero fret to the nut.
+- **Display panel** in the style of the parameter panel.
+- **Standard and advanced parameters:** a simple first impression, with the details available on demand.
+- **Preset select wording:** the label should not suggest that you pick an instrument.
+- **Preset format versioning:** a format version in the preset files, with migrations or defaults for older versions.
+- Open: which measures are shown by default and how they stay readable; which parameters count as standard; the new
+  wording of the preset select; the version scheme and where migrations apply (preset files, saved state, share URLs).
+
+#### Iteration 19: 12-string and course instruments
+
+- Strings per course and a gap within a course (postponed in iteration 15), through the string spacing, the top view,
+  the 3D view and the DXF.
+- Open: which instruments and course layouts (12-string guitar with octave strings, mandolin, bass with courses); how
+  the gauges per course are set (string sets); whether the gap is measured centre-to-centre or edge-to-edge; how the
+  compensated distribution treats a course.
+
+#### Iteration 20: fanned frets
 
 - Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
 - Open: which fret is perpendicular (configurable?); how the outline and the radius behave along slanted frets.
 
-#### Iteration 19: inlays
+#### Iteration 21: inlays
 
 - **Dot inlays** in the playing surface, including pocket CAM.
 - **Complex inlay positioning.**
 - Open: layout presets (single / double dots, positions), dot diameter and depth, the tool, and the operation order
   relative to the slots.
 
-#### Iteration 20: side dots
+#### Iteration 22: side dots
 
 - Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
 - Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
 
-#### Iteration 21: STEP and Fusion exports
+#### Iteration 23: STEP export
 
-- **STEP:** first an exact B-rep writer of our own (planes and the conical compound-radius surface, slots as cuts).
-  If the results are not convincing, fall back to opencascade.js (LGPL-2.1), loaded only after the user ticks an
+- First an exact B-rep writer of our own (planes and the conical compound-radius surface, slots as cuts). If the
+  results are not convincing, fall back to opencascade.js (LGPL-2.1), loaded only after the user ticks an
   "acknowledge" checkbox before the download. The project's own code can stay MIT-licensed; the OCCT WASM must stay a
   separate, replaceable file shipped with the LGPL text, its copyright notice and a link to its source.
-- **Editable Fusion file:** a downloadable Fusion Python script that rebuilds the board parametrically (user
-  parameters, sketch, bodies, slots). Fusion's `.f3d` format cannot be written directly.
-- Open: the STEP scope (slots, binding, fret lines) and the user parameters of the Fusion script.
+- Open: the scope (slots, binding, fret lines).
+
+#### Iteration 24: Fusion plugin
+
+- A Fusion add-in that builds the board in Fusion from an exported parameter file (the preset JSON), parametrically:
+  user parameters, sketch, bodies, slots. Fusion's `.f3d` format cannot be written directly.
+- Split from the STEP export on 2026-12-15.
+- Open: whether the add-in replaces the downloadable Fusion Python script planned on 2026-12-11 or both are offered;
+  the user parameters; how the add-in is distributed and installed; how it follows changes to the preset format
+  (versioning in iteration 18).
+
+#### Iteration 25: fixtures and index pins
+
+- Several fixtures, each rendered properly in the CAM view, managed from a file.
+- Custom positions for the index pins.
+- Open: where the fixtures come from (a config file in the repo, or a file the user imports and exports in the UI);
+  the fixture file format; how custom pin positions are validated and carried into the pin pattern export for the
+  neck.
+
+#### Iteration 26: vacuum clamping without index pins
+
+- A variant for pure vacuum clamping: backside facing only, no backside contour and no index pins.
+- Open: how the board is registered for the frontside without pins; how the outline contour holds the part (tabs,
+  onion skin); whether the variant is chosen with the fixture or as a job option.
+
+#### Iteration 27: jigs
+
+- A slot template for a table-saw slot jig.
+- A drilling jig for bridge pins.
+- Open: the jig material and thickness; what the slot template references (nut end, centreline); the bridge pin
+  layout (string spacing at the saddle, pin diameter); where the programs appear in the Export menu.
+
+#### Not scheduled
+
+- **Wood textures:** realistic wood textures for the 3D model of the board.
 
 ## Backlog
 
-- [x] Merge "width" and "Strings" section. Width should be default strategy. Strings is a different strategy for calculating the width. Either or show. (done in iteration 15, §6.2)
-- [ ] Show radius in profiles
-- [ ] Improve measures in top view
-  - show distances to nut
-  - nut width
-  - distance zero fret to nut
-  - length of individual frets (distance to previous fret)
-  - overall fretboard length
-  - width at nut
-  - width at 12th fret
-- [ ] Remove profiles in CAM view
-- [ ] Improve visualization of the "Display" panel. Should use same style as parameters panel
-- [ ] Group parameters into standard and advanced settings. Make first impression much simpler and allow to dig deeper upon demand
-- [ ] Allow managing multiple, properly rendered fixtures from an export fil
-- [ ] Build a Fusion plugin that allows to render a fretboard in fusion from an exported propery file
-- [ ] Use proper wood textures for rendering the 3D model of the fretboard
-- [ ] Allow for configuring custom positions for the index pins
-- [ ] Allow for an index-pin free variant - only backside face operation, no backside contour, no index pins - pure
-      vacuum clamping
-- [ ] Version preset formats, have migration paths / defaults for older versions
-- [ ] Improve naming of preset selection (you don't select an instrument)
-- [ ] Add option to machine a slot-template for a table-saw slot jig\
-- [ ] Add option to machine a drilling jig for bridge pins
-- [ ] 12-string guitars and other course instruments: strings per course and a gap within a course (postponed in
-      iteration 15)
+New to-dos go here. The to-dos up to 2026-12-15 are transferred into §12.1.
