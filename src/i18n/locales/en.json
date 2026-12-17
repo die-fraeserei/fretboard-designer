@@ -72,7 +72,8 @@
     "pinFretRange": "Frets must be whole numbers from 0 to {{max}}.",
     "pinFretsEqual": "Choose two different frets.",
     "pinOutsideBoard": "The hole must stay at least {{wall}} inside the board.",
-    "pinsOverlap": "Holes must be at least {{gap}} apart."
+    "pinsOverlap": "Holes must be at least {{gap}} apart.",
+    "thicknessRange": "Must be between {{min}} and {{max}}."
   },
   "geometry": {
     "length": "Board length",
@@ -271,7 +272,7 @@
       "flat": "On: the top is flat, as on many classical guitars; the radius fields are hidden. Off: the top is radiused, set by the radius at the nut and at the 12th fret.",
       "radiusAtNut": "Radius of the top surface at the nut. The smaller the radius, the more curved the top. Different radii at the nut and the 12th fret give a compound radius.",
       "radiusAt12": "Radius at the 12th fret. In between and beyond, the radius changes linearly; it is usually larger (flatter) here than at the nut.",
-      "thickness": "Thickness at the edges. The crown adds to it in the middle; the Dimensions tab shows the largest thickness.",
+      "thickness": "Thickness at the edges, from 3.5 to 20 mm. The crown adds to it in the middle; the Dimensions tab shows the largest thickness.",
       "fretless": "Fretless board: no fret slots. Optionally, fret lines mark the positions.",
       "fretLines": "Shallow grooves at the fret positions of a fretless board, e.g. for inlaid veneer as markers.",
       "fretLineWidth": "Width of a fret line groove, to fit the inlaid material.",

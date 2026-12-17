@@ -1,5 +1,7 @@
 {
   "version": 1,
+  "minThickness": 3.5,
+  "maxThickness": 20,
   "minZeroFretNutDistance": 2.5,
   "minPinDepth": 1.5,
   "minPinWoodAbove": 1.5,

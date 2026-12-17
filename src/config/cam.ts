@@ -207,5 +207,7 @@ export function boardToMachine(
  */
 export function indexPinsOnBoard(cfg: CamConfig = CAM_CONFIG): { x: number; y: number }[] {
   const { nut, indexPins } = cfg.fixture;
-  return indexPins.positions.map((p) => ({ x: p.x - nut.x, y: nut.y - p.y }));
+  // Rounded to 1 µm, so 13.65 stays 13.65 and is not shown as 13.6 (floating-point difference).
+  const um = (v: number) => Math.round(v * 1000) / 1000;
+  return indexPins.positions.map((p) => ({ x: um(p.x - nut.x), y: um(nut.y - p.y) }));
 }

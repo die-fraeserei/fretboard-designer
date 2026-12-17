@@ -56,6 +56,30 @@ main {
     grid-template-columns: 1fr;
   }
 }
+/*
+ * Laptops and tablets (iteration 20): the app fills the window; the parameter panel and the views
+ * scroll on their own, so scrolling the parameters keeps the views in place.
+ */
+@media (min-width: 901px) {
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .layout > aside,
+  .layout > main {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
 aside {
   padding: 1rem;
   border-right: 1px solid #ddd;
@@ -285,6 +309,10 @@ input.switch:focus-visible {
 .top-view .fret-number {
   fill: #aeaeb2;
 }
+/* The 12th fret, the octave, stands out (iteration 20). */
+.top-view .fret-number.octave {
+  font-weight: 600;
+}
 .top-view .side-label,
 .top-view .unit-note {
   fill: #aeaeb2;
@@ -391,6 +419,16 @@ input.switch:focus-visible {
 .cross-sections figure + figure {
   border-left: 1px solid #f0f0f2;
 }
+/* On phones the three profiles stack (iteration 20). */
+@media (max-width: 640px) {
+  .cross-sections .cross-section-list {
+    grid-template-columns: 1fr;
+  }
+  .cross-sections figure + figure {
+    border-left: none;
+    border-top: 1px solid #f0f0f2;
+  }
+}
 .cross-sections svg {
   display: block;
   width: 100%;
@@ -404,11 +442,12 @@ input.switch:focus-visible {
   font-family: -apple-system, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
-.cross-sections text.name,
 .cross-sections text.unit-note {
   fill: #aeaeb2;
 }
+/* The station names in black, the measures stay grey (iteration 20). */
 .cross-sections text.name {
+  fill: #1d1d1f;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1565,4 +1604,12 @@ input.switch:focus-visible {
 }
 .bottom-view .pin-group:hover .hair {
   stroke: #8e8e93;
+}
+
+/* The detail of the head end (iteration 20, mockup B). */
+.top-view .head-detail .label-gap {
+  fill: #fff;
+}
+.top-view .head-detail .head-link {
+  stroke-dasharray: 1.5 1.5;
 }

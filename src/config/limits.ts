@@ -3,6 +3,7 @@ import raw from './limits.json';
 
 /**
  * Woodworking limits that the parameters must respect (iteration 16). All lengths in mm.
+ * - `minThickness`, `maxThickness`: the range of the edge thickness (iteration 20).
  * - `minZeroFretNutDistance`: the least distance from the zero fret to the nut, so the wood between
  *   them does not break when the fret is hammered in.
  * - Index pins (iteration 19): `minPinDepth` the shallowest pin hole; `minPinWoodAbove` the wood
@@ -13,6 +14,8 @@ import raw from './limits.json';
  */
 export const limitsSchema = z.object({
   version: z.literal(1),
+  minThickness: z.number().positive(),
+  maxThickness: z.number().positive(),
   minZeroFretNutDistance: z.number().positive(),
   minPinDepth: z.number().positive(),
   minPinWoodAbove: z.number().positive(),

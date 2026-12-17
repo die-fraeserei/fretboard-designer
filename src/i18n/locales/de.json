@@ -72,7 +72,8 @@
     "pinFretRange": "Bünde müssen ganze Zahlen von 0 bis {{max}} sein.",
     "pinFretsEqual": "Bitte zwei verschiedene Bünde wählen.",
     "pinOutsideBoard": "Die Bohrung muss mindestens {{wall}} innerhalb des Griffbretts bleiben.",
-    "pinsOverlap": "Bohrungen müssen mindestens {{gap}} Abstand haben."
+    "pinsOverlap": "Bohrungen müssen mindestens {{gap}} Abstand haben.",
+    "thicknessRange": "Muss zwischen {{min}} und {{max}} liegen."
   },
   "geometry": {
     "length": "Griffbrettlänge",
@@ -271,7 +272,7 @@
       "flat": "An: flach, ohne Wölbung, wie bei vielen klassischen Gitarren; die Radiusfelder werden ausgeblendet. Aus: mit Wölbung, der Radius am Sattel und am 12. Bund bestimmt sie.",
       "radiusAtNut": "Wölbungsradius der Oberfläche am Sattel. Je kleiner der Radius, desto stärker gewölbt. Unterschiedliche Radien an Sattel und 12. Bund ergeben einen konischen Radius (Compound Radius).",
       "radiusAt12": "Wölbungsradius am 12. Bund. Dazwischen und dahinter ändert sich der Radius linear; meist ist er hier größer als am Sattel (flacher).",
-      "thickness": "Dicke an den Rändern. In der Mitte kommt die Wölbung hinzu; die Dimensionen-Ansicht zeigt die größte Dicke.",
+      "thickness": "Dicke an den Rändern, von 3,5 bis 20 mm. In der Mitte kommt die Wölbung hinzu; die Dimensionen-Ansicht zeigt die größte Dicke.",
       "fretless": "Bundloses Griffbrett: keine Bundschlitze. Optional markieren Bundlinien die Positionen.",
       "fretLines": "Flache Nuten an den Bundpositionen eines bundlosen Griffbretts, z. B. für eingelegtes Furnier als Markierung.",
       "fretLineWidth": "Breite der Nut für eine Bundlinie, passend zum eingelegten Material.",

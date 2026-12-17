@@ -27,7 +27,7 @@ export const validParamsArb: fc.Arbitrary<FretboardParams> = fc
     // Compound radius: R12 relative to Rnut. Keeps the extrapolated radius at the board end
     // (≥ 2·R12 − Rnut ≥ 0.5·Rnut ≥ 75 mm) above the largest possible half width (~50 mm).
     radiusFactor: fc.double({ min: 0.75, max: 2, noNaN: true }),
-    thickness: fc.double({ min: 3, max: 10, noNaN: true }),
+    thickness: fc.double({ min: 3.5, max: 10, noNaN: true }),
     slotWidth: fc.double({ min: 0.3, max: 1, noNaN: true }),
     depthRatio: fc.double({ min: 0.1, max: 0.9, noNaN: true }),
     blindBinding: fc.boolean(),

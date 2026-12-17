@@ -66,7 +66,7 @@ describe('TopView2D', () => {
     expect(spacing).toHaveLength(20);
     expect(spacing[0]).toHaveTextContent('36.2');
     expect(spacing[11]).toHaveTextContent('19.2');
-    expect(screen.queryByTestId('dim-zero-fret')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dim-head-end')).not.toBeInTheDocument();
   });
 
   it('keeps the board in place when measures are switched off', () => {
@@ -165,7 +165,10 @@ describe('TopView2D', () => {
     const points = screen.getByTestId('nut-slot').getAttribute('points')!.split(' ');
     expect(points.map((pt) => Number(pt.split(',')[1]))).toEqual([-7.8, -7.8, -3, -3]);
     expect(screen.getByTestId('dim-length')).toHaveTextContent(g.length.toFixed(1));
-    expect(screen.getByTestId('dim-zero-fret')).toHaveTextContent(/^3\.0$/);
+    // The head end as a magnified detail with a chain: nut slot 4.8, zero fret to nut 3.0.
+    expect(screen.getByTestId('dim-head-slot')).toHaveTextContent(/^4\.8$/);
+    expect(screen.getByTestId('dim-head-zero')).toHaveTextContent(/^3\.0$/);
+    expect(screen.queryByTestId('dim-head-ext')).not.toBeInTheDocument();
     expect(g.length).toBeCloseTo(renderLength('steel') + 7.8, 9);
   });
 
@@ -238,5 +241,41 @@ describe('bottom view (iteration 19)', () => {
     expect(screen.getByTestId('bottom-view')).toHaveTextContent(
       'No index pins: the backside is only faced',
     );
+  });
+});
+
+describe('head-end detail (iteration 20)', () => {
+  it('sets the 12th fret number in bold', () => {
+    renderView(paramsFromPreset('nylon'));
+    const twelve = [...document.querySelectorAll('.fret-number')].find(
+      (t) => t.textContent === '12',
+    );
+    expect(twelve).toHaveClass('octave');
+    expect(document.querySelectorAll('.fret-number.octave')).toHaveLength(1);
+  });
+
+  it('measures the wood before the nut slot, the slot and the zero fret to the nut', () => {
+    renderView(paramsFromPreset('steel', { zeroFret: true, nutSlot: true, nutSlotExtension: 3 }));
+    const detail = screen.getByTestId('dim-head-end');
+    expect([...detail.querySelectorAll('text')].map((t) => t.textContent)).toEqual([
+      '3.0',
+      '4.8',
+      '3.0',
+    ]);
+    expect(screen.getByTestId('dim-head-ext')).toHaveTextContent(/^3\.0$/);
+  });
+
+  it('shows only the zero fret to nut distance without a nut slot', () => {
+    renderView(paramsFromPreset('nylon', { zeroFret: true }));
+    expect(screen.getByTestId('dim-head-zero')).toHaveTextContent(/^3\.0$/);
+    expect(screen.queryByTestId('dim-head-slot')).not.toBeInTheDocument();
+  });
+
+  it('is part of the overview measures', () => {
+    renderView(paramsFromPreset('steel', { nutSlot: true }), 'mm', {
+      ...DEFAULT_DISPLAY,
+      measuresOverview: false,
+    });
+    expect(screen.queryByTestId('dim-head-end')).not.toBeInTheDocument();
   });
 });

@@ -193,6 +193,7 @@ export const VALIDATION_CODES = [
   'mustBePositive',
   'mustNotBeNegative',
   'fretCountRange',
+  'thicknessRange',
   'stringsDoNotFit',
   'radiusMixedFlat',
   'radiusTooSmall',

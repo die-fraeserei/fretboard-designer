@@ -214,7 +214,6 @@ export function TopView2D({
           display={display}
           u={u}
           hwMax={hwMax}
-          nutY={nutY}
           zero={zero !== undefined}
           active={hover?.fret ?? null}
         />
@@ -363,8 +362,6 @@ interface AnnotationsProps {
   /** Millimetres per screen pixel. */
   u: number;
   hwMax: number;
-  /** Y of the nut (the head end of the scale), ≤ 0. */
-  nutY: number;
   zero: boolean;
   /** The fret under the pointer: its labels are emphasised. */
   active: number | null;
@@ -374,7 +371,7 @@ interface AnnotationsProps {
  * Fret numbers and the three groups of measures (iteration 18): quiet grey labels and hairlines,
  * the unit once in the corner. Each group sits in its own reserved row.
  */
-function Annotations({ g, params, unit, display, u, hwMax, nutY, zero, active }: AnnotationsProps) {
+function Annotations({ g, params, unit, display, u, hwMax, zero, active }: AnnotationsProps) {
   const { t } = useTranslation();
   const m = (v: number) => formatMeasure(v, unit);
   const font = PX.font * u;
@@ -407,7 +404,7 @@ function Annotations({ g, params, unit, display, u, hwMax, nutY, zero, active }:
         frets.map((f) => (
           <text
             key={f.number}
-            className={cls(f.number, 'fret-number')}
+            className={cls(f.number, f.number === 12 ? 'fret-number octave' : 'fret-number')}
             data-testid={f.number === 0 ? 'fret-number-0' : undefined}
             x={f.y}
             y={row(PX.fretNumbers)}
@@ -511,23 +508,7 @@ function Annotations({ g, params, unit, display, u, hwMax, nutY, zero, active }:
               </text>
             </g>
           </g>
-          {/* Zero fret to nut: a small note at the head end. */}
-          {zero && (
-            <g data-testid="dim-zero-fret">
-              <path
-                className="hair"
-                d={`M${nutY / 2},${-hw(nutY / 2) - 2 * u} V${-hw(nutY / 2) - 12 * u} H${nutY / 2 - 6 * u}`}
-              />
-              <text
-                x={nutY / 2 - 8 * u}
-                y={-hw(nutY / 2) - 9.5 * u}
-                fontSize={font}
-                textAnchor="end"
-              >
-                {m(-nutY)}
-              </text>
-            </g>
-          )}
+          <HeadEndDetail g={g} unit={unit} u={u} hw={hw} active={active} />
         </g>
       )}
 
@@ -556,6 +537,115 @@ function Annotations({ g, params, unit, display, u, hwMax, nutY, zero, active }:
       >
         {unit}
       </text>
+    </g>
+  );
+}
+
+/** The parts of the head end, from the board start to the zero fret (iteration 20). */
+type HeadPart = 'ext' | 'slot' | 'zero';
+
+/**
+ * The measures at the head end (iteration 20, mockup variant B): the wood before the nut slot, the
+ * nut slot and the zero fret to nut distance are only a few pixels wide at true scale. A small
+ * magnified detail in the free corner above the head end shows them as a dimension chain; a dashed
+ * hairline links it to the board. Drawn only with a zero fret or a nut slot.
+ */
+function HeadEndDetail({
+  g,
+  unit,
+  u,
+  hw,
+  active,
+}: {
+  g: FretboardGeometry;
+  unit: LengthUnit;
+  u: number;
+  hw: (y: number) => number;
+  active: number | null;
+}) {
+  const zero = g.slots.some((s) => s.fret === 0);
+  if (!zero && !g.nutSlot) return null;
+  // The boundaries along the board and the part each segment measures.
+  const ticks: { y: number; part?: HeadPart }[] = [{ y: g.start }];
+  if (g.nutSlot) {
+    if (g.nutSlot.yStart > g.start + 1e-9) ticks.push({ y: g.nutSlot.yStart, part: 'ext' });
+    ticks.push({ y: g.nutSlot.yEnd, part: 'slot' });
+  }
+  if (zero) ticks.push({ y: 0, part: 'zero' });
+  const last = ticks[ticks.length - 1]!.y;
+  const pad = 1.5;
+  // Pixels per millimetre: at most 7, and the detail ends before the first fret's measure.
+  const firstFret = g.frets[0]?.y ?? last + 30;
+  const leftPx = PX.left - 6;
+  const availablePx = leftPx + (firstFret - g.start) / u - 14;
+  const k = Math.min(7, availablePx / (last - g.start + 2 * pad)) * u;
+  const x0 = g.start - leftPx * u;
+  const ix = (y: number) => x0 + (y - g.start + pad) * k;
+  const hw0 = hw(g.start);
+  const bottom = -hw0 - 9 * u;
+  const top = bottom - 14 * u;
+  const chain = top - 5 * u;
+  const font = PX.font * u;
+  const m = (v: number) => formatMeasure(v, unit);
+  const segments = ticks.slice(1).map((t, i) => ({
+    part: t.part!,
+    a: ticks[i]!.y,
+    b: t.y,
+  }));
+  // Labels that do not fit their segment alternate with a row above.
+  const crowded = segments.some((s) => (s.b - s.a) * k < (m(s.b - s.a).length * 5.4 + 4) * u);
+  const fretW = Math.max(g.slots.find((s) => s.fret === 0)?.width ?? 0, 0.3) * k;
+
+  return (
+    <g className="head-detail" data-testid="dim-head-end">
+      <rect
+        className="board"
+        x={ix(g.start)}
+        y={top}
+        width={ix(last + pad) - ix(g.start)}
+        height={bottom - top}
+      />
+      {g.nutSlot && (
+        <rect
+          className="nut-slot"
+          x={ix(g.nutSlot.yStart)}
+          y={top}
+          width={ix(g.nutSlot.yEnd) - ix(g.nutSlot.yStart)}
+          height={bottom - top}
+        />
+      )}
+      {zero && (
+        <rect className="slot" x={ix(0) - fretW / 2} y={top} width={fretW} height={bottom - top} />
+      )}
+      {/* Where the detail comes from. */}
+      <path
+        className="hair head-link"
+        d={`M${ix((g.start + last) / 2)},${bottom} L${(g.start + last) / 2},${-hw0 - 1.5 * u}`}
+      />
+      {ticks.map((t) => (
+        <path key={t.y} className="hair" d={`M${ix(t.y)},${top - u} V${chain - 3 * u}`} />
+      ))}
+      <path className="hair" d={`M${ix(g.start)},${chain} H${ix(last)}`} />
+      {segments.map((s, i) => {
+        const x = (ix(s.a) + ix(s.b)) / 2;
+        const y = chain - (crowded && i % 2 === 1 ? 10 * u : 0);
+        const text = m(s.b - s.a);
+        const w = (text.length * 5.4 + 4) * u;
+        return (
+          <g key={s.part} data-testid={`dim-head-${s.part}`}>
+            <rect className="label-gap" x={x - w / 2} y={y - 8 * u} width={w} height={11 * u} />
+            <text
+              className={s.part === 'zero' && active === 0 ? 'active' : undefined}
+              x={x}
+              y={y + 0.5 * u}
+              fontSize={font}
+              textAnchor="middle"
+            >
+              {text}
+            </text>
+          </g>
+        );
+      })}
     </g>
   );
 }

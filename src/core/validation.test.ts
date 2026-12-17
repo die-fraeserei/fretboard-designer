@@ -37,6 +37,16 @@ describe('validateParams', () => {
     expect(codes({ ...nylon, extraLength: 0, fretless: true })).toEqual([]);
   });
 
+  it('keeps the edge thickness between 3.5 and 20 mm (limits.json, iteration 20)', () => {
+    expect(codes({ ...nylon, thickness: 3.4 })).toEqual(['thickness:thicknessRange']);
+    expect(codes({ ...nylon, thickness: 20.1, fretSlotDepth: 2 })).toEqual([
+      'thickness:thicknessRange',
+    ]);
+    expect(codes({ ...nylon, thickness: 3.5, fretSlotDepth: 2 })).toEqual([]);
+    expect(codes({ ...nylon, thickness: 20 })).toEqual([]);
+    expect(validateParams({ ...nylon, thickness: 2 })[0]!.values).toEqual({ min: 3.5, max: 20 });
+  });
+
   it.each([0, 37, 12.5])('rejects fret count %d', (fretCount) => {
     expect(codes({ ...nylon, fretCount })).toEqual(['fretCount:fretCountRange']);
   });

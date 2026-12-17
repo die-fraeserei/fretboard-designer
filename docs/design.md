@@ -101,6 +101,9 @@ As a result, almost all correctness can be verified with fast unit tests without
 
 The layout was chosen from three rendered mockups (variant C, "compact grid").
 
+- **Scrolling** (iteration 20): wider than 900 px, the app fills the window (`100dvh`); the parameter panel and the
+  views scroll on their own, so scrolling the parameters keeps the views in place. Narrower, the page scrolls as a
+  whole.
 - **Parameter panel:**
   - **Standard and advanced parameters** (iteration 18, mockup variant A; decided 2026-12-15): a plain "Advanced
     parameters" switch (no frame) at the top of the panel. Off (the default), the panel shows only:
@@ -201,12 +204,17 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
       width: the view measures its width (`ResizeObserver`) and sizes the margins and fonts in pixels.
     - **Overview:** the board length as a hairline with a gap for the number, below the board; the widths at the head
       end and the board end beside the board; the width at the 12th fret on the wood, along the fret, with white
-      arrows to both edges and a label on a 70 % white background; the zero fret to nut distance as a small note at
-      the head end.
+      arrows to both edges and a label on a 70 % white background.
+    - **Head end** (iteration 20, mockup B; part of the overview): with a zero fret or a nut slot, a magnified detail
+      (at most 7 px per mm, ending before the first fret's measure) in the free corner above the head end. It shows
+      the wood, the nut slot and the zero fret, with a dimension chain above: wood before the nut slot (only when
+      there is any) | nut slot width | zero fret to nut. A dashed hairline links it to the board. Labels that do not
+      fit their segment alternate with a row above; the zero fret's label is emphasised when the zero fret is hovered.
     - **Distance to nut:** upright above the treble edge at each fret. **Fret spacing:** a row below the fret numbers,
       each value between its two frets.
     - The space for every measure is always reserved, so the board does not move when measures are switched.
     - Hovering a fret highlights it and shows its labels dark and bold (and the fret card, iteration 13).
+    - The 12th fret's number is bold (iteration 20).
     - The treble and bass labels sit small, in capitals, at the board end.
   - The tabs are plain text on one line (as in the mockups); the selected tab is bold and underlined in the accent
     colour. The top view, Dimensions and CAM hang from that line without a top border; the 3D view keeps its frame
@@ -419,6 +427,8 @@ interpolation values in mm. The rules are:
   At the body end the radius is extrapolated beyond the 12th fret, so the message there says so (2026-12-17): it names
   the radius at the board end (`radiusTooSmallAtEnd`), or says that it would shrink to zero (`radiusZeroAtEnd`, e.g.
   400 mm at the nut and 80 mm at the 12th fret). At the head end the plain message applies.
+- The edge thickness `T` lies between `minThickness` (3.5 mm) and `maxThickness` (20 mm) from
+  `src/config/limits.json` (`thicknessRange`, iteration 20).
 - Slot depth, or fret line depth on fretless boards with lines, must be less than the edge thickness `T`.
 - Blind binding width must be positive and smaller than the narrowest half width.
 - Slots (fret slots, or fret lines on fretless boards) must not overlap: their width must be smaller than the smallest fret spacing, which is between the last two frets.
@@ -520,7 +530,8 @@ nut, the 12th fret and the board end at true scale, all with the same scale (`ui
 three: the station name small in capitals; the radius above the crown ("R 406.5", or "flat"); the crown thickness on
 the wood with arrows and a light label; the edge thickness beside the board; the width as a hairline with a gap below.
 The unit appears once. At true scale the crown of a 406.5 mm radius is only about 0.6 mm high; an exaggerated crown
-(mockup P2) was not chosen.
+(mockup P2) was not chosen. Since iteration 20 the station names are black (the measures stay grey), and below 640 px
+the three profiles stack; each profile measures its own width.
 
 ## 7. Exports
 
@@ -1042,7 +1053,7 @@ on 2026-12-17.
   frets (fret 0 = the nut, y = 0), at ± the distance. Free pins are taken as entered. The diameter stays the
   fixture's (6 mm, tool T1).
 - **No index pins:** the backside program only faces (B1); B2 and B3 are left out, and its notes say so. The frontside
-  program is unchanged, but its setup note says that the board is not registered by pins (iteration 20 refines this
+  program is unchanged, but its setup note says that the board is not registered by pins (iteration 21 refines this
   for vacuum clamping).
 - **Own pins** (pairs, free): the frontside notes list the holes the fixture needs (`CUSTOM INDEX PINS: … at X… Y…`),
   and the export menu offers the fixture hole pattern (§7.1). The backside drills the holes mirrored, so after the
@@ -1175,16 +1186,17 @@ npm run build && npm run preview
 | 17  | CAM: simulation at real feedrate, configurable max feedrates                                                                                  | done   |
 | 18  | UI polish II: radius in the profiles, top-view measures, Display panel style, standard and advanced parameters, preset wording and versioning | done   |
 | 19  | Index pins: none, default, pairs at frets, free positions; pin depth; bottom view and 3D holes                                                | done   |
-| 20  | Vacuum clamping without index pins                                                                                                            | next   |
-| 21  | Side dots (separate CAM setup)                                                                                                                | open   |
-| 22  | Dot inlays and complex inlay positioning                                                                                                      | open   |
-| 23  | Fanned frets                                                                                                                                  | open   |
-| 24  | Fixtures from a file                                                                                                                          | open   |
-| 25  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
-| 26  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
-| 27  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
-| 28  | STEP export                                                                                                                                   | open   |
-| 29  | Binding options: none, blind, standard binding                                                                                                | open   |
+| 20  | UI polish III: head-end detail, black profile names, bold 12th fret, own scrolling of the panel, stacked profiles on phones, thickness range  | done   |
+| 21  | Vacuum clamping without index pins                                                                                                            | next   |
+| 22  | Side dots (separate CAM setup)                                                                                                                | open   |
+| 23  | Dot inlays and complex inlay positioning                                                                                                      | open   |
+| 24  | Fanned frets                                                                                                                                  | open   |
+| 25  | Fixtures from a file                                                                                                                          | open   |
+| 26  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
+| 27  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
+| 28  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
+| 29  | STEP export                                                                                                                                   | open   |
+| 30  | Binding options: none, blind, standard binding                                                                                                | open   |
 
 ### 12.1 Backlog
 
@@ -1290,8 +1302,8 @@ and §7.1 (`DIMENSIONS`). Decided on 2026-12-15 from rendered mockups, refined i
 
 Done; see §8.12 (modes, validation, CAM), §3.2 (the Index pins section and the bottom side), §6.9 (holes in the mesh)
 and §7.1/§7.2 (`PINS`, fixture pin holes, STL). Added by the author on 2026-12-17, between iterations 18 and 19 (the
-later iterations moved up by one); it took over the custom pin positions from iteration 24 and the backside of the
-vacuum variant (iteration 20). Decided on 2026-12-17:
+later iterations moved up by one); it took over the custom pin positions from iteration 25 and the backside of the
+vacuum variant (iteration 21; numbers as of 2026-12-17, after iteration 20 was inserted). Decided on 2026-12-17:
 
 - **Fret pairs:** each pair's two pins sit midway between its two frets, at ± the pair's distance from the centerline.
 - **Fixture holes:** drawing only: a DXF of the holes in fixture coordinates; the user drills them. Asymmetric
@@ -1303,7 +1315,22 @@ vacuum variant (iteration 20). Decided on 2026-12-17:
 - **Pin under a fret slot:** warning only; the G-code is still produced.
 - **STL:** includes the pin holes, like the 3D view.
 
-#### Iteration 20: vacuum clamping without index pins
+#### Iteration 20: UI polish III
+
+Done; see §3.2 (layout, top-view measures, profiles) and §6.6 (thickness range). Added by the author on 2026-12-17
+before the vacuum clamping (the later iterations moved up by one), from the Backlog list. Decided on 2026-12-17:
+
+- **Head-end measures:** mockup variant B, a magnified detail in the free corner above the head end with a dimension
+  chain (wood before the nut slot | nut slot | zero fret to nut), linked to the board by a dashed hairline. It
+  replaces the zero-fret note. ("Blind slot" in the to-do meant the zero fret.)
+- **Profile names** ("Nut", "12th fret", "Board end") in black; the measures stay grey.
+- **12th fret number** in bold.
+- **Scrolling:** on screens wider than 900 px the app fills the window; the parameter panel and the views scroll on
+  their own.
+- **Phones:** the three profiles stack below 640 px.
+- **Edge thickness:** 3.5 … 20 mm, configurable in `limits.json` (`minThickness`, `maxThickness`).
+
+#### Iteration 21: vacuum clamping without index pins
 
 - A variant for pure vacuum clamping: backside facing only, no backside contour and no index pins.
 - The backside part is covered by iteration 19's "No index pins" mode (2026-12-17); what remains here is the
@@ -1311,31 +1338,31 @@ vacuum variant (iteration 20). Decided on 2026-12-17:
 - Open: how the board is registered for the frontside without pins; how the outline contour holds the part (tabs,
   onion skin); whether the variant is chosen with the fixture or as a job option.
 
-#### Iteration 21: side dots
+#### Iteration 22: side dots
 
 - Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
 - Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
 
-#### Iteration 22: inlays
+#### Iteration 23: inlays
 
 - **Dot inlays** in the playing surface, including pocket CAM.
 - **Complex inlay positioning.**
 - Open: layout presets (single / double dots, positions), dot diameter and depth, the tool, and the operation order
   relative to the slots.
 
-#### Iteration 23: fanned frets
+#### Iteration 24: fanned frets
 
 - Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
 - Open: which fret is perpendicular (configurable?); how the outline and the radius behave along slanted frets.
 
-#### Iteration 24: fixtures from a file
+#### Iteration 25: fixtures from a file
 
 - Several fixtures, each rendered properly in the CAM view, managed from a file.
 - Custom positions for the index pins moved to iteration 19 (2026-12-17).
 - Open: where the fixtures come from (a config file in the repo, or a file the user imports and exports in the UI);
   the fixture file format; how a fixture's pin holes relate to the pin modes of iteration 19.
 
-#### Iteration 25: 12-string and course instruments
+#### Iteration 26: 12-string and course instruments
 
 - Strings per course and a gap within a course (postponed in iteration 15), through the string spacing, the top view,
   the 3D view and the DXF.
@@ -1343,14 +1370,14 @@ vacuum variant (iteration 20). Decided on 2026-12-17:
   the gauges per course are set (string sets); whether the gap is measured centre-to-centre or edge-to-edge; how the
   compensated distribution treats a course.
 
-#### Iteration 26: jigs
+#### Iteration 27: jigs
 
 - A slot template for a table-saw slot jig.
 - A drilling jig for bridge pins.
 - Open: the jig material and thickness; what the slot template references (nut end, centreline); the bridge pin
   layout (string spacing at the saddle, pin diameter); where the programs appear in the Export menu.
 
-#### Iteration 27: Fusion plugin
+#### Iteration 28: Fusion plugin
 
 - A Fusion add-in that builds the board in Fusion from an exported parameter file (the preset JSON), parametrically:
   user parameters, sketch, bodies, slots. Fusion's `.f3d` format cannot be written directly.
@@ -1359,7 +1386,7 @@ vacuum variant (iteration 20). Decided on 2026-12-17:
   the user parameters; how the add-in is distributed and installed; how it follows changes to the preset format
   (versioning in iteration 18).
 
-#### Iteration 28: STEP export
+#### Iteration 29: STEP export
 
 - First an exact B-rep writer of our own (planes and the conical compound-radius surface, slots as cuts). If the
   results are not convincing, fall back to opencascade.js (LGPL-2.1), loaded only after the user ticks an
@@ -1367,7 +1394,7 @@ vacuum variant (iteration 20). Decided on 2026-12-17:
   separate, replaceable file shipped with the LGPL text, its copyright notice and a link to its source.
 - Open: the scope (slots, binding, fret lines).
 
-#### Iteration 29: binding options
+#### Iteration 30: binding options
 
 - Scope: introduce a **standard binding** (strips glued to the long edges) next to the existing blind binding. The
   blind binding switch moves out of "Fret slots" into a section of its own, "Binding" (advanced, collapsed by
@@ -1402,13 +1429,13 @@ vacuum variant (iteration 20). Decided on 2026-12-17:
 ## Backlog
 
 - [ ] Fix problems with blank sizes and index pins (9mm target)
-- [ ] Use black color for Profile headers "Nut", "12th fret", "Board end"
-- [ ] Scroll only the parameters panel, not the center view
-- [ ] Thickness at edge should be validated for a 3.5 to 20mm range
-- [ ] visualize index pins in 3D view
+- [x] Use black color for Profile headers "Nut", "12th fret", "Board end"
+- [x] Scroll only the parameters panel, not the center view
+- [x] Thickness at edge should be validated for a 3.5 to 20mm range
+- [x] visualize index pins in 3D view
 - [ ] add instructions to 3D view
-- [ ] show distance for blind slots in top view
-- [ ] make 12th fret number bold in top view
-- [ ] display of profiles in mobile view
+- [x] show distance for blind slots in top view
+- [x] make 12th fret number bold in top view
+- [x] display of profiles in mobile view
 - [ ] introduce a pricing model
 - [ ] allow to change between constant edge height and constant crown height

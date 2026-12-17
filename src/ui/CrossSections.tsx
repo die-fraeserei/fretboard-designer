@@ -33,9 +33,10 @@ export function CrossSections({ params, geometry: g, unit }: CrossSectionsProps)
   useEffect(() => {
     const el = listRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => {
-      const width = entry?.contentRect.width ?? 0;
-      if (width > 0) setW(width / STATIONS.length);
+    // The width of one profile: a third of the list, or all of it when they stack (phones).
+    const observer = new ResizeObserver(() => {
+      const width = el.firstElementChild?.getBoundingClientRect().width ?? 0;
+      if (width > 0) setW(width);
     });
     observer.observe(el);
     return () => observer.disconnect();

@@ -57,6 +57,15 @@ function validateResolved(p: FretboardParams): ValidationIssue[] {
   for (const field of NON_NEGATIVE_FIELDS) {
     if (!(p[field] >= 0)) issues.push({ field, code: 'mustNotBeNegative' });
   }
+  // The edge thickness range comes from limits.json (iteration 20).
+  const { minThickness, maxThickness } = LIMITS;
+  if (p.thickness > 0 && !(p.thickness >= minThickness && p.thickness <= maxThickness)) {
+    issues.push({
+      field: 'thickness',
+      code: 'thicknessRange',
+      values: { min: minThickness, max: maxThickness },
+    });
+  }
   if (!Number.isInteger(p.fretCount) || p.fretCount < 1 || p.fretCount > MAX_FRETS) {
     issues.push({ field: 'fretCount', code: 'fretCountRange', values: { min: 1, max: MAX_FRETS } });
   }
