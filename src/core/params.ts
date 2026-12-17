@@ -196,6 +196,8 @@ export const VALIDATION_CODES = [
   'stringsDoNotFit',
   'radiusMixedFlat',
   'radiusTooSmall',
+  'radiusTooSmallAtEnd',
+  'radiusZeroAtEnd',
   'slotDepthTooDeep',
   'bindingTooWide',
   'boardTooNarrow',

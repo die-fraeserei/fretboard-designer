@@ -52,6 +52,8 @@
     "stringsDoNotFit": "Edge distances leave no room for the strings (narrowest board width: {{width}}).",
     "radiusMixedFlat": "Nut and 12th-fret radius must both be flat or both be set.",
     "radiusTooSmall": "Radius must be larger than half the board width ({{min}}) along the whole board.",
+    "radiusTooSmallAtEnd": "Beyond the 12th fret the radius keeps changing at the same rate: at the end of the board it would be {{radius}}, less than half the board width there ({{min}}). Choose radii closer together.",
+    "radiusZeroAtEnd": "Beyond the 12th fret the radius keeps changing at the same rate and would shrink to zero before the end of the board. Choose radii closer together.",
     "slotDepthTooDeep": "Must be less than the edge thickness ({{max}}).",
     "bindingTooWide": "Must be less than half the narrowest board width ({{max}}).",
     "boardTooNarrow": "The width taper makes the board too narrow (zero or negative width).",
@@ -256,7 +258,7 @@
       "widthAt12": "Width at the 12th fret (half the scale length), from edge to edge. The width changes linearly and is extended to the end of the board.",
       "edgeToBassString": "Distance from the bass-side edge to the centre of the lowest string. It is the same along the whole length. When the width comes from the string spacing, it adds to the width.",
       "edgeToTrebleString": "Distance from the treble-side edge to the centre of the highest string. It is the same along the whole length. When the width comes from the string spacing, it adds to the width.",
-      "flat": "No radius: the top is flat, as on many classical guitars. The radius fields are hidden.",
+      "flat": "On: the top is flat, as on many classical guitars; the radius fields are hidden. Off: the top is radiused, set by the radius at the nut and at the 12th fret.",
       "radiusAtNut": "Radius of the top surface at the nut. The smaller the radius, the more curved the top. Different radii at the nut and the 12th fret give a compound radius.",
       "radiusAt12": "Radius at the 12th fret. In between and beyond, the radius changes linearly; it is usually larger (flatter) here than at the nut.",
       "thickness": "Thickness at the edges. The crown adds to it in the middle; the Dimensions tab shows the largest thickness.",
@@ -358,7 +360,8 @@
       "depthBelowCrown": "Depth",
       "headstock": "Headstock",
       "sideView": "Side view",
-      "extension": "Extension"
+      "extension": "Extension",
+      "radiusedTop": "radiused"
     }
   },
   "strings": {

@@ -28,4 +28,13 @@ describe('help illustrations', () => {
       unmount();
     }
   });
+
+  it('explains both states of the flat switch: a flat and a radiused picture', () => {
+    const { container } = render(<HelpIllustration topic="flat" label="Flat (no radius)" />);
+    const svgs = container.querySelectorAll('svg[role="img"]');
+    expect(svgs).toHaveLength(2);
+    expect(svgs[0]).toHaveTextContent('flat, no radius');
+    expect(svgs[1]).toHaveTextContent('radiused');
+    expect(svgs[1]).toHaveAttribute('aria-label', 'Flat (no radius): radiused');
+  });
 });

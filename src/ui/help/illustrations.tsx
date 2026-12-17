@@ -958,9 +958,44 @@ const DRAWINGS: Record<HelpTopic, (l: L, t: (key: string) => string) => ReactNod
   facingFinishingStepdown: (l) => <Blank l={l} topic="finish" />,
 };
 
-/** The illustration of one help topic; `label` names it for screen readers. */
+/**
+ * Second pictures, for switches whose two states both need explaining: "Flat (no radius)" shows
+ * the flat board first and the radiused board below it.
+ */
+const SECOND_DRAWINGS: Partial<Record<HelpTopic, (l: L) => ReactNode>> = {
+  flat: (l) => {
+    const s = { R: 280, edge: 34 };
+    const top = sectionTop(s);
+    return (
+      <>
+        <Section {...s} />
+        {/* A solid line along the top, like the flat picture's. */}
+        <path
+          className="hi-hl"
+          d={Array.from({ length: 31 }, (_, i) => 38 + (224 * i) / 30)
+            .map((x, i) => `${i === 0 ? 'M' : 'L'}${x} ${top(x) - 4}`)
+            .join(' ')}
+        />
+        <Txt x={150} y={top(150) - 12} anchor="middle" hl>
+          {l('radiusedTop')}
+        </Txt>
+        <Txt x={8} y={16}>
+          {l('crossSection')}
+        </Txt>
+      </>
+    );
+  },
+};
+
+/** The illustration of one help topic (one or two pictures); `label` names it for screen readers. */
 export function HelpIllustration({ topic, label }: { topic: HelpTopic; label: string }) {
   const { t } = useTranslation();
   const l: L = (key) => t(`help.ill.${key}`);
-  return <Frame label={label}>{DRAWINGS[topic](l, t)}</Frame>;
+  const second = SECOND_DRAWINGS[topic];
+  return (
+    <>
+      <Frame label={label}>{DRAWINGS[topic](l, t)}</Frame>
+      {second && <Frame label={`${label}: ${l('radiusedTop')}`}>{second(l)}</Frame>}
+    </>
+  );
 }

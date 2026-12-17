@@ -52,6 +52,8 @@
     "stringsDoNotFit": "Die Randabstände lassen keinen Platz für die Saiten (schmalste Griffbrettbreite: {{width}}).",
     "radiusMixedFlat": "Radius am Sattel und am 12. Bund müssen beide flach oder beide gesetzt sein.",
     "radiusTooSmall": "Der Radius muss auf dem ganzen Griffbrett größer als die halbe Breite ({{min}}) sein.",
+    "radiusTooSmallAtEnd": "Hinter dem 12. Bund ändert sich der Radius im gleichen Maß weiter: am Griffbrettende wäre er {{radius}}, kleiner als die halbe Breite dort ({{min}}). Bitte die Radien näher zusammen wählen.",
+    "radiusZeroAtEnd": "Hinter dem 12. Bund ändert sich der Radius im gleichen Maß weiter und würde vor dem Griffbrettende auf null schrumpfen. Bitte die Radien näher zusammen wählen.",
     "slotDepthTooDeep": "Muss kleiner als die Randdicke ({{max}}) sein.",
     "bindingTooWide": "Muss kleiner als die halbe schmalste Griffbrettbreite ({{max}}) sein.",
     "boardTooNarrow": "Durch die Verjüngung wird das Griffbrett zu schmal (Breite null oder negativ).",
@@ -85,7 +87,7 @@
     "reset": "Auf Vorlage zurücksetzen",
     "scale": "Mensur & Bünde",
     "widths": "Breite & Saiten",
-    "radius": "Radius & Dicke",
+    "radius": "Wölbung & Dicke",
     "flat": "Flach (kein Radius)",
     "slots": "Bundschlitze",
     "material": "Material & Rohling",
@@ -256,7 +258,7 @@
       "widthAt12": "Breite am 12. Bund (halbe Mensur), von Rand zu Rand. Die Breite verläuft linear und wird bis zum Griffbrettende verlängert.",
       "edgeToBassString": "Abstand vom Rand auf der Bassseite bis zur Mitte der tiefsten Saite. Er bleibt über die ganze Länge gleich. Wird die Breite über den Saitenabstand festgelegt, kommt er zur Breite hinzu.",
       "edgeToTrebleString": "Abstand vom Rand auf der Diskantseite bis zur Mitte der höchsten Saite. Er bleibt über die ganze Länge gleich. Wird die Breite über den Saitenabstand festgelegt, kommt er zur Breite hinzu.",
-      "flat": "Ohne Wölbung: die Oberfläche ist eben, wie bei vielen klassischen Gitarren. Die Radiusfelder werden ausgeblendet.",
+      "flat": "An: flach, ohne Wölbung, wie bei vielen klassischen Gitarren; die Radiusfelder werden ausgeblendet. Aus: mit Wölbung, der Radius am Sattel und am 12. Bund bestimmt sie.",
       "radiusAtNut": "Wölbungsradius der Oberfläche am Sattel. Je kleiner der Radius, desto stärker gewölbt. Unterschiedliche Radien an Sattel und 12. Bund ergeben einen konischen Radius (Compound Radius).",
       "radiusAt12": "Wölbungsradius am 12. Bund. Dazwischen und dahinter ändert sich der Radius linear; meist ist er hier größer als am Sattel (flacher).",
       "thickness": "Dicke an den Rändern. In der Mitte kommt die Wölbung hinzu; die Dimensionen-Ansicht zeigt die größte Dicke.",
@@ -303,7 +305,7 @@
       "edgeToTreble": "Rand → Diskantsaite",
       "bass": "Bass",
       "treble": "Diskant",
-      "flatTop": "eben, ohne Radius",
+      "flatTop": "flach, kein Radius",
       "crossSection": "Querschnitt",
       "sectionAtNut": "Querschnitt am Sattel",
       "sectionAt12": "Querschnitt am 12. Bund",
@@ -358,7 +360,8 @@
       "depthBelowCrown": "Tiefe",
       "headstock": "Kopfplatte",
       "sideView": "Seitenansicht",
-      "extension": "Überstand"
+      "extension": "Überstand",
+      "radiusedTop": "mit Wölbung"
     }
   },
   "strings": {

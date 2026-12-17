@@ -100,11 +100,18 @@ function validateResolved(p: FretboardParams): ValidationIssue[] {
       const r = radiusAt(p, y)!;
       const hw = halfWidthAt(p, y);
       if (!(r > hw)) {
-        issues.push({
-          field: y === yStart ? 'radiusAtNut' : 'radiusAt12',
-          code: 'radiusTooSmall',
-          values: { min: hw },
-        });
+        if (y === yStart) {
+          issues.push({ field: 'radiusAtNut', code: 'radiusTooSmall', values: { min: hw } });
+        } else if (r > 0) {
+          // The radius is extrapolated beyond the 12th fret: say so, with its value at the end.
+          issues.push({
+            field: 'radiusAt12',
+            code: 'radiusTooSmallAtEnd',
+            values: { radius: r, min: hw },
+          });
+        } else {
+          issues.push({ field: 'radiusAt12', code: 'radiusZeroAtEnd' });
+        }
         break;
       }
     }

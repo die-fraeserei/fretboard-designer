@@ -1262,6 +1262,9 @@ input.switch:focus-visible {
   height: auto;
   border-radius: 6px;
 }
+.help-ill + .help-ill {
+  margin-top: 0.4rem;
+}
 .help-ill text {
   font-family:
     system-ui,

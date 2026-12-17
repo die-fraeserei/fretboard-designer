@@ -63,9 +63,17 @@ describe('validateParams', () => {
     expect(codes({ ...steel, radiusAtNut: 20, radiusAt12: 400 })).toEqual([
       'radiusAtNut:radiusTooSmall',
     ]);
-    // Compound radius shrinking towards the body until it is smaller than the half width at the end.
-    expect(codes({ ...steel, radiusAtNut: 300, radiusAt12: 100 })).toEqual([
-      'radiusAt12:radiusTooSmall',
+  });
+
+  it('explains a radius that becomes too small beyond the 12th fret (extrapolated)', () => {
+    // Shrinking towards the body until it is smaller than the half width at the board end.
+    const [issue] = validateParams({ ...steel, radiusAtNut: 300, radiusAt12: 100 });
+    expect(issue).toMatchObject({ field: 'radiusAt12', code: 'radiusTooSmallAtEnd' });
+    expect(issue!.values!.radius).toBeLessThan(issue!.values!.min!);
+    expect(issue!.values!.radius).toBeGreaterThan(0);
+    // 400 → 80 mm: the radius would reach zero before the board end.
+    expect(codes({ ...steel, radiusAtNut: 400, radiusAt12: 80 })).toEqual([
+      'radiusAt12:radiusZeroAtEnd',
     ]);
   });
 
