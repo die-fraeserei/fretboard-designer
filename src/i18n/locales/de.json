@@ -67,7 +67,12 @@
     "stringsTooTight": "Die Saiten berühren sich: mehr Breite, kleinere Randabstände oder dünnere Saiten.",
     "zeroFretTooClose": "Mindestens {{min}}: Sonst kann das Holz zwischen Nullbund und Sattel beim Einschlagen des Bundstäbchens ausbrechen.",
     "nutSlotTooNarrow": "Der Sattelschlitz muss mindestens {{min}} breit sein: so breit ist der Fräser, der ihn schneidet.",
-    "nutSlotTooShallow": "Der Sattelschlitz muss tiefer als {{min}} sein, damit sein flacher Boden bis an beide Ränder reicht."
+    "nutSlotTooShallow": "Der Sattelschlitz muss tiefer als {{min}} sein, damit sein flacher Boden bis an beide Ränder reicht.",
+    "pinDepthRange": "Muss zwischen {{min}} und {{max}} liegen.",
+    "pinFretRange": "Bünde müssen ganze Zahlen von 0 bis {{max}} sein.",
+    "pinFretsEqual": "Bitte zwei verschiedene Bünde wählen.",
+    "pinOutsideBoard": "Die Bohrung muss mindestens {{wall}} innerhalb des Griffbretts bleiben.",
+    "pinsOverlap": "Bohrungen müssen mindestens {{gap}} Abstand haben."
   },
   "geometry": {
     "length": "Griffbrettlänge",
@@ -95,7 +100,8 @@
     "nut": "Sattel & Nullbund",
     "nutPlain": "Ohne",
     "widthsSimple": "Breite",
-    "advanced": "Erweiterte Parameter"
+    "advanced": "Erweiterte Parameter",
+    "pins": "Passstifte"
   },
   "units": {
     "label": "Einheiten",
@@ -161,10 +167,12 @@
     "gcodeNote": "Die Aufspannung steht am Anfang jeder G-Code-Datei. Das Griffbrett vor den Konturen sichern und jedes Programm im Simulator oder mit einem Luftschnitt prüfen.",
     "invalid": "Zum Exportieren die Parameter korrigieren.",
     "dxfHint": "DXF: Draufsicht mit den Layern OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (Indexstift-Bohrungen, z. B. zum Bohren des Halses) (AutoCAD R12). Ursprung: Mittellinie am Sattel.",
-    "stlHint": "STL: geschlossenes 3D-Netz des Griffbretts mit Schlitzen. Ursprung: Mittellinie am Sattel.",
+    "stlHint": "STL: geschlossenes 3D-Netz des Griffbretts mit Schlitzen und Passstift-Bohrungen. Ursprung: Mittellinie am Sattel.",
     "design": "Entwurf",
     "preset": "Vorlage (JSON)",
-    "presetHint": "Die aktuellen Parameter (nur die Geometrie) als Vorlagen-Datei für src/config/presets/."
+    "presetHint": "Die aktuellen Parameter (nur die Geometrie) als Vorlagen-Datei für src/config/presets/.",
+    "fixturePins": "Passstift-Bohrbild (DXF)",
+    "fixturePinsHint": "DXF der Passstift-Bohrungen, die in die Vorrichtung gebohrt werden, in Vorrichtungskoordinaten (Layer FIXTURE, PIN_HOLES, CENTERLINE, LABELS). Nur bei eigenen Stiftpositionen."
   },
   "cam": {
     "title": "G-Code kann nicht erzeugt werden",
@@ -176,7 +184,8 @@
       "pinOutsideBoard": "Der Indexstift bei {{x}} / {{y}} von Mittellinie / Sattel passt nicht ins Griffbrett.",
       "pinHoleTooDeep": "Die Indexstift-Bohrungen ({{depth}}) sind so tief wie die Randdicke ({{thickness}}) oder tiefer.",
       "invalidJob": "Die Einstellungen unter Material & Rohling sind ungültig (siehe Parameter).",
-      "boardExceedsFixtureHead": "Das Griffbrett ragt {{length}} über den Sattelpunkt der Vorrichtung hinaus (Platz: {{maxLength}})."
+      "boardExceedsFixtureHead": "Das Griffbrett ragt {{length}} über den Sattelpunkt der Vorrichtung hinaus (Platz: {{maxLength}}).",
+      "invalidPins": "Die Einstellungen unter Passstifte sind ungültig (siehe Parameter)."
     }
   },
   "camView": {
@@ -226,7 +235,8 @@
     "blankThickness": "Rohlingdicke",
     "backsideAllowance": "Aufmaß nach Rückseite",
     "facingMaxStepdown": "Zustellung Planen",
-    "facingFinishingStepdown": "Zustellung Schlichten"
+    "facingFinishingStepdown": "Zustellung Schlichten",
+    "pinDepth": "Bohrtiefe"
   },
   "materials": {
     "ebony": "Ebenholz",
@@ -289,7 +299,11 @@
       "nutSlot": "Eine Stufe über die ganze Breite am kopfseitigen Ende, mit flachem Boden, in der der Sattel sitzt (z. B. bei E-Gitarren). Ohne Nullbund liegt die Vorderkante des Sattels am Mensur-Anfang. Gefräst mit einem 2-mm-Fräser (CAM F7).",
       "nutSlotWidth": "Länge des Sattelschlitzes entlang des Halses, also die Stärke des Sattels. Mindestens so breit wie der Fräser (2 mm).",
       "nutSlotDepth": "Tiefe des flachen Bodens unter der Wölbung (Mitte) an der Vorderkante des Sattels. Sie muss größer als die Wölbung sein, damit der Boden bis an die Ränder reicht.",
-      "nutSlotExtension": "Holz, das vor dem Sattelschlitz Richtung Kopfplatte stehen bleibt. Bei 0 ist der Schlitz zum Kopf hin offen; sonst hat er zwei Wände, und der Sattel sitzt in einer Nut. Das Griffbrett wird um diesen Wert länger (mit Nullbund liegt er in der Länge vor dem Nullbund)."
+      "nutSlotExtension": "Holz, das vor dem Sattelschlitz Richtung Kopfplatte stehen bleibt. Bei 0 ist der Schlitz zum Kopf hin offen; sonst hat er zwei Wände, und der Sattel sitzt in einer Nut. Das Griffbrett wird um diesen Wert länger (mit Nullbund liegt er in der Länge vor dem Nullbund).",
+      "pinMode": "Wie das Griffbrett nach dem Wenden auf der Vorrichtung ausgerichtet wird. Keine: die Rückseite wird nur geplant (keine Stiftbohrungen, keine Außenkontur). Standard: die Stifte der Vorrichtung. Bundpaare und Frei: eigene Positionen; die passenden Bohrungen in der Vorrichtung bohrst du selbst.",
+      "pinDepth": "Tiefe der Stiftbohrungen in der Leimfläche, von 1,5 mm bis zur Randdicke minus 1,5 mm. Unter einem Bundschlitz genug Holz zwischen Bohrung und Schlitzgrund lassen.",
+      "pinPairs": "Jedes Bundpaar bekommt zwei Stifte, mittig zwischen den beiden Bünden, je einen auf jeder Seite der Mittellinie im angegebenen Abstand. Bund 0 ist der Sattel (oder der Nullbund).",
+      "pinPositions": "Freie Stifte: der Abstand vom Sattel entlang des Griffbretts und von der Mittellinie (positiv zur Diskantseite). Bis zu 8 Stifte."
     },
     "ill": {
       "nut": "Sattel",
@@ -361,7 +375,15 @@
       "headstock": "Kopfplatte",
       "sideView": "Seitenansicht",
       "extension": "Überstand",
-      "radiusedTop": "mit Wölbung"
+      "radiusedTop": "mit Wölbung",
+      "indexPins": "Passstifte",
+      "distanceFromCenter": "zur Mitte",
+      "distanceFromNut": "vom Sattel",
+      "fretPair": "Bünde 0 und 1",
+      "bottomSide": "Leimfläche (von unten)",
+      "pinDepth": "Tiefe",
+      "fixturePlate": "Vorrichtung",
+      "pin": "Stift"
     }
   },
   "strings": {
@@ -393,5 +415,40 @@
   "widthMode": {
     "width": "Feste Breiten",
     "strings": "Über Saitenabstand"
+  },
+  "pins": {
+    "modeLabel": "Modus",
+    "mode": {
+      "none": "Keine",
+      "default": "Standard",
+      "pairs": "Bundpaare",
+      "free": "Frei"
+    },
+    "count_one": "{{count}} Stift",
+    "count_other": "{{count}} Stifte",
+    "countLabel": "Anzahl Stifte",
+    "pair": "Paar {{n}}",
+    "between": "Zwischen Bund",
+    "and": "und",
+    "fretA": "Paar {{n}}: erster Bund",
+    "fretB": "Paar {{n}}: zweiter Bund",
+    "distance": "Abstand zur Mitte",
+    "pairDistance": "Paar {{n}}: Abstand zur Mitte",
+    "tableLabel": "Stiftpositionen",
+    "fromNut": "vom Sattel",
+    "fromCenter": "zur Mitte (+ Diskant)",
+    "pinFromNut": "Stift {{n}}: Abstand zum Sattel",
+    "pinFromCenter": "Stift {{n}}: Abstand zur Mitte",
+    "note": {
+      "none": "Die Rückseite wird nur geplant: keine Stiftbohrungen, keine Außenkontur. Die Vorderseite bleibt unverändert.",
+      "default": "Die Stifte der Vorrichtung, Ø {{diameter}}.",
+      "custom": "Die passenden Bohrungen in der Vorrichtung bohrst du selbst: Export → Passstift-Bohrbild (DXF)."
+    },
+    "warning": {
+      "thin": "Stift {{pin}} lässt unter Bundschlitz {{fret}} nur {{wood}} Holz.",
+      "hit": "Stift {{pin}}: der Fräser von Bundschlitz {{fret}} erreicht die Bohrung und den Stift. Bohrung flacher machen oder Stift verschieben."
+    },
+    "bottomSide": "Unterseite · von unten gesehen",
+    "noPins": "Keine Passstifte: die Rückseite wird nur geplant"
   }
 }

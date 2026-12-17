@@ -1402,3 +1402,167 @@ input.switch:focus-visible {
 .advanced-switch label {
   cursor: pointer;
 }
+
+/* Index pins (iteration 19, mockup variant B): segments for the mode, fret pairs, a table of pins. */
+.pin-mode-head {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: -0.35rem;
+}
+.pin-mode-head .group-head {
+  margin: 0;
+}
+.segmented-control {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 2px;
+  background: #ecebe8;
+  border-radius: 8px;
+}
+.segmented-control button {
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  padding: 0.38rem 0.1rem;
+  font: inherit;
+  font-size: 0.76rem;
+  color: #3a3a3c;
+  cursor: pointer;
+}
+.segmented-control button[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  font-weight: 500;
+}
+.segmented-control button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.pin-pair {
+  display: grid;
+  gap: 0.45rem;
+}
+.pin-pair-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+.pin-pair .frets-in {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+.pin-pair .frets-in span {
+  font-size: 0.72rem;
+  color: #a1a1a6;
+}
+.pin-pair input,
+.pin-table input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: right;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+}
+.pin-pair .frets-in input {
+  width: 2.2rem;
+  text-align: center;
+}
+.pin-pair input:focus,
+.pin-table input:focus {
+  outline: none;
+}
+.pin-table {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+  font-size: 0.84rem;
+}
+.pin-row {
+  display: grid;
+  grid-template-columns: 1.8rem 1fr 1fr;
+  align-items: center;
+  border-top: 1px solid #f0efec;
+}
+.pin-row.head {
+  border-top: none;
+  font-size: 0.66rem;
+  color: #86868b;
+  padding: 0.3rem 0;
+}
+.pin-row > * {
+  padding: 0.3rem 0.5rem;
+}
+.pin-row[data-invalid] {
+  background: #fdf3f2;
+}
+.pin-row .num {
+  color: #aeaeb2;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pin-row .cell {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+.pin-row .cell span {
+  font-size: 0.7rem;
+  color: #a1a1a6;
+}
+.pin-table .field-error {
+  padding: 0 0.5rem 0.35rem;
+}
+.mode-note,
+.pin-warning {
+  margin: -0.15rem 0.2rem 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: #86868b;
+}
+.pin-warning {
+  color: #9a5b00;
+}
+
+/* The bottom side below the top view (iteration 19, mockup V1). */
+.view-separator {
+  border-top: 1px solid #f0f0f2;
+  margin: 0 1rem;
+}
+.bottom-view .board {
+  fill: #5e3a21;
+}
+.bottom-view .caption {
+  letter-spacing: 0.08em;
+}
+.bottom-view .pin {
+  fill: #fff;
+  fill-opacity: 0.88;
+  stroke: #2b1a0e;
+  stroke-width: 0.75px;
+  vector-effect: non-scaling-stroke;
+}
+.bottom-view .pin-extension {
+  stroke-dasharray: 2 2;
+}
+.bottom-view .pin-hit {
+  fill: transparent;
+}
+.bottom-view .pin-group:hover .pin {
+  fill-opacity: 1;
+}
+.bottom-view .pin-group:hover text {
+  fill: #1d1d1f;
+  font-weight: 600;
+}
+.bottom-view .pin-group:hover .hair {
+  stroke: #8e8e93;
+}

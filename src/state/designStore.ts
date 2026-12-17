@@ -25,6 +25,7 @@ import {
 } from '../core/presets';
 import { gaugesFor, STRING_SETS } from '../config/stringSets';
 import { decodeDesignHash, encodeDesignHash } from '../core/share';
+import { MAX_PINS, MIN_PINS, type PinSettings } from '../core/pins';
 import type { LengthUnit } from '../core/units';
 
 export const STORAGE_KEY = 'fretboard-designer.design';
@@ -57,6 +58,10 @@ export interface DesignState {
   setFixture: (id: string) => void;
   /** Selects a material and takes over its facing stepdowns. */
   setMaterial: (id: string) => void;
+  /** Changes index pin settings (iteration 19). */
+  setPins: (pins: Partial<PinSettings>) => void;
+  /** Sets the number of free pins (1–8): new pins are added after the last, extra ones dropped. */
+  setPinCount: (count: number) => void;
 }
 
 export function initialDesign(): Pick<DesignState, 'params' | 'unit' | 'job'> {
@@ -125,6 +130,18 @@ export const useDesignStore = create<DesignState>()(
       setUnit: (unit) => set({ unit }),
       setJobValue: (key, value) => set((s) => ({ job: { ...s.job, [key]: value } })),
       setFixture: (fixture) => set((s) => ({ job: sanitizeJob({ ...s.job, fixture }) })),
+      setPins: (pins) => set((s) => ({ job: { ...s.job, ...pins } })),
+      setPinCount: (count) =>
+        set((s) => {
+          const n = Math.min(MAX_PINS, Math.max(MIN_PINS, Math.round(count)));
+          const pins = s.job.pinPositions.slice(0, n);
+          while (pins.length < n) {
+            // A new pin goes 50 mm after the last one, on the centerline.
+            const last = pins[pins.length - 1];
+            pins.push({ x: 0, y: last ? last.y + 50 : 50 });
+          }
+          return { job: { ...s.job, pinPositions: pins } };
+        }),
       setMaterial: (material) =>
         set((s) => ({ job: sanitizeJob({ ...s.job, material, ...materialStepdowns(material) }) })),
     }),

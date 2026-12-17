@@ -14,6 +14,8 @@ import { halfWidthAt } from '../core/geometry/outline';
 import type { FretboardParams } from '../core/params';
 import { formatLength, formatMeasure, type LengthUnit } from '../core/units';
 import { DEFAULT_DISPLAY, type DisplayOptions } from '../state/displayStore';
+import type { BoardPins } from '../core/pins';
+import { BottomView2D } from './BottomView2D';
 
 interface TopView2DProps {
   params: FretboardParams;
@@ -21,6 +23,8 @@ interface TopView2DProps {
   unit: LengthUnit;
   /** The reference elements to show (display panel, iteration 15). */
   display?: DisplayOptions;
+  /** The index pins of the job (iteration 19): with them, the bottom side is drawn below. */
+  pins?: BoardPins;
 }
 
 /** The fret under the pointer (or with keyboard focus) and where to show its card, in px. */
@@ -63,6 +67,7 @@ export function TopView2D({
   geometry: g,
   unit,
   display = DEFAULT_DISPLAY,
+  pins,
 }: TopView2DProps) {
   const { t } = useTranslation();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -236,6 +241,21 @@ export function TopView2D({
           ))}
         </g>
       </svg>
+      {pins && (
+        <>
+          <div className="view-separator" />
+          <BottomView2D
+            geometry={g}
+            pins={pins}
+            unit={unit}
+            centerline={display.centerline}
+            u={u}
+            x={x0 - PX.left * u}
+            width={g.length + (PX.left + PX.right) * u}
+            hwMax={hwMax}
+          />
+        </>
+      )}
       {hover?.fret === 0 && zero && (
         <ZeroFretCard
           id={cardId}

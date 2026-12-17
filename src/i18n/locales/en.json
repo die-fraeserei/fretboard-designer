@@ -67,7 +67,12 @@
     "stringsTooTight": "The strings touch: more width, smaller edge distances or thinner strings.",
     "zeroFretTooClose": "At least {{min}}: otherwise the wood between the zero fret and the nut may break when the fret is hammered in.",
     "nutSlotTooNarrow": "The nut slot must be at least {{min}} wide: that is the width of the cutter that cuts it.",
-    "nutSlotTooShallow": "The nut slot must be deeper than {{min}}, so its flat bottom reaches both edges."
+    "nutSlotTooShallow": "The nut slot must be deeper than {{min}}, so its flat bottom reaches both edges.",
+    "pinDepthRange": "Must be between {{min}} and {{max}}.",
+    "pinFretRange": "Frets must be whole numbers from 0 to {{max}}.",
+    "pinFretsEqual": "Choose two different frets.",
+    "pinOutsideBoard": "The hole must stay at least {{wall}} inside the board.",
+    "pinsOverlap": "Holes must be at least {{gap}} apart."
   },
   "geometry": {
     "length": "Board length",
@@ -95,7 +100,8 @@
     "nut": "Nut & zero fret",
     "nutPlain": "None",
     "widthsSimple": "Width",
-    "advanced": "Advanced parameters"
+    "advanced": "Advanced parameters",
+    "pins": "Index pins"
   },
   "units": {
     "label": "Units",
@@ -161,10 +167,12 @@
     "gcodeNote": "Setup notes are at the top of each G-code file. Secure the board before the contours and check each program with a simulator or an air cut.",
     "invalid": "Fix the parameters to export.",
     "dxfHint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (index pin holes, e.g. for drilling the neck) (AutoCAD R12). Origin: centerline at the nut.",
-    "stlHint": "STL: closed 3D mesh of the board including slots. Origin: centerline at the nut.",
+    "stlHint": "STL: closed 3D mesh of the board including slots and index pin holes. Origin: centerline at the nut.",
     "design": "Design",
     "preset": "Preset (JSON)",
-    "presetHint": "The current parameters (geometry only) as a preset file for src/config/presets/."
+    "presetHint": "The current parameters (geometry only) as a preset file for src/config/presets/.",
+    "fixturePins": "Fixture pin holes (DXF)",
+    "fixturePinsHint": "DXF of the index pin holes to drill into the fixture, in fixture coordinates (layers FIXTURE, PIN_HOLES, CENTERLINE, LABELS). Only for your own pin positions."
   },
   "cam": {
     "title": "G-code cannot be generated",
@@ -176,7 +184,8 @@
       "pinOutsideBoard": "The index pin at {{x}} / {{y}} from the centerline / nut does not fit inside the board.",
       "pinHoleTooDeep": "The index pin holes ({{depth}}) are as deep as the edge thickness ({{thickness}}) or deeper.",
       "invalidJob": "The material & blank settings are invalid (see the parameter panel).",
-      "boardExceedsFixtureHead": "The board extends {{length}} beyond the fixture's nut point (room: {{maxLength}})."
+      "boardExceedsFixtureHead": "The board extends {{length}} beyond the fixture's nut point (room: {{maxLength}}).",
+      "invalidPins": "The index pin settings are invalid (see the parameter panel)."
     }
   },
   "camView": {
@@ -226,7 +235,8 @@
     "blankThickness": "Blank thickness",
     "backsideAllowance": "Allowance after backside",
     "facingMaxStepdown": "Facing stepdown",
-    "facingFinishingStepdown": "Finishing stepdown"
+    "facingFinishingStepdown": "Finishing stepdown",
+    "pinDepth": "Hole depth"
   },
   "materials": {
     "ebony": "Ebony",
@@ -289,7 +299,11 @@
       "nutSlot": "A step across the full width at the head end, with a flat bottom, in which the nut sits (e.g. on electric guitars). Without a zero fret, the nut's front face is at the start of the scale. Cut with a 2 mm cutter (CAM F7).",
       "nutSlotWidth": "Length of the nut slot along the neck, i.e. the thickness of the nut. At least as wide as the cutter (2 mm).",
       "nutSlotDepth": "Depth of the flat bottom below the crown (centre) at the nut's front face. It must be more than the crown rise, so the bottom reaches the edges.",
-      "nutSlotExtension": "Wood left before the nut slot, towards the headstock. At 0 the slot is open at the head end; otherwise it has two walls and the nut sits in a groove. The board gets longer by this value (with a zero fret, it lies within the length before the zero fret)."
+      "nutSlotExtension": "Wood left before the nut slot, towards the headstock. At 0 the slot is open at the head end; otherwise it has two walls and the nut sits in a groove. The board gets longer by this value (with a zero fret, it lies within the length before the zero fret).",
+      "pinMode": "How the board is registered on the fixture after the flip. None: the backside is only faced (no pin holes, no outer contour). Default: the pins of the fixture. Fret pairs and Free: your own positions; you drill the matching holes into the fixture.",
+      "pinDepth": "Depth of the pin holes in the glue face, from 1.5 mm to the edge thickness minus 1.5 mm. Under a fret slot, keep enough wood between the hole and the slot bottom.",
+      "pinPairs": "Each pair of frets gets two pins, midway between the two frets, one on each side of the centerline at the given distance. Fret 0 is the nut (or the zero fret).",
+      "pinPositions": "Free pins: the distance from the nut along the board and from the centerline (positive towards the treble side). Up to 8 pins."
     },
     "ill": {
       "nut": "Nut",
@@ -361,7 +375,15 @@
       "headstock": "Headstock",
       "sideView": "Side view",
       "extension": "Extension",
-      "radiusedTop": "radiused"
+      "radiusedTop": "radiused",
+      "indexPins": "Index pins",
+      "distanceFromCenter": "from the centerline",
+      "distanceFromNut": "from the nut",
+      "fretPair": "frets 0 and 1",
+      "bottomSide": "Glue face (seen from below)",
+      "pinDepth": "Depth",
+      "fixturePlate": "Fixture",
+      "pin": "Pin"
     }
   },
   "strings": {
@@ -393,5 +415,40 @@
   "widthMode": {
     "width": "Fixed widths",
     "strings": "String spacing"
+  },
+  "pins": {
+    "modeLabel": "Mode",
+    "mode": {
+      "none": "None",
+      "default": "Default",
+      "pairs": "Fret pairs",
+      "free": "Free"
+    },
+    "count_one": "{{count}} pin",
+    "count_other": "{{count}} pins",
+    "countLabel": "Number of pins",
+    "pair": "Pair {{n}}",
+    "between": "Between fret",
+    "and": "and",
+    "fretA": "Pair {{n}}: first fret",
+    "fretB": "Pair {{n}}: second fret",
+    "distance": "Distance from centerline",
+    "pairDistance": "Pair {{n}}: distance from centerline",
+    "tableLabel": "Pin positions",
+    "fromNut": "from the nut",
+    "fromCenter": "from the centerline (+ treble)",
+    "pinFromNut": "Pin {{n}}: distance from the nut",
+    "pinFromCenter": "Pin {{n}}: distance from the centerline",
+    "note": {
+      "none": "The backside is only faced: no pin holes and no outer contour. The frontside stays as it is.",
+      "default": "The fixture's pins, Ø {{diameter}}.",
+      "custom": "You drill the matching holes into the fixture yourself: Export → Fixture pin holes (DXF)."
+    },
+    "warning": {
+      "thin": "Pin {{pin}} leaves only {{wood}} of wood below fret slot {{fret}}.",
+      "hit": "Pin {{pin}}: the cutter of fret slot {{fret}} reaches the hole and the pin. Make the hole shallower or move the pin."
+    },
+    "bottomSide": "Bottom side · seen from below",
+    "noPins": "No index pins: the backside is only faced"
   }
 }

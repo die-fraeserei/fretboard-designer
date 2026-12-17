@@ -2,6 +2,8 @@
 (Fretboard Designer - steel 645mm - Fretboard Frontside)
 (FIXTURE: Fretboard_Fixture v1)
 (SETUP: board GLUE FACE DOWN on the index pins after the backside program)
+(WARNING: fret slot 14 cuts 0.503 mm into the hole of index pin 3: the slot cutter reaches the pin)
+(WARNING: fret slot 14 cuts 0.503 mm into the hole of index pin 4: the slot cutter reaches the pin)
 (Stock top Z7.042, nut end at Y494.51, centerline X75)
 (G54: X0 Y0 = fixture corner bass side at the body end, Z0 = fixture top)
 (Surface: radius, ball end mill to edge thickness Z5)

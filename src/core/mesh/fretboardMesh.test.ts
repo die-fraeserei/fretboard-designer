@@ -7,10 +7,10 @@ import { slots } from '../geometry/slots';
 import { maxCrownThickness, surfaceZ } from '../geometry/surface';
 import { boardVolume } from '../geometry/volume';
 import { analyzeEdges, meshBounds, meshVolume, minTriangleArea } from './analysis';
-import { buildFretboardMesh } from './fretboardMesh';
+import { buildFretboardMesh, type MeshHole } from './fretboardMesh';
 
-function expectClosedAndOriented(p: FretboardParams) {
-  const m = buildFretboardMesh(p);
+function expectClosedAndOriented(p: FretboardParams, holes: MeshHole[] = []) {
+  const m = buildFretboardMesh(p, { holes });
   const edges = analyzeEdges(m);
   expect(edges.badEdges).toBe(0);
   expect(edges.flippedEdges).toBe(0);
@@ -102,5 +102,51 @@ describe('buildFretboardMesh', () => {
       }),
       { numRuns: 40 },
     );
+  });
+
+  describe('index pin holes (iteration 19)', () => {
+    /** The default pins, a pair under the crown and a free one near the treble edge. */
+    const holes = (depth = 3.5): MeshHole[] => [
+      { x: 13, y: 13.65, radius: 3, depth },
+      { x: -13, y: 13.65, radius: 3, depth },
+      { x: 15.86, y: 356.5, radius: 3, depth },
+      { x: -15.86, y: 356.5, radius: 3, depth },
+      { x: 4, y: 200, radius: 3, depth: 2 },
+    ];
+    /** Volume of the 32-gon of a hole (the mesh's approximation of the circle). */
+    const holeVolume = (h: MeshHole) => 16 * h.radius ** 2 * Math.sin((2 * Math.PI) / 32) * h.depth;
+
+    it.each(variants)('%s: stays closed and oriented with pin holes', (_, p) => {
+      const m = expectClosedAndOriented(p, holes());
+      expect(m.holeIndices!.length).toBeGreaterThan(0);
+    });
+
+    it('removes the volume of the holes and records their faces', () => {
+      const p = paramsFromPreset('nylon');
+      const plain = meshVolume(buildFretboardMesh(p));
+      const m = buildFretboardMesh(p, { holes: holes() });
+      const removed = holes().reduce((sum, h) => sum + holeVolume(h), 0);
+      expect(plain - meshVolume(m)).toBeCloseTo(removed, 6);
+      // 32 wall quads and a 32-triangle floor per hole.
+      expect(m.holeIndices!.length / 3).toBe(holes().length * 96);
+      expect(buildFretboardMesh(p).holeIndices).toBeUndefined();
+    });
+
+    it('skips holes that do not fit inside the board', () => {
+      const p = paramsFromPreset('nylon');
+      const m = expectClosedAndOriented(p, [
+        { x: 0, y: 1, radius: 3, depth: 3 },
+        { x: 40, y: 200, radius: 3, depth: 3 },
+      ]);
+      expect(meshVolume(m)).toBeCloseTo(meshVolume(buildFretboardMesh(p)), 6);
+    });
+
+    it('keeps a hole under a fret slot below the slot bottom', () => {
+      // The default rear pins lie under slot 14 on the steel preset; the mesh stays valid.
+      const p = paramsFromPreset('steel');
+      const m = expectClosedAndOriented(p, holes(4.5));
+      const b = meshBounds(m);
+      expect(b.min[2]).toBeCloseTo(0, 9);
+    });
   });
 });

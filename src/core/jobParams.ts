@@ -1,12 +1,20 @@
 import { z } from 'zod';
-import { buildCamConfig, CAM_FILE, FIXTURES, MATERIALS, type CamConfig } from '../config/cam';
+import {
+  buildCamConfig,
+  CAM_FILE,
+  defaultPinSettings,
+  FIXTURES,
+  MATERIALS,
+  type CamConfig,
+} from '../config/cam';
+import { MAX_PINS, MIN_PINS, PIN_MODES, PIN_PAIR_COUNT, type PinSettings } from './pins';
 
 /**
  * Material & blank parameters of a CAM job (iteration 11, docs/design.md §8.11). They are part of
  * the design (stored and shared) but do not change the fretboard geometry, only the G-code.
  * Lengths in mm.
  */
-export interface JobParams {
+export interface JobParams extends PinSettings {
   /** Fixture id from cam.json. */
   fixture: string;
   /** Material id from cam.json; choosing one sets its facing stepdowns. */
@@ -18,7 +26,8 @@ export interface JobParams {
   backsideAllowance: number;
 }
 
-export type JobLengthKey = Exclude<keyof JobParams, 'fixture' | 'material'>;
+export type JobLengthKey =
+  'blankThickness' | 'backsideAllowance' | 'facingMaxStepdown' | 'facingFinishingStepdown';
 export const JOB_LENGTH_KEYS: JobLengthKey[] = [
   'blankThickness',
   'backsideAllowance',
@@ -34,7 +43,21 @@ export const jobParamsSchema = z.object({
   facingMaxStepdown: finite,
   facingFinishingStepdown: finite,
   backsideAllowance: finite,
+  // Index pins (iteration 19): data from before has none; `sanitizeJob` fills them.
+  pinMode: z.enum(PIN_MODES).optional(),
+  pinDepth: finite.optional(),
+  pinPairs: z
+    .array(z.object({ fretA: finite, fretB: finite, distance: finite }))
+    .length(PIN_PAIR_COUNT)
+    .optional(),
+  pinPositions: z
+    .array(z.object({ x: finite, y: finite }))
+    .min(MIN_PINS)
+    .max(MAX_PINS)
+    .optional(),
 });
+/** Job parameters as stored or shared: the pin settings may be missing (before iteration 19). */
+export type StoredJob = z.infer<typeof jobParamsSchema>;
 
 export function materialStepdowns(id: string) {
   const m = MATERIALS.find((x) => x.id === id) ?? MATERIALS[0]!;
@@ -52,16 +75,26 @@ export function defaultJobParams(): JobParams {
     blankThickness: d.blankThickness,
     backsideAllowance: d.backsideAllowance,
     ...materialStepdowns(d.material),
+    ...defaultPinSettings(FIXTURES.find((f) => f.id === d.fixture)),
   };
 }
 
-/** Replaces fixture or material ids that are not (or no longer) in cam.json by the defaults. */
-export function sanitizeJob(job: JobParams): JobParams {
+/**
+ * Replaces fixture or material ids that are not (or no longer) in cam.json by the defaults, and
+ * completes missing pin settings (data from before iteration 19: the fixture's pins).
+ */
+export function sanitizeJob(job: StoredJob): JobParams {
   const d = CAM_FILE.jobDefaults;
+  const fixture = FIXTURES.some((f) => f.id === job.fixture) ? job.fixture : d.fixture;
+  const pins = defaultPinSettings(FIXTURES.find((f) => f.id === fixture));
   return {
     ...job,
-    fixture: FIXTURES.some((f) => f.id === job.fixture) ? job.fixture : d.fixture,
+    fixture,
     material: MATERIALS.some((m) => m.id === job.material) ? job.material : d.material,
+    pinMode: job.pinMode ?? pins.pinMode,
+    pinDepth: job.pinDepth ?? pins.pinDepth,
+    pinPairs: job.pinPairs ?? pins.pinPairs,
+    pinPositions: job.pinPositions ?? pins.pinPositions,
   };
 }
 

@@ -167,3 +167,23 @@ describe('designStore', () => {
     expect(store().params).toMatchObject({ widthMode: 'width', widthAtNut: 46, widthAt12: 55 });
   });
 });
+
+describe('index pin settings (iteration 19)', () => {
+  it('changes the pin settings in the job', () => {
+    useDesignStore.getState().setPins({ pinMode: 'pairs', pinDepth: 3 });
+    expect(useDesignStore.getState().job).toMatchObject({ pinMode: 'pairs', pinDepth: 3 });
+  });
+
+  it('adds pins after the last one and drops extra ones, keeping 1–8', () => {
+    const { setPinCount } = useDesignStore.getState();
+    const positions = () => useDesignStore.getState().job.pinPositions;
+    const last = positions().at(-1)!;
+    setPinCount(5);
+    expect(positions()).toHaveLength(5);
+    expect(positions()[4]).toEqual({ x: 0, y: last.y + 50 });
+    setPinCount(20);
+    expect(positions()).toHaveLength(8);
+    setPinCount(0);
+    expect(positions()).toHaveLength(1);
+  });
+});

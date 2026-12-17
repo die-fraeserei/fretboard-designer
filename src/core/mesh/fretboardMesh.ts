@@ -10,7 +10,23 @@ export interface MeshOptions {
   widthSegments?: number;
   /** Maximum row spacing along the length (mm). */
   maxRowSpacing?: number;
+  /** Blind holes in the glue face, e.g. the index pin holes (iteration 19). */
+  holes?: MeshHole[];
 }
+
+/** A round blind hole in the glue face (z = 0), `depth` deep. */
+export interface MeshHole {
+  x: number;
+  y: number;
+  radius: number;
+  depth: number;
+}
+
+/** Wood kept around a hole inside its patch of the grid, and the segments of its circle. */
+const HOLE_MARGIN = 1;
+const HOLE_SEGMENTS = 32;
+/** A hole never reaches closer than this to the bottom of a slot above it (the mesh stays valid). */
+const HOLE_SLOT_CLEARANCE = 0.05;
 
 type Vec3 = [number, number, number];
 
@@ -42,6 +58,12 @@ interface Cavity {
  * Slot rows coincide exactly with the slot edges. Blind slot ends lie on a column u = xMax / hw_narrow, so
  * they are exact at the slot's narrower edge and at most a few µm further out at the wider edge (the
  * binding is therefore never thinner than `bindingWidth`).
+ *
+ * Holes in the glue face (iteration 19) each get a patch of grid cells, bounded by extra rows and
+ * columns just outside the hole. The bottom face of a patch is an annulus between its boundary and
+ * the hole's circle; the hole has a wall and a floor. Holes that would leave the board, overlap
+ * another patch or reach a slot are clipped: a hole closer to a slot bottom is made shallower, one
+ * outside the board or overlapping is left out (validation reports these, §8.12).
  */
 export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}): TriangleMesh {
   const widthSegments = options.widthSegments ?? 24;
@@ -68,6 +90,24 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     });
   }
 
+  // --- Holes in the glue face (iteration 19) ----------------------------------------------------------
+  const holes = (options.holes ?? []).flatMap((h) => {
+    const e = h.radius + HOLE_MARGIN;
+    const hw = Math.min(halfWidthAt(p, h.y - e), halfWidthAt(p, h.y + e));
+    if (h.y - e <= yStart || h.y + e >= yEnd || Math.abs(h.x) + e >= hw) return [];
+    // The floor stays below every cavity above the hole.
+    let depth = h.depth;
+    for (const c of cavities) {
+      if (c.y1 <= h.y - h.radius || c.y0 >= h.y + h.radius) continue;
+      for (const x of [h.x - h.radius, h.x + h.radius]) {
+        for (const y of [Math.max(c.y0, h.y - h.radius), Math.min(c.y1, h.y + h.radius)]) {
+          depth = Math.min(depth, c.bottom(surfaceZ(p, x, y)) - HOLE_SLOT_CLEARANCE);
+        }
+      }
+    }
+    return depth > HOLE_SLOT_CLEARANCE ? [{ ...h, depth, e }] : [];
+  });
+
   // --- Rows (Y) -------------------------------------------------------------------------------------
   // An open nut slot starts at the head end: its start is no extra break.
   const breaks = [yStart, yEnd];
@@ -83,6 +123,17 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     for (let i = 0; i < n; i++) rows.push(a + ((b - a) * i) / n);
   }
   rows.push(yEnd);
+  // Each hole's patch is bounded by two rows (unless a row is already there).
+  const ROW_SNAP = 1e-6;
+  const addRow = (y: number) => {
+    if (!rows.some((r) => Math.abs(r - y) < ROW_SNAP)) rows.push(y);
+  };
+  for (const h of holes) {
+    addRow(h.y - h.e);
+    addRow(h.y + h.e);
+  }
+  rows.sort((a, b) => a - b);
+  const rowIndex = (y: number) => rows.findIndex((r) => Math.abs(r - y) < ROW_SNAP);
 
   // Cavity per row cell (cell j lies between rows[j] and rows[j+1]); the nut slot spans several.
   const slotOfRow: (Cavity | undefined)[] = new Array(rows.length - 1);
@@ -112,9 +163,42 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     addColumn(-u);
     blindU.set(c, u);
   }
+  const holeU = holes.map((h) => {
+    const hw = halfWidthAt(p, h.y);
+    return [addColumn((h.x - h.e) / hw), addColumn((h.x + h.e) / hw)] as const;
+  });
   const U = cols.sort((a, b) => a - b);
   const nu = U.length - 1;
   const nv = rows.length - 1;
+
+  // Patches of grid cells, one per hole: cells i0 ≤ i < i1, j0 ≤ j < j1. Overlapping ones are dropped.
+  interface Patch {
+    hole: (typeof holes)[number];
+    i0: number;
+    i1: number;
+    j0: number;
+    j1: number;
+  }
+  const patches: Patch[] = [];
+  holes.forEach((hole, k) => {
+    const patch = {
+      hole,
+      i0: U.indexOf(holeU[k]![0]),
+      i1: U.indexOf(holeU[k]![1]),
+      j0: rowIndex(hole.y - hole.e),
+      j1: rowIndex(hole.y + hole.e),
+    };
+    const overlaps = patches.some(
+      (q) => patch.i0 < q.i1 && q.i0 < patch.i1 && patch.j0 < q.j1 && q.j0 < patch.j1,
+    );
+    if (!overlaps && patch.i0 > 0 && patch.i1 < nu && patch.j0 > 0 && patch.j1 < nv) {
+      patches.push(patch);
+    }
+  });
+  const patchOfCell = (i: number, j: number) =>
+    patches.find((q) => i >= q.i0 && i < q.i1 && j >= q.j0 && j < q.j1);
+  const insidePatch = (i: number, j: number) =>
+    patches.some((q) => i > q.i0 && i < q.i1 && j > q.j0 && j < q.j1);
 
   const isSlotCell = (i: number, j: number): Cavity | undefined => {
     if (i < 0 || j < 0 || i >= nu || j >= nv) return undefined;
@@ -159,7 +243,8 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
       }
       if (solid) T[g] = addVertex([x, y, z]);
       if (slot) B[g] = addVertex([x, y, slot.bottom(z)]);
-      D[g] = addVertex([x, y, 0]);
+      // Grid points inside a hole patch are not part of the bottom face.
+      if (!insidePatch(i, j)) D[g] = addVertex([x, y, 0]);
     }
   }
 
@@ -199,8 +284,73 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
       ];
       const L = isSlotCell(i, j) ? B : T;
       quad(L[g00]!, L[g10]!, L[g11]!, L[g01]!, UP);
-      quad(D[g00]!, D[g10]!, D[g11]!, D[g01]!, DOWN);
+      if (!patchOfCell(i, j)) quad(D[g00]!, D[g10]!, D[g11]!, D[g01]!, DOWN);
     }
+  }
+
+  // Holes: the bottom face of each patch as an annulus around the hole, the wall and the floor.
+  const holeIdx: number[] = [];
+  for (const { hole, i0, i1, j0, j1 } of patches) {
+    // Patch boundary, counter-clockwise seen from above (+Z).
+    const boundary: number[] = [];
+    for (let i = i0; i < i1; i++) boundary.push(D[gridIndex(i, j0)]!);
+    for (let j = j0; j < j1; j++) boundary.push(D[gridIndex(i1, j)]!);
+    for (let i = i1; i > i0; i--) boundary.push(D[gridIndex(i, j1)]!);
+    for (let j = j1; j > j0; j--) boundary.push(D[gridIndex(i0, j)]!);
+    const angle = (k: number) => {
+      const [x, y] = vtx(k);
+      return Math.atan2(y - hole.y, x - hole.x);
+    };
+    const mouth: number[] = [];
+    const floor: number[] = [];
+    for (let k = 0; k < HOLE_SEGMENTS; k++) {
+      const a = -Math.PI + (2 * Math.PI * k) / HOLE_SEGMENTS;
+      const [x, y] = [hole.x + hole.radius * Math.cos(a), hole.y + hole.radius * Math.sin(a)];
+      mouth.push(addVertex([x, y, 0]));
+      floor.push(addVertex([x, y, hole.depth]));
+    }
+    const centre = addVertex([hole.x, hole.y, hole.depth]);
+    // Annulus: zip both loops (both counter-clockwise, the boundary starting at the point nearest
+    // in angle to the circle's first point), always taking the shorter diagonal.
+    const start = boundary.reduce(
+      (best, k, n) =>
+        Math.abs(angle(k) + Math.PI) < Math.abs(angle(boundary[best]!) + Math.PI) ? n : best,
+      0,
+    );
+    const outer = [...boundary.slice(start), ...boundary.slice(0, start)];
+    const dist = (u: number, v: number) => {
+      const [ux, uy] = vtx(u);
+      const [vx, vy] = vtx(v);
+      return Math.hypot(ux - vx, uy - vy);
+    };
+    let a = 0;
+    let b = 0;
+    while (a < outer.length || b < mouth.length) {
+      const oa = outer[a % outer.length]!;
+      const mb = mouth[b % mouth.length]!;
+      const advanceA =
+        b === mouth.length ||
+        (a < outer.length &&
+          dist(outer[(a + 1) % outer.length]!, mb) <= dist(oa, mouth[(b + 1) % mouth.length]!));
+      if (advanceA) {
+        tri(oa, outer[(a + 1) % outer.length]!, mb, DOWN);
+        a++;
+      } else {
+        tri(oa, mb, mouth[(b + 1) % mouth.length]!, DOWN);
+        b++;
+      }
+    }
+    // Wall (facing the hole's axis) and floor (facing down, into the hole).
+    const first = idx.length;
+    for (let k = 0; k < HOLE_SEGMENTS; k++) {
+      const n = (k + 1) % HOLE_SEGMENTS;
+      const [mx, my] = vtx(mouth[k]!);
+      const [nx, ny] = vtx(mouth[n]!);
+      const inward: Vec3 = [hole.x - (mx + nx) / 2, hole.y - (my + ny) / 2, 0];
+      quad(mouth[k]!, mouth[n]!, floor[n]!, floor[k]!, inward);
+      tri(floor[k]!, floor[n]!, centre, DOWN);
+    }
+    holeIdx.push(...idx.slice(first));
   }
 
   // Walls between solid and slot cells, along row lines (faces ±Y) …
@@ -258,5 +408,9 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     sideStrip(gridIndex(i, nv), gridIndex(i + 1, nv), !!isSlotCell(i, nv - 1), [0, 1, 0]);
   }
 
-  return { positions: Float64Array.from(pos), indices: Uint32Array.from(idx) };
+  return {
+    positions: Float64Array.from(pos),
+    indices: Uint32Array.from(idx),
+    ...(holeIdx.length > 0 && { holeIndices: Uint32Array.from(holeIdx) }),
+  };
 }

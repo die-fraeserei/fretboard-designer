@@ -111,7 +111,8 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
     - Radius & thickness.
 
     On, it adds the extra length, the "Width from" select with all string fields and the edge distances (the section
-    becomes "Width & strings"), and the sections Fret slots (with fretless), Nut & zero fret and Material & blank.
+    becomes "Width & strings"), and the sections Fret slots (with fretless), Nut & zero fret, Material & blank and
+    Index pins (iteration 19).
     A hidden parameter with a validation error is shown anyway, with its section. Hidden values keep their values.
     The switch is a view preference (`state/panelStore.ts`, localStorage `fretboard-designer.panel`).
 
@@ -119,8 +120,8 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
     values 0.9rem, units and summaries in a lighter grey; 0.65rem between the fields of a section.
   - Each section is a collapsible card (`ui/Section.tsx`, native `<details>/<summary>`). Its open state is remembered
     per section in `localStorage` (`fretboard-designer.section.<id>`).
-  - Defaults: all sections open, except **Fret slots** and **Material & blank** (§8.11), which show a summary instead
-    (e.g. `0.6 × 2.5 mm`, "Fretless", "Ebony · 9 mm").
+  - Defaults: all sections open, except **Fret slots**, **Material & blank** (§8.11) and **Index pins** (§8.12), which
+    show a summary instead (e.g. `0.6 × 2.5 mm`, "Fretless", "Ebony · 9 mm", "Default · 4 pins · 3.5 mm").
   - A section with a validation error is kept open and cannot be closed until the error is fixed.
   - **Framed fields** (`NumberField`, `CheckboxField`):
     - The small label and the borderless input form one framed unit. A click anywhere in the frame focuses the input.
@@ -151,6 +152,18 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
   - **Nut & zero fret** (iteration 16, collapsed by default): switches for the zero fret and the nut slot, each with
     its sizes below it when on (nut slot: width, depth, extension before it; §6.11). The zero-fret slot depth shows the fret slot depth until a depth of its own is entered; a fretless board
     shows no zero fret.
+  - **Index pins** (iteration 19, mockup variant B; decided 2026-12-17; `ui/PinSection.tsx`): the last section,
+    advanced only, collapsed with a summary. It has:
+    - a segmented control "Mode" with Keine | Standard | Bundpaare | Frei (None | Default | Fret pairs | Free);
+    - the hole depth (not for None); for Free also the number of pins (1–8);
+    - for Fret pairs, two groups "Pair 1/2" with "Between fret [a] and [b]" and "Distance from centerline";
+    - for Free, a compact table `# | from the nut | from the centerline (+ treble)` with one row per pin;
+    - a grey note on the mode (None: "the backside is only faced"; Default: the fixture's pins; own pins: "you drill
+      the matching holes into the fixture yourself: Export → Fixture pin holes (DXF)");
+    - the slot warnings of §8.12 in amber below the note.
+
+    Errors appear at their field (the depth, the pair or the table row); the section then opens.
+
   - **Two-column grid:** related values are paired (scale length | frets, width at nut | 12th fret, the two edge
     distances, radius at nut | 12th fret, slot width | depth). Long or unpaired fields span both columns.
 - **Header:**
@@ -172,6 +185,14 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
     `fretboard-designer.display`), not part of the design or the share link. Below 900 px the panel moves under the
     view.
   - The strings are drawn at their real diameter (at least 0.35 mm).
+  - **Bottom side** (iteration 19, mockup V1; decided 2026-12-17; `ui/BottomView2D.tsx`): a second drawing below the
+    top view, separated by a hairline, at the same scale and horizontal position. It shows the glue face seen from
+    below: the nut stays on the left and the treble side is at the bottom (BASS top right, TREBLE bottom right). The
+    caption reads "BOTTOM SIDE · SEEN FROM BELOW". The pins are white circles at their real diameter:
+    - the distance from the nut is a row below the board, with a dashed hairline from each pin;
+    - the distance from the centerline is on the wood, on a 70 % white label to the right of the pin;
+    - hovering a pin emphasises its labels; the unit is shown once, bottom right;
+    - with no pins the row says "No index pins: the backside is only faced".
   - **Measures in the top view** (iteration 18, refined from mockup M1 on 2026-12-15): quiet and reduced.
     - One grey (`#8e8e93`) for the measures, a lighter grey for the fret numbers, the side labels and the unit;
       hairlines instead of dimension arrows; no colour coding. The unit appears once, bottom right; the labels are
@@ -446,6 +467,12 @@ configurable width and depth at the fret positions.
 - **Vertices:** each grid point has up to three vertices: **T** (top), **B** (slot bottom) and **D** (z = 0).
 - **Faces:** top cells, slot bottoms, the bottom face, vertical walls between solid and slot cells (along rows: slot walls; along columns: blind slot ends), and the four side walls. The side walls are triangulated as "ladders" between the vertical T/B/D chains of neighbouring boundary points, so there are no T-junctions.
 - Every triangle is oriented by comparing its normal with the known outward direction of its face.
+- **Blind holes** (iteration 19, `MeshOptions.holes`: the index pin holes, §8.12): each hole gets a square patch of
+  the grid, `r + 1 mm` around its centre, with rows and columns added at its edges. The patch's bottom face is an
+  annulus between the patch boundary and the hole's mouth, a 32-gon; the two loops are zipped by always taking the
+  shorter diagonal. Then come the wall (32 quads) and the floor (a fan). Holes outside the board, on another hole's
+  patch or on the board boundary are skipped; a hole is never deeper than the cavity above it allows. The faces of
+  the walls and floors are also returned as `holeIndices`, which the 3D view draws again in a transparent blue.
 - **Blind slot ends** lie on the column `u = xMax / hw_narrow`. They are exact at the slot's narrower edge and at most a few µm further out at the wider edge, so the binding is never thinner than configured. Columns closer than `1e-5` in `u` are merged to avoid sliver triangles.
 - **Tests** (`core/mesh/analysis.ts`):
   - Every undirected edge is shared by exactly 2 triangles and no directed edge is used twice (closed and consistently oriented).
@@ -454,6 +481,8 @@ configurable width and depth at the fret positions.
   - The bounds are right, and slot bottoms lie exactly `depth` below the surface.
   - The mesh volume (divergence theorem) matches the **analytic volume** (`core/geometry/volume.ts`: the exact section area of the circular arc, integrated with Simpson's rule, minus `depth × slot footprint`). It matches to 1e-6 for flat boards and 1e-3 for radiused boards (chord error). A convergence test checks that the error shrinks as the resolution grows.
   - All of this also runs as a property test over random valid parameter sets.
+  - With pin holes (iteration 19), every variant stays closed and oriented with `V − E + F = 2`, and the volume drops
+    by exactly the volume of the 32-gon prisms.
 
 ### 6.11 Zero fret and nut slot (iteration 16)
 
@@ -516,11 +545,16 @@ File names look like `fretboard-<type>-<scale><unit>.<ext>`, e.g. `fretboard-ste
 | `STRINGS`          | all strings (iteration 15)                                                                                                                                                                         | 8            |
 | `LABELS`           | fret numbers next to the bass edge                                                                                                                                                                 | 2            |
 | `DIMENSIONS`       | the switched-on measures (iteration 18): board length and the widths at the nut, the 12th fret and the board end; the distance of each fret to the nut (treble side); the fret spacing (bass side) | 3            |
-| `PINS`             | index pin holes (Ø6, §8.3), e.g. to drill matching holes in the neck                                                                                                                               | 4            |
+| `PINS`             | the index pin holes of the selected mode (§8.12; none for "No index pins"), e.g. to drill matching holes in the neck                                                                               | 4            |
 
-The `PINS` layer is the pin pattern for the neck: the holes are in the glue face at the fixture's pin positions,
-relative to the nut and centerline. The pattern is symmetric about the centerline, so it is the same seen from the
-back.
+The `PINS` layer is the pin pattern for the neck: the holes are in the glue face, relative to the nut and centerline,
+seen from the top (iteration 19: the pins of the selected mode).
+
+**Fixture pin holes** (iteration 19, `fixturePinsToDxf`, export menu item "Fixture pin holes (DXF)", only for fret
+pairs and free positions): the holes the user drills into the fixture, in fixture coordinates (frontside, after the
+flip), so asymmetric patterns line up. Layers `FIXTURE` (the plate outline), `PIN_HOLES` (a circle per hole),
+`CENTERLINE` (the board centerline and a cross at the nut point) and `LABELS` (`X… Y…` per hole, in the export
+unit).
 
 **Checked in Fusion 360** (2026-12-10). The DXF and STL files of the nylon and steel presets, plus a 630 mm scale variant, were imported into a fresh design and measured. Nut width, board length and widths match the app exactly, the 12th-fret slot centre lies at exactly `L/2` (325.000 / 322.500 / 315.000 mm), and the slot edges are at ±0.3 mm. The STL mesh bounding box and thickness (e.g. 6.0417 mm crown at the board end, steel preset) match too.
 
@@ -528,7 +562,8 @@ Fusion's DXF import creates one sketch per layer but **ignores `TEXT` entities**
 
 ### 7.2 STL (3D)
 
-- Binary STL written from the same closed mesh as the 3D view (§6.9). It includes the radius and the slot cavities.
+- Binary STL written from the same closed mesh as the 3D view (§6.9). It includes the radius, the slot cavities and
+  (iteration 19) the index pin holes of the selected mode.
 - Normals are computed per triangle from the (outward) winding. The header names the file and the unit, since STL itself has no unit.
 
 ### 7.3 Tests
@@ -693,7 +728,7 @@ Each entry of `fixtures[]` has an `id` and the keys below (shown for the guitar 
 | `fixture.boardDirection`         | `-Y`                             | Going from the nut toward the body is machine −Y. So `Y_machine = nut.y − y_board`.                                                                                                                                                          |
 | `fixture.trebleSide`             | `+X`                             | In the frontside setup the treble edge is at +X ("Contour Right"). So `X_machine = nut.x + x_board`.                                                                                                                                         |
 | `fixture.indexPins.diameter`     | `6`                              | Diameter of the pins and holes. The holes are drilled with T1, the 6 mm flat end mill.                                                                                                                                                       |
-| `fixture.indexPins.depthInBoard` | `3.5`                            | Depth of the blind pin holes in the glue face. The fixture holes go all the way through (20 mm).                                                                                                                                             |
+| `fixture.indexPins.depthInBoard` | `3.5`                            | Default depth of the blind pin holes in the glue face (iteration 19: editable per job, §8.12). The fixture holes go all the way through (20 mm).                                                                                             |
 | `fixture.indexPins.positions[]`  | see file                         | Pin centres in machine coordinates (frontside). Relative to the nut they are at (±13.0, 13.65) and (±15.859, 356.518). They are symmetric about the centerline, so the holes still line up after the flip.                                   |
 | `stock.sideOffset`               | `10`                             | The blank extends this far beyond the board's bounding box on every side (as the stock of the Fusion backside setup). Used for the facing area and the minimum blank size in the setup notes.                                                |
 | `materials[]`                    | see below                        | `ebony` 1 / 0.5, `rosewood` 1 / 0.5, `maple` 1.5 / 0.5: `facingMaxStepdown` / `facingFinishingStepdown` (mm). The names are translated (`materials.<id>`).                                                                                   |
@@ -989,6 +1024,44 @@ decided by the author on 2026-12-11.
 - **Fixtures for longer boards:** `cam.json` holds a list; for now it contains only the guitar fixture. A bass fixture
   is added as a new entry once its measurements are known. Until then the bass preset reports `boardExceedsFixture`.
 
+### 8.12 Index pins (iteration 19)
+
+The index pins register the board on the fixture after the flip. Since iteration 19 they are job settings
+(`core/pins.ts`, `PinSettings` in `JobParams`): stored and shared with the design like the material, not in presets,
+without a new parameter format version (`sanitizeJob` fills missing settings from the fixture). Decided by the author
+on 2026-12-17.
+
+| Field          | Default                          | Meaning                                                                |
+| -------------- | -------------------------------- | ---------------------------------------------------------------------- |
+| `pinMode`      | `default`                        | `none`, `default` (the fixture's pins), `pairs` (fret pairs), `free`   |
+| `pinDepth`     | `fixture.indexPins.depthInBoard` | Depth of the holes in the glue face, 1.5 mm … edge thickness − 1.5 mm  |
+| `pinPairs`     | frets 0 & 1 at 10, 11 & 12 at 12 | Two pairs: frets `fretA`, `fretB` and the distance from the centerline |
+| `pinPositions` | the fixture's pins (0.01 mm)     | 1–8 pins: `y` from the nut, `x` from the centerline (+ treble)         |
+
+- **Positions** (`boardPins`): Default uses the fixture's pins. Each fret pair gives two pins midway between its two
+  frets (fret 0 = the nut, y = 0), at ± the distance. Free pins are taken as entered. The diameter stays the
+  fixture's (6 mm, tool T1).
+- **No index pins:** the backside program only faces (B1); B2 and B3 are left out, and its notes say so. The frontside
+  program is unchanged, but its setup note says that the board is not registered by pins (iteration 20 refines this
+  for vacuum clamping).
+- **Own pins** (pairs, free): the frontside notes list the holes the fixture needs (`CUSTOM INDEX PINS: … at X… Y…`),
+  and the export menu offers the fixture hole pattern (§7.1). The backside drills the holes mirrored, so after the
+  flip they line up with the fixture holes, also for asymmetric patterns.
+- **Validation** (`validatePins`, shown at the fields; the CAM issue `invalidPins` blocks the G-code):
+  - the depth range (`pinDepthRange`, limits `minPinDepth` and `minPinWoodAbove`);
+  - whole frets from 0 to the fret count, two different frets, a distance ≥ 0 (`pinFretRange`, `pinFretsEqual`,
+    `mustNotBeNegative`);
+  - each hole at least `minPinEdgeWall` (1 mm) inside the board (`pinOutsideBoard`);
+  - holes at least `minPinGap` (1 mm) apart (`pinsOverlap`).
+- **Warning only** (decided 2026-12-17): a hole under a fret slot that leaves less than `minPinSlotWood` (0.5 mm) of
+  wood between the slot bottom and the hole (`pinSlotWarnings`). The G-code is still produced; the panel shows the
+  warning and the frontside program gets a `WARNING:` note. The default pins of the steel preset lie under slot 14,
+  which cuts 0.5 mm into them.
+- **3D view and STL:** the holes are part of the mesh (§6.9); the 3D view draws their walls and floors again in a
+  transparent blue (unlit, 70 %), like Fusion's highlight of a hole. A soft light from below shows the glue face.
+- The limits are in `src/config/limits.json` (`minPinDepth`, `minPinWoodAbove`, `minPinEdgeWall`, `minPinGap`,
+  `minPinSlotWood`).
+
 ## 9. Internationalisation
 
 - All UI text goes through i18next keys; English (`en.json`) is the source of truth.
@@ -1101,8 +1174,8 @@ npm run build && npm run preview
 | 16  | Zero fret and nut slot for electric boards                                                                                                    | done   |
 | 17  | CAM: simulation at real feedrate, configurable max feedrates                                                                                  | done   |
 | 18  | UI polish II: radius in the profiles, top-view measures, Display panel style, standard and advanced parameters, preset wording and versioning | done   |
-| 19  | Index pins: none, default, pairs at frets, free positions; pin depth; bottom view and 3D holes                                                | next   |
-| 20  | Vacuum clamping without index pins                                                                                                            | open   |
+| 19  | Index pins: none, default, pairs at frets, free positions; pin depth; bottom view and 3D holes                                                | done   |
+| 20  | Vacuum clamping without index pins                                                                                                            | next   |
 | 21  | Side dots (separate CAM setup)                                                                                                                | open   |
 | 22  | Dot inlays and complex inlay positioning                                                                                                      | open   |
 | 23  | Fanned frets                                                                                                                                  | open   |
@@ -1215,37 +1288,20 @@ and §7.1 (`DIMENSIONS`). Decided on 2026-12-15 from rendered mockups, refined i
 
 #### Iteration 19: index pins
 
-Added by the author on 2026-12-17, between iterations 18 and 19 (the later iterations moved up by one). It takes over
-the custom pin positions from iteration 24 and the backside of the vacuum variant (iteration 20).
+Done; see §8.12 (modes, validation, CAM), §3.2 (the Index pins section and the bottom side), §6.9 (holes in the mesh)
+and §7.1/§7.2 (`PINS`, fixture pin holes, STL). Added by the author on 2026-12-17, between iterations 18 and 19 (the
+later iterations moved up by one); it took over the custom pin positions from iteration 24 and the backside of the
+vacuum variant (iteration 20). Decided on 2026-12-17:
 
-- **Four modes** for the index pins, all in the advanced parameters:
-  1. **No index pins:** the backside program only faces the glue face; no pin holes (B2) and no outer contour (B3).
-  2. **Default:** today's four pins at fixed positions (§8.3); the CAM operations stay as they are.
-  3. **Fret pairs:** two pairs of pins, each placed at a pair of frets (e.g. frets 0 & 1 and 11 & 12), with a distance
-     from the centerline per pair (e.g. 10 mm and 12 mm).
-  4. **Free positions:** a pin count (1–8) and, per pin, two fields: the distance from the nut and the distance from
-     the centerline.
-- **For all modes:**
-  - a pin hole depth, from 1.5 mm to the board thickness − 1.5 mm (today `fixture.indexPins.depthInBoard`, 3.5 mm,
-    only in `cam.json`);
-  - the 3D view shows the pin holes in the bottom of the board, with their faces in a transparent blue, the way
-    Fusion highlights holes on hover;
-  - the "Top view" tab gets a second drawing: the bottom of the board, with the pins and their measures.
-- Open:
-  - **Fret pairs:** is a pin placed midway between the two frets of a pair, or one pin at each fret? Is the
-    distance from the centerline one value per pair, i.e. one pin on each side, symmetric?
-  - **Free positions:** the flip mirrors the board about the centerline, so pins that are not symmetric no longer
-    match the fixture holes after the flip. Require symmetry (enter one side, mirror it), allow an odd pin on the
-    centerline only, or warn?
-  - **Fixture holes:** custom pins need matching holes in the fixture. Does the app drill them (a fixture program),
-    or does the user drill them by hand from a drawing (DXF of the pin pattern in fixture coordinates)?
-  - **Validation:** each hole inside the board with a margin (today `pinOutsideBoard`), clear of the fret slots and
-    the nut slot, and within the fixture; pins not overlapping each other.
-  - **Exports:** the DXF `PINS` layer and the pin pattern for the neck follow the chosen pins; nothing with "No index
-    pins".
-  - **Storage:** are the pins a fretboard parameter (preset, share link, format version) or part of the job (CAM
-    settings, like the material)?
-  - **UI:** the pin section and the bottom-view drawing go into mockups first.
+- **Fret pairs:** each pair's two pins sit midway between its two frets, at ± the pair's distance from the centerline.
+- **Fixture holes:** drawing only: a DXF of the holes in fixture coordinates; the user drills them. Asymmetric
+  patterns are allowed.
+- **Storage:** job settings, like fixture and material (design and share link, not presets; no format version).
+- **No index pins:** the backside only faces; the frontside program stays as it is, with a note.
+- **Panel:** mockup variant B: segments for the mode, the free pins as a compact table.
+- **Bottom side:** mockup V1: stacked below the top view at the same scale, seen from below.
+- **Pin under a fret slot:** warning only; the G-code is still produced.
+- **STL:** includes the pin holes, like the 3D view.
 
 #### Iteration 20: vacuum clamping without index pins
 
@@ -1345,6 +1401,9 @@ the custom pin positions from iteration 24 and the backside of the vacuum varian
 
 ## Backlog
 
+- [ ] Fix problems with blank sizes and index pins (9mm target)
+- [ ] Use black color for Profile headers "Nut", "12th fret", "Board end"
+- [ ] Scroll only the parameters panel, not the center view
 - [ ] Thickness at edge should be validated for a 3.5 to 20mm range
 - [ ] visualize index pins in 3D view
 - [ ] add instructions to 3D view

@@ -339,6 +339,137 @@ function Binding({ l, dim }: { l: L; dim: boolean }) {
   );
 }
 
+/**
+ * The glue face seen from below with index pin holes (iteration 19): the default pins, two fret
+ * pairs (midway between two frets, at ± a distance) or free positions with their measures.
+ */
+function Pins({ l, variant }: { l: L; variant: 'mode' | 'pairs' | 'free' }) {
+  const [x0, x1, cy] = [30, 286, 80];
+  const hw = (x: number) => 30 + (10 * (x - x0)) / (x1 - x0);
+  const fx = (n: number) => fretX(x0, 520, n);
+  const pins =
+    variant === 'mode'
+      ? [
+          [44, -14],
+          [44, 14],
+          [222, -17],
+          [222, 17],
+        ]
+      : variant === 'pairs'
+        ? [
+            [(fx(0) + fx(1)) / 2, -13],
+            [(fx(0) + fx(1)) / 2, 13],
+            [(fx(11) + fx(12)) / 2, -16],
+            [(fx(11) + fx(12)) / 2, 16],
+          ]
+        : [
+            [70, 12],
+            [160, -18],
+            [250, 0],
+          ];
+  return (
+    <>
+      <g filter="url(#hi-shadow)">
+        <polygon
+          points={`${x0},${cy - hw(x0)} ${x1},${cy - hw(x1)} ${x1},${cy + hw(x1)} ${x0},${cy + hw(x0)}`}
+          fill="url(#hi-ebony)"
+          filter="url(#hi-grain)"
+        />
+      </g>
+      <Line x1={x0} y1={cy} x2={x1} y2={cy} dashed />
+      {variant === 'pairs' &&
+        [0, 1, 11, 12].map((n) => (
+          <Line key={n} x1={fx(n)} y1={cy - hw(fx(n))} x2={fx(n)} y2={cy + hw(fx(n))} dashed />
+        ))}
+      {pins.map(([x, dy]) => (
+        <circle
+          key={`${x}-${dy}`}
+          cx={x}
+          cy={cy + dy!}
+          r={5}
+          fill="#f2f2f0"
+          stroke="#2b1a0e"
+          strokeWidth={0.8}
+        />
+      ))}
+      {variant === 'mode' && (
+        <Txt x={120} y={150 - 6} anchor="middle" hl>
+          {l('indexPins')}
+        </Txt>
+      )}
+      {variant === 'pairs' && (
+        <>
+          <Dim x1={fx(11) + 14} y1={cy} x2={fx(11) + 14} y2={cy + 16} hl />
+          <Txt x={fx(11) + 20} y={cy + 13} onWood hl>
+            {l('distanceFromCenter')}
+          </Txt>
+          <Txt x={(fx(0) + fx(1)) / 2} y={cy + hw(x0) + 14} anchor="middle">
+            {l('fretPair')}
+          </Txt>
+        </>
+      )}
+      {variant === 'free' && (
+        <>
+          <Dim x1={x0} y1={cy + hw(160) + 10} x2={160} y2={cy + hw(160) + 10} hl />
+          <Txt x={95} y={cy + hw(160) + 24} anchor="middle" hl>
+            {l('distanceFromNut')}
+          </Txt>
+          <Dim x1={174} y1={cy} x2={174} y2={cy - 18} onWood />
+          <Txt x={180} y={cy - 6} onWood>
+            {l('distanceFromCenter')}
+          </Txt>
+        </>
+      )}
+      <Txt x={8} y={16}>
+        {l('bottomSide')}
+      </Txt>
+    </>
+  );
+}
+
+/** A pin hole in the glue face in cross section, with the pin and the fixture below (iteration 19). */
+function PinDepth({ l }: { l: L }) {
+  const s = { hw: 104, yb: 104, edge: 40, R: 400 };
+  const hole = { x: 150, w: 22, depth: 26 };
+  return (
+    <>
+      <g filter="url(#hi-shadow)">
+        <rect x={20} y={104} width={260} height={30} fill="url(#hi-alu)" />
+      </g>
+      <Section {...s} />
+      <rect
+        x={hole.x - hole.w / 2}
+        y={s.yb - hole.depth}
+        width={hole.w}
+        height={hole.depth}
+        fill="#2a1a10"
+      />
+      <rect
+        x={hole.x - hole.w / 2 + 2}
+        y={s.yb - hole.depth + 3}
+        width={hole.w - 4}
+        height={hole.depth + 18}
+        fill="url(#hi-fret)"
+        stroke="rgba(0,0,0,0.35)"
+        strokeWidth={0.6}
+      />
+      <Dim x1={hole.x + 26} y1={s.yb} x2={hole.x + 26} y2={s.yb - hole.depth} hl />
+      <Txt x={hole.x + 32} y={s.yb - hole.depth / 2 + 4} hl onWood>
+        {l('pinDepth')}
+      </Txt>
+      <Txt x={8} y={16}>
+        {l('crossSection')}
+      </Txt>
+      <Txt x={24} y={126}>
+        {l('fixturePlate')}
+      </Txt>
+      <Txt x={hole.x - 16} y={146} anchor="end">
+        {l('pin')}
+      </Txt>
+    </>
+  );
+}
+
 /** The blank in cross section, with the finished board inside; rough/finish draw the facing levels. */
 function Blank({ l, topic }: { l: L; topic: 'blank' | 'allowance' | 'rough' | 'finish' }) {
   const yb = 128;
@@ -956,6 +1087,10 @@ const DRAWINGS: Record<HelpTopic, (l: L, t: (key: string) => string) => ReactNod
   backsideAllowance: (l) => <Blank l={l} topic="allowance" />,
   facingMaxStepdown: (l) => <Blank l={l} topic="rough" />,
   facingFinishingStepdown: (l) => <Blank l={l} topic="finish" />,
+  pinMode: (l) => <Pins l={l} variant="mode" />,
+  pinPairs: (l) => <Pins l={l} variant="pairs" />,
+  pinPositions: (l) => <Pins l={l} variant="free" />,
+  pinDepth: (l) => <PinDepth l={l} />,
 };
 
 /**

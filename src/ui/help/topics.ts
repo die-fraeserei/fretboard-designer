@@ -40,5 +40,9 @@ export const HELP_TOPICS = [
   'backsideAllowance',
   'facingMaxStepdown',
   'facingFinishingStepdown',
+  'pinMode',
+  'pinDepth',
+  'pinPairs',
+  'pinPositions',
 ] as const;
 export type HelpTopic = (typeof HELP_TOPICS)[number];

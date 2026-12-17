@@ -1,4 +1,5 @@
-import { CAM_CONFIG, indexPinsOnBoard, type CamConfig } from '../../config/cam';
+import { boardToMachine, CAM_CONFIG, type CamConfig } from '../../config/cam';
+import { boardPins } from '../pins';
 import type { FretboardGeometry } from '../fretboard';
 import { formatLength, fromMm, type LengthUnit } from '../units';
 import { DxfWriter, type DxfPoint } from './dxfWriter';
@@ -58,7 +59,7 @@ const LABEL_HEIGHT_MM = 2.5;
  * - LABELS: fret numbers next to the bass edge
  * - DIMENSIONS: board length and the widths at the nut, the 12th fret and the board end, as lines and
  *   text; the distance of each fret to the nut (treble side) and the fret spacing (bass side)
- * - PINS: index pin holes
+ * - PINS: the index pin holes of the job (iteration 19; none without pins)
  * The reference layers are filled only for the elements switched on in `refs`.
  */
 export function fretboardToDxf(
@@ -134,8 +135,9 @@ export function fretboardToDxf(
   }
   // Index pin holes in the glue face (fixture positions, §8.3), e.g. to drill matching holes in
   // the neck. The pattern is symmetric about the centerline, so it is the same seen from the back.
-  const { diameter } = config.fixture.indexPins;
-  for (const pin of indexPinsOnBoard(config)) {
+  const pins = boardPins(g, config);
+  const diameter = pins.diameter;
+  for (const pin of pins.positions) {
     w.circle(L.pins, c(pin), fromMm(diameter / 2, unit));
   }
   return w.toString();
@@ -195,4 +197,59 @@ function fretDimensions(
       w.text(L, c({ x: -hwMax - 14 * LABEL_HEIGHT_MM, y }), h, formatLength(f.y - prev, unit));
     }
   });
+}
+
+/** Layers of the fixture drilling drawing (iteration 19). */
+export const FIXTURE_DXF_LAYERS = {
+  fixture: 'FIXTURE',
+  holes: 'PIN_HOLES',
+  centerline: 'CENTERLINE',
+  labels: 'LABELS',
+} as const;
+
+/**
+ * The index pin holes the fixture needs (iteration 19), in machine coordinates (the fixture's
+ * corner is X0 Y0): the fixture outline, the centerline, a cross at the nut point and each hole as
+ * a circle with its coordinates. The holes are where the pins stand for the frontside, after the
+ * flip; the user drills them into the fixture. Empty of holes without pins.
+ */
+export function fixturePinsToDxf(
+  g: FretboardGeometry,
+  unit: LengthUnit,
+  config: CamConfig,
+): string {
+  const L = FIXTURE_DXF_LAYERS;
+  const c = (p: DxfPoint): DxfPoint => ({ x: fromMm(p.x, unit), y: fromMm(p.y, unit) });
+  const { sizeX, sizeY, nut } = config.fixture;
+  const h = fromMm(LABEL_HEIGHT_MM, unit);
+  const w = new DxfWriter(unit)
+    .addLayer(L.fixture, 7)
+    .addLayer(L.holes, 1)
+    .addLayer(L.centerline, 5)
+    .addLayer(L.labels, 2);
+  w.polyline(
+    L.fixture,
+    [
+      { x: 0, y: 0 },
+      { x: sizeX, y: 0 },
+      { x: sizeX, y: sizeY },
+      { x: 0, y: sizeY },
+    ].map(c),
+    true,
+  );
+  w.line(L.centerline, c({ x: nut.x, y: 0 }), c({ x: nut.x, y: sizeY }));
+  w.line(L.centerline, c({ x: nut.x - 5, y: nut.y }), c({ x: nut.x + 5, y: nut.y }));
+  const num = (v: number) => fromMm(v, unit).toFixed(unit === 'mm' ? 2 : 3);
+  const pins = boardPins(g, config);
+  for (const pin of pins.positions) {
+    const m = boardToMachine({ ...pin, z: 0 }, 'front', 0, config);
+    w.circle(L.holes, c(m), fromMm(pins.diameter / 2, unit));
+    w.text(
+      L.labels,
+      c({ x: m.x + pins.diameter, y: m.y - LABEL_HEIGHT_MM / 2 }),
+      h,
+      `X${num(m.x)} Y${num(m.y)}`,
+    );
+  }
+  return w.toString();
 }

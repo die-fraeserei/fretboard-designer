@@ -1,4 +1,5 @@
-import { CAM_CONFIG, boardToMachine, indexPinsOnBoard, type CamConfig } from '../../config/cam';
+import { CAM_CONFIG, boardToMachine, type CamConfig } from '../../config/cam';
+import { boardPins, pinSlotWarnings } from '../pins';
 import {
   CAM_STRATEGY,
   toolByNumber,
@@ -116,13 +117,20 @@ function wcsNote(config: CamConfig): string {
   return `${config.wcs.workOffset}: X0 Y0 = fixture corner (bass side at the body end), Z0 = fixture top`;
 }
 
-/** Backside program: B1 facing, B2 index pin holes, B3 rough contour (§8.5–8.6). */
+/**
+ * Backside program: B1 facing, B2 index pin holes, B3 rough contour (§8.5–8.6). Without index pins
+ * (iteration 19) only B1 runs.
+ */
 export function buildBacksideProgram(
   params: FretboardParams,
   geometry: FretboardGeometry,
   { strategy = CAM_STRATEGY, config = CAM_CONFIG }: CamOptions = {},
 ): CamResult {
-  const { setup, ops } = enabledOps(strategy, 'back');
+  const { setup, ops: enabled } = enabledOps(strategy, 'back');
+  const pins = boardPins(geometry, config);
+  const withPins = pins.mode !== 'none';
+  // Without index pins the backside only faces the glue face: no pin holes and no contour.
+  const ops = withPins ? enabled : enabled.filter((op) => op.geometry === 'stock');
   const issues = fixtureIssues(geometry, config);
   const target = frontStockTop(geometry, config);
   const blank = config.stock.blankThickness;
@@ -135,27 +143,24 @@ export function buildBacksideProgram(
   });
   if (!plan.ok) issues.push({ code: 'blankTooThin', values: { blank, required: target } });
 
-  const pins = config.fixture.indexPins;
   const pr = pins.diameter / 2;
-  for (const pin of indexPinsOnBoard(config)) {
+  for (const pin of pins.positions) {
     const hw = Math.min(halfWidthAt(params, pin.y - pr), halfWidthAt(params, pin.y + pr));
     if (pin.y - pr < geometry.start || pin.y + pr > geometry.end || Math.abs(pin.x) + pr > hw) {
       issues.push({ code: 'pinOutsideBoard', values: { x: pin.x, y: pin.y } });
     }
   }
-  if (pins.depthInBoard >= params.thickness) {
+  if (withPins && pins.depth >= params.thickness) {
     issues.push({
       code: 'pinHoleTooDeep',
-      values: { depth: pins.depthInBoard, thickness: params.thickness },
+      values: { depth: pins.depth, thickness: params.thickness },
     });
   }
   if (issues.length > 0 || !plan.ok) return { ok: false, issues };
 
   const stock = stockRect(geometry, config);
   const mirrored = geometry.outline.map((pt) => boardToMachine({ ...pt, z: 0 }, 'back', 0, config));
-  const holes = indexPinsOnBoard(config).map((pt) =>
-    boardToMachine({ ...pt, z: 0 }, 'back', 0, config),
-  );
+  const holes = pins.positions.map((pt) => boardToMachine({ ...pt, z: 0 }, 'back', 0, config));
 
   const rawSections = ops.map((op) => {
     const tool = toolByNumber(op.tool, strategy);
@@ -167,7 +172,7 @@ export function buildBacksideProgram(
           facingMoves(op, tool, strategy, stock, blank, plan.plan.levels),
         );
       case 'indexPins':
-        return section(op, strategy, pinHoleMoves(op, strategy, holes, target, pins.depthInBoard));
+        return section(op, strategy, pinHoleMoves(op, strategy, holes, target, pins.depth));
       case 'outline':
         return section(op, strategy, roughContourMoves(op, tool, strategy, mirrored, target));
       default:
@@ -189,7 +194,9 @@ export function buildBacksideProgram(
           `centred on X${fmt(config.fixture.nut.x)}, nut end at Y${fmt(config.fixture.nut.y)}`,
         wcsNote(config),
         `Glue face is faced to Z${fmt(target)} (crown ${fmt(geometry.maxCrownThickness)} + allowance ${fmt(config.stock.backsideAllowance)})`,
-        'NEXT: flip about the centerline, glue face down onto the index pins, run the frontside program',
+        withPins
+          ? 'NEXT: flip about the centerline, glue face down onto the index pins, run the frontside program'
+          : 'NO INDEX PINS: glue face faced only (no pin holes, no contour); NEXT: flip and register the board without pins',
         ...feedNotes,
       ],
       sections,
@@ -348,14 +355,48 @@ export function buildFrontsideProgram(
       comment: `Fretboard Designer - ${params.instrumentType} ${params.scaleLength}mm - ${setup.name}`,
       notes: [
         `FIXTURE: ${config.fixture.name}`,
-        'SETUP: board GLUE FACE DOWN on the index pins (after the backside program)',
+        ...frontsidePinNotes(params, geometry, config),
         `Stock top Z${fmt(stockTop)}, nut end at Y${fmt(config.fixture.nut.y)}, centerline X${fmt(config.fixture.nut.x)}`,
         wcsNote(config),
         `Surface: ${radiusAt(params, 0) === null ? 'flat, faced' : 'radius, ball end mill'} to edge thickness Z${fmt(params.thickness)}`,
-        'Contours cut through the board: secure it (index pins, double-sided tape) before running them',
+        config.pins.pinMode === 'none'
+          ? 'Contours cut through the board: secure it (double-sided tape, vacuum) before running them'
+          : 'Contours cut through the board: secure it (index pins, double-sided tape) before running them',
         ...feedNotes,
       ],
       sections,
     },
   };
+}
+
+/**
+ * The setup notes on the index pins for the frontside (iteration 19): how the board is registered,
+ * the fixture holes that custom pins need, and pin holes too close to a fret slot (a warning; the
+ * program is still written).
+ */
+function frontsidePinNotes(
+  params: FretboardParams,
+  geometry: FretboardGeometry,
+  config: CamConfig,
+): string[] {
+  const pins = boardPins(geometry, config);
+  if (pins.mode === 'none') {
+    return ['SETUP: board GLUE FACE DOWN, NOT registered by index pins: align it by other means'];
+  }
+  const notes = ['SETUP: board GLUE FACE DOWN on the index pins (after the backside program)'];
+  if (pins.mode !== 'default') {
+    const holes = pins.positions
+      .map((pt) => boardToMachine({ ...pt, z: 0 }, 'front', 0, config))
+      .map((pt) => `X${fmt(pt.x)} Y${fmt(pt.y)}`)
+      .join(', ');
+    notes.push(`CUSTOM INDEX PINS: the fixture needs ${fmt(pins.diameter)} mm holes at ${holes}`);
+  }
+  for (const w of pinSlotWarnings(params, geometry, pins)) {
+    notes.push(
+      w.wood <= 0
+        ? `WARNING: fret slot ${w.fret} cuts ${fmt(-w.wood)} mm into the hole of index pin ${w.pin + 1}: the slot cutter reaches the pin`
+        : `WARNING: index pin ${w.pin + 1} leaves only ${fmt(w.wood)} mm of wood below fret slot ${w.fret}`,
+    );
+  }
+  return notes;
 }

@@ -99,7 +99,7 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
   const [clickedLine, setClickedLine] = useState<number | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
 
-  const job = useCamJob();
+  const job = useCamJob(params, geometry);
   const result = useMemo(
     () =>
       job.issues.length > 0

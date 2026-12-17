@@ -9,6 +9,8 @@ import { messagesByField } from './issues';
 import { FIXTURES, MATERIALS } from '../config/cam';
 import { JOB_LENGTH_KEYS, validateJob, type JobLengthKey } from '../core/jobParams';
 import { NumberField } from './NumberField';
+import { PinSection } from './PinSection';
+import type { FretboardGeometry } from '../core/fretboard';
 import { HelpButton } from './help/HelpButton';
 import { Section } from './Section';
 import { formatInputValue } from '../core/units';
@@ -32,9 +34,15 @@ interface ParameterPanelProps {
   issues: ValidationIssue[];
   /** Max. crown thickness of the (valid) board, to check the blank thickness; null if invalid. */
   maxCrownThickness?: number | null;
+  /** The valid board (resolved params and geometry), to check the index pins; null if invalid. */
+  board?: { params: FretboardParams; geometry: FretboardGeometry } | null;
 }
 
-export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPanelProps) {
+export function ParameterPanel({
+  issues,
+  maxCrownThickness = null,
+  board = null,
+}: ParameterPanelProps) {
   const { t, i18n } = useTranslation();
   const { params, unit, job, setParam, setFlat, applyPreset } = useDesignStore();
   const { setJobValue, setFixture, setMaterial } = useDesignStore();
@@ -462,6 +470,7 @@ export function ParameterPanel({ issues, maxCrownThickness = null }: ParameterPa
           {JOB_LENGTH_KEYS.map(jobNum)}
         </Section>
       )}
+      <PinSection unit={unit} board={board} advanced={advanced} />
     </form>
   );
 }

@@ -1,6 +1,8 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { computeFretboard } from './core/fretboard';
+import { camConfigFor } from './core/jobParams';
+import { boardPins } from './core/pins';
 import { useDesignStore } from './state/designStore';
 import { CamPanel } from './ui/CamPanel';
 import { CrossSections } from './ui/CrossSections';
@@ -29,6 +31,11 @@ export function App() {
   const result = useMemo(() => computeFretboard(params), [params]);
   const [tab, setTab] = useState<ViewTab>('top');
   const display = useDisplayStore((s) => s.display);
+  const job = useDesignStore((s) => s.job);
+  const pins = useMemo(
+    () => (result.ok ? boardPins(result.geometry, camConfigFor(job)) : undefined),
+    [result, job],
+  );
 
   return (
     <div className="app">
@@ -46,6 +53,7 @@ export function App() {
           <ParameterPanel
             issues={result.ok ? [] : result.issues}
             maxCrownThickness={result.ok ? result.geometry.maxCrownThickness : null}
+            board={result.ok ? { params: result.params, geometry: result.geometry } : null}
           />
         </aside>
         <main>
@@ -74,6 +82,7 @@ export function App() {
                       geometry={result.geometry}
                       unit={unit}
                       display={display}
+                      pins={pins}
                     />
                     <DisplayPanel />
                   </div>

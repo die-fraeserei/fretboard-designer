@@ -10,6 +10,10 @@ import { surfaceZ } from '../core/geometry/surface';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
 import { hasWebGL } from './webgl';
 import { useDisplayStore } from '../state/displayStore';
+import { useDesignStore } from '../state/designStore';
+import { camConfigFor } from '../core/jobParams';
+import { boardPins, meshHoles } from '../core/pins';
+import type { MeshHole } from '../core/mesh/fretboardMesh';
 
 interface View3DProps {
   params: FretboardParams;
@@ -19,18 +23,51 @@ interface View3DProps {
 /** Edges sharper than this angle get hard shading; the radius stays smooth. */
 const CREASE_ANGLE = Math.PI / 6;
 
-function useBoardGeometry(params: FretboardParams) {
+function useBoardGeometry(params: FretboardParams, holes: MeshHole[]) {
   const result = useMemo(() => {
-    const mesh = buildFretboardMesh(params);
-    const indexed = new BufferGeometry();
-    indexed.setAttribute('position', new BufferAttribute(Float32Array.from(mesh.positions), 3));
-    indexed.setIndex(new BufferAttribute(mesh.indices, 1));
-    const geometry = toCreasedNormals(indexed, CREASE_ANGLE);
-    indexed.dispose();
-    return { geometry, triangles: mesh.indices.length / 3 };
-  }, [params]);
-  useEffect(() => () => result.geometry.dispose(), [result]);
+    const mesh = buildFretboardMesh(params, { holes });
+    const positions = new BufferAttribute(Float32Array.from(mesh.positions), 3);
+    const creased = (indices: Uint32Array) => {
+      const indexed = new BufferGeometry();
+      indexed.setAttribute('position', positions);
+      indexed.setIndex(new BufferAttribute(indices, 1));
+      const geometry = toCreasedNormals(indexed, CREASE_ANGLE);
+      indexed.dispose();
+      return geometry;
+    };
+    return {
+      geometry: creased(mesh.indices),
+      // The faces of the pin holes (iteration 19), highlighted like Fusion's hover on a hole.
+      holes: mesh.holeIndices ? creased(mesh.holeIndices) : null,
+      triangles: mesh.indices.length / 3,
+      holeCount: holes.length,
+    };
+  }, [params, holes]);
+  useEffect(
+    () => () => {
+      result.geometry.dispose();
+      result.holes?.dispose();
+    },
+    [result],
+  );
   return result;
+}
+
+/** The faces of the pin holes in a transparent blue, drawn over the wood. */
+function HoleFaces({ geometry }: { geometry: BufferGeometry }) {
+  return (
+    <mesh geometry={geometry} renderOrder={1}>
+      <meshBasicMaterial
+        color="#4d94ff"
+        transparent
+        opacity={0.7}
+        depthWrite={false}
+        polygonOffset
+        polygonOffsetFactor={-1}
+        polygonOffsetUnits={-1}
+      />
+    </mesh>
+  );
 }
 
 function Board({ geometry }: { geometry: BufferGeometry }) {
@@ -89,7 +126,9 @@ export function View3D({ params, geometry }: View3DProps) {
     (geometry.start + geometry.end) / 2,
     geometry.maxCrownThickness / 2,
   ];
-  const board = useBoardGeometry(params);
+  const job = useDesignStore((s) => s.job);
+  const holes = useMemo(() => meshHoles(boardPins(geometry, camConfigFor(job))), [geometry, job]);
+  const board = useBoardGeometry(params, holes);
 
   if (!webgl) {
     return (
@@ -121,6 +160,7 @@ export function View3D({ params, geometry }: View3DProps) {
           data-testid="view-3d"
           data-ready={ready}
           data-triangles={board.triangles}
+          data-holes={board.holes ? board.holeCount : 0}
           aria-label={t('view.canvasLabel')}
           role="img"
         >
@@ -140,7 +180,10 @@ export function View3D({ params, geometry }: View3DProps) {
             <ambientLight intensity={0.6} />
             <directionalLight position={[L, -L, 2 * L]} intensity={1.6} />
             <directionalLight position={[-L, 2 * L, L]} intensity={0.5} />
+            {/* A soft light from below, so the glue face and the pin holes can be seen. */}
+            <directionalLight position={[0.3 * L, 0.5 * L, -L]} intensity={0.9} />
             <Board geometry={board.geometry} />
+            {board.holes && <HoleFaces geometry={board.holes} />}
             {showStrings && <Strings params={params} geometry={geometry} />}
             <OrbitControls target={target} makeDefault />
             <GizmoHelper alignment="bottom-right" margin={[60, 60]}>

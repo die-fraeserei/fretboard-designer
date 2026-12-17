@@ -8,7 +8,16 @@ import DxfParser, {
 import { computeFretboard, type FretboardGeometry } from '../fretboard';
 import type { FretboardParams } from '../params';
 import { paramsFromPreset } from '../presets';
-import { ALL_REFERENCES, DXF_LAYERS, fretboardToDxf } from './dxf';
+import { boardToMachine } from '../../config/cam';
+import { camConfigFor, defaultJobParams } from '../jobParams';
+import type { PinSettings } from '../pins';
+import {
+  ALL_REFERENCES,
+  DXF_LAYERS,
+  FIXTURE_DXF_LAYERS,
+  fixturePinsToDxf,
+  fretboardToDxf,
+} from './dxf';
 
 function geometry(p: FretboardParams): FretboardGeometry {
   const r = computeFretboard(p);
@@ -124,6 +133,40 @@ describe('fretboardToDxf', () => {
     const circles = onLayer<ICircleEntity>(dxf, DXF_LAYERS.pins, 'CIRCLE');
     expect(circles).toHaveLength(4);
     expect(circles.map((e) => [e.center.x, e.center.y, e.radius])).toContainEqual([-13, 13.65, 3]);
+  });
+
+  it('draws the pins of the selected mode on the PINS layer (iteration 19)', () => {
+    const config = (pins: Partial<PinSettings>) => camConfigFor({ ...defaultJobParams(), ...pins });
+    const circles = (pins: Partial<PinSettings>) =>
+      onLayer<ICircleEntity>(
+        parse(fretboardToDxf(steel, 'mm', config(pins))),
+        DXF_LAYERS.pins,
+        'CIRCLE',
+      );
+    expect(circles({ pinMode: 'none' })).toHaveLength(0);
+    const free = circles({ pinMode: 'free', pinPositions: [{ x: 4, y: 120 }] });
+    expect(free.map((e) => [e.center.x, e.center.y, e.radius])).toEqual([[4, 120, 3]]);
+  });
+
+  it('writes the fixture hole pattern in fixture coordinates (iteration 19)', () => {
+    const config = camConfigFor({
+      ...defaultJobParams(),
+      pinMode: 'free',
+      pinPositions: [
+        { x: 4, y: 120 },
+        { x: -10, y: 300 },
+      ],
+    });
+    const dxf = parse(fixturePinsToDxf(steel, 'mm', config));
+    const holes = onLayer<ICircleEntity>(dxf, FIXTURE_DXF_LAYERS.holes, 'CIRCLE');
+    expect(holes).toHaveLength(2);
+    const m = boardToMachine({ x: 4, y: 120, z: 0 }, 'front', 0, config);
+    expect(holes[0]!.center.x).toBeCloseTo(m.x, 6);
+    expect(holes[0]!.center.y).toBeCloseTo(m.y, 6);
+    const labels = onLayer<ITextEntity>(dxf, FIXTURE_DXF_LAYERS.labels, 'TEXT');
+    expect(labels[0]!.text).toBe(`X${m.x.toFixed(2)} Y${m.y.toFixed(2)}`);
+    const frame = onLayer<IPolylineEntity>(dxf, FIXTURE_DXF_LAYERS.fixture, 'POLYLINE');
+    expect(frame).toHaveLength(1);
   });
 
   it('leaves out the reference elements that are switched off in the top view', () => {

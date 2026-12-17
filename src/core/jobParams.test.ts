@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAM_CONFIG } from '../config/cam';
+import { CAM_CONFIG, defaultPinSettings, FIXTURES } from '../config/cam';
 import {
   camConfigFor,
   defaultJobParams,
@@ -17,6 +17,7 @@ describe('job parameters', () => {
       backsideAllowance: 1,
       facingMaxStepdown: 1,
       facingFinishingStepdown: 0.5,
+      ...defaultPinSettings(FIXTURES[0]!),
     });
     expect(camConfigFor(defaultJobParams())).toEqual(CAM_CONFIG);
   });
@@ -43,6 +44,15 @@ describe('job parameters', () => {
       fixture: 'guitar',
       material: 'ebony',
     });
+  });
+
+  it('completes stored jobs without index pin settings (iteration 19)', () => {
+    const { pinMode, pinDepth, pinPairs, pinPositions, ...stored } = defaultJobParams();
+    void [pinMode, pinDepth, pinPairs, pinPositions];
+    const job = sanitizeJob(stored);
+    expect(job).toMatchObject(defaultPinSettings(FIXTURES[0]!));
+    expect(job.pinMode).toBe('default');
+    expect(job.pinPositions).toHaveLength(4);
   });
 
   it('validates the values', () => {

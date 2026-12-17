@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { computeFretboard } from '../core/fretboard';
 import type { FretboardParams } from '../core/params';
 import { paramsFromPreset } from '../core/presets';
+import type { BoardPins } from '../core/pins';
 import { TopView2D } from './TopView2D';
 
 function renderView(
@@ -185,5 +186,57 @@ describe('TopView2D', () => {
     renderView(paramsFromPreset('steel', { zeroFret: true, zeroFretNutDistance: 10 }));
     fireEvent.mouseEnter(screen.getByLabelText('Fret 0'));
     expect(screen.getByTestId('fret-card')).toHaveTextContent('Distance to nut10.00 mm');
+  });
+});
+
+describe('bottom view (iteration 19)', () => {
+  const draw = (pins?: BoardPins, unit: 'mm' | 'in' = 'mm') => {
+    const p = paramsFromPreset('nylon');
+    const r = computeFretboard(p);
+    if (!r.ok) throw new Error('invalid params');
+    render(<TopView2D params={p} geometry={r.geometry} unit={unit} pins={pins} />);
+    return r.geometry;
+  };
+  const pins = (positions: { x: number; y: number }[]): BoardPins => ({
+    mode: 'free',
+    diameter: 6,
+    depth: 3,
+    positions,
+  });
+
+  it('is only drawn with the pins of a job', () => {
+    draw();
+    expect(screen.queryByTestId('bottom-view')).toBeNull();
+  });
+
+  it('draws each pin with its distances from the nut and the centerline, seen from below', () => {
+    draw(
+      pins([
+        { x: 10, y: 40 },
+        { x: -12.5, y: 300 },
+      ]),
+    );
+    const view = screen.getByTestId('bottom-view');
+    expect(view).toHaveTextContent('Bottom side · seen from below');
+    const circles = view.querySelectorAll('circle.pin');
+    expect(circles).toHaveLength(2);
+    // Seen from below the treble side (+x) is at the bottom of the screen.
+    expect(circles[0]).toHaveAttribute('cx', '40');
+    expect(circles[0]).toHaveAttribute('cy', '10');
+    expect(screen.getAllByTestId('pin-nut-distance').map((e) => e.textContent)).toEqual([
+      '40.0',
+      '300.0',
+    ]);
+    expect(screen.getAllByTestId('pin-center-distance').map((e) => e.textContent)).toEqual([
+      '10.0',
+      '12.5',
+    ]);
+  });
+
+  it('says so when there are no pins', () => {
+    draw(pins([]));
+    expect(screen.getByTestId('bottom-view')).toHaveTextContent(
+      'No index pins: the backside is only faced',
+    );
   });
 });

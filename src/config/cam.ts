@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import raw from './cam.json';
+import type { PinSettings } from '../core/pins';
 
 /**
  * CAM configuration: fixture / work coordinate system, stock and material limits. The operations
@@ -101,6 +102,8 @@ export interface CamConfig {
   fixture: Fixture;
   stock: { blankThickness: number; sideOffset: number; backsideAllowance: number };
   material: { name: string; facingMaxStepdown: number; facingFinishingStepdown: number };
+  /** The index pins of the job (iteration 19). */
+  pins: PinSettings;
 }
 
 export const CAM_FILE: CamFile = camFileSchema.parse(raw);
@@ -108,15 +111,18 @@ export const FIXTURES: readonly Fixture[] = CAM_FILE.fixtures;
 export const MATERIALS: readonly Material[] = CAM_FILE.materials;
 
 /** Builds a CamConfig from explicit choices (unknown ids fall back to the first entry). */
-export function buildCamConfig(choice: {
-  fixture: string;
-  material: string;
-  blankThickness: number;
-  backsideAllowance: number;
-  facingMaxStepdown?: number;
-  facingFinishingStepdown?: number;
-}): CamConfig {
+export function buildCamConfig(
+  choice: {
+    fixture: string;
+    material: string;
+    blankThickness: number;
+    backsideAllowance: number;
+    facingMaxStepdown?: number;
+    facingFinishingStepdown?: number;
+  } & Partial<PinSettings>,
+): CamConfig {
   const fixture = FIXTURES.find((f) => f.id === choice.fixture) ?? FIXTURES[0]!;
+  const pinDefaults = defaultPinSettings(fixture);
   const material = MATERIALS.find((m) => m.id === choice.material) ?? MATERIALS[0]!;
   return {
     units: CAM_FILE.units,
@@ -133,6 +139,33 @@ export function buildCamConfig(choice: {
       facingMaxStepdown: choice.facingMaxStepdown ?? material.facingMaxStepdown,
       facingFinishingStepdown: choice.facingFinishingStepdown ?? material.facingFinishingStepdown,
     },
+    pins: {
+      pinMode: choice.pinMode ?? pinDefaults.pinMode,
+      pinDepth: choice.pinDepth ?? pinDefaults.pinDepth,
+      pinPairs: choice.pinPairs ?? pinDefaults.pinPairs,
+      pinPositions: choice.pinPositions ?? pinDefaults.pinPositions,
+    },
+  };
+}
+
+/**
+ * Default pin settings (iteration 19): the fixture's pins at its hole depth. The fret pairs and
+ * free positions start from examples: frets 0–1 and 11–12 at 10 and 12 mm, and the fixture's pins.
+ */
+export function defaultPinSettings(fixture: Fixture = FIXTURES[0]!): PinSettings {
+  const { nut, indexPins } = fixture;
+  return {
+    pinMode: 'default',
+    pinDepth: indexPins.depthInBoard,
+    pinPairs: [
+      { fretA: 0, fretB: 1, distance: 10 },
+      { fretA: 11, fretB: 12, distance: 12 },
+    ],
+    // The fixture's pins as a starting point for free positions, rounded to 0.01 mm for the table.
+    pinPositions: indexPins.positions.map((p) => ({
+      x: Math.round((p.x - nut.x) * 100) / 100,
+      y: Math.round((nut.y - p.y) * 100) / 100,
+    })),
   };
 }
 
@@ -168,7 +201,10 @@ export function boardToMachine(
     : { x: nut.x - p.x, y, z: stockThickness - p.z };
 }
 
-/** Index pin centres in board coordinates (front side, x from the centerline, y from the nut). */
+/**
+ * The fixture's index pin centres in board coordinates (front side, x from the centerline, y from
+ * the nut). The pins of a job are `boardPins` (core/pins.ts).
+ */
 export function indexPinsOnBoard(cfg: CamConfig = CAM_CONFIG): { x: number; y: number }[] {
   const { nut, indexPins } = cfg.fixture;
   return indexPins.positions.map((p) => ({ x: p.x - nut.x, y: nut.y - p.y }));

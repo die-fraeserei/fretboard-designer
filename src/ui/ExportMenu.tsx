@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FretboardResult } from '../core/fretboard';
-import { fretboardToDxf } from '../core/export/dxf';
+import { fixturePinsToDxf, fretboardToDxf } from '../core/export/dxf';
+import { boardPins, meshHoles } from '../core/pins';
 import { exportFilename } from '../core/export/filename';
 import { meshToBinaryStl } from '../core/export/stl';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
@@ -32,7 +33,10 @@ interface ExportMenuProps {
 export function ExportMenu({ result, unit }: ExportMenuProps) {
   const { t } = useTranslation();
   const { open, close, wrapRef, buttonProps, menuProps } = useMenu({ focusFirst: true });
-  const job = useCamJob();
+  const job = useCamJob(
+    result.ok ? result.params : undefined,
+    result.ok ? result.geometry : undefined,
+  );
   // The DXF contains the reference elements switched on in the top view (iteration 15).
   const display = useDisplayStore((s) => s.display);
   // The export unit follows the display unit; a choice in the menu holds until the display unit
@@ -70,7 +74,23 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
   };
   const exportStl = () => {
     const name = exportFilename(params, exportUnit, 'stl');
-    downloadFile(name, meshToBinaryStl(buildFretboardMesh(params), exportUnit, name), 'model/stl');
+    // The pin holes are part of the mesh, as in the 3D view (iteration 19).
+    const holes = meshHoles(boardPins(geometry, job.config));
+    downloadFile(
+      name,
+      meshToBinaryStl(buildFretboardMesh(params, { holes }), exportUnit, name),
+      'model/stl',
+    );
+    done();
+  };
+  // Own pin positions (iteration 19): the hole pattern to drill into the fixture.
+  const customPins = job.config.pins.pinMode === 'pairs' || job.config.pins.pinMode === 'free';
+  const exportFixturePins = () => {
+    downloadFile(
+      exportFilename(params, exportUnit, 'dxf', 'fixture-pins'),
+      fixturePinsToDxf(geometry, exportUnit, job.config),
+      'application/dxf',
+    );
     done();
   };
   const exportGcode = (builder: typeof buildBacksideProgram, suffix: string) => {
@@ -133,6 +153,8 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
             </div>
             {item(t('export.dxf'), '.dxf', t('export.dxfHint'), exportDxf)}
             {item(t('export.stl'), '.stl', t('export.stlHint'), exportStl)}
+            {customPins &&
+              item(t('export.fixturePins'), '.dxf', t('export.fixturePinsHint'), exportFixturePins)}
           </div>
           <div role="group" aria-labelledby="export-gcode">
             <div className="menu-group" id="export-gcode">

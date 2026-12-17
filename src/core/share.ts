@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jobParamsSchema, type JobParams } from './jobParams';
+import { jobParamsSchema, sanitizeJob, type JobParams } from './jobParams';
 import { storedParamsSchema, type FretboardParams } from './params';
 import { completeStoredParams } from './presets';
 import type { LengthUnit } from './units';
@@ -54,7 +54,7 @@ export function decodeDesignHash(hash: string): SharedDesign | null {
     if (!parsed.success) return null;
     const { unit, job } = parsed.data;
     const params = completeStoredParams(parsed.data.params);
-    return job ? { params, unit, job } : { params, unit };
+    return job ? { params, unit, job: sanitizeJob(job) } : { params, unit };
   } catch {
     return null;
   }

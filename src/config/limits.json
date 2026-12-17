@@ -1,4 +1,9 @@
 {
   "version": 1,
-  "minZeroFretNutDistance": 2.5
+  "minZeroFretNutDistance": 2.5,
+  "minPinDepth": 1.5,
+  "minPinWoodAbove": 1.5,
+  "minPinEdgeWall": 1,
+  "minPinGap": 1,
+  "minPinSlotWood": 0.5
 }

@@ -137,6 +137,34 @@ describe('ExportMenu G-code', () => {
   });
 });
 
+describe('ExportMenu index pins (iteration 19)', () => {
+  it('offers the fixture hole pattern only for own pin positions', async () => {
+    const spy = spyDownload();
+    const { unmount } = renderMenu();
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Fixture pin holes (DXF)' })).toBeNull();
+    unmount();
+    useDesignStore.getState().setPins({ pinMode: 'pairs' });
+    renderMenu();
+    await openMenu();
+    await userEvent.click(item('Fixture pin holes (DXF)'));
+    expect(spy).toHaveBeenCalledOnce();
+    const [name, content] = spy.mock.calls[0]!;
+    expect(name).toMatch(/fixture-pins\.dxf$/);
+    expect(content).toContain('PIN_HOLES');
+  });
+
+  it('refuses G-code while the index pins are invalid', async () => {
+    useDesignStore.getState().setPins({ pinMode: 'free', pinPositions: [{ x: 0, y: 1 }] });
+    const spy = spyDownload();
+    renderMenu();
+    await openMenu();
+    await userEvent.click(item('Frontside (F1–F7)'));
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('The index pin settings are invalid');
+  });
+});
+
 describe('ExportMenu preset', () => {
   const openDialog = async () => {
     await openMenu();
