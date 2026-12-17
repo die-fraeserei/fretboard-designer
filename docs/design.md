@@ -1104,6 +1104,7 @@ npm run build && npm run preview
 | 25  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
 | 26  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
 | 27  | STEP export                                                                                                                                   | open   |
+| 28  | Binding options: none, blind, standard binding                                                                                                | open   |
 
 ### 12.1 Backlog
 
@@ -1267,10 +1268,41 @@ and §7.1 (`DIMENSIONS`). Decided on 2026-12-15 from rendered mockups, refined i
   separate, replaceable file shipped with the LGPL text, its copyright notice and a link to its source.
 - Open: the scope (slots, binding, fret lines).
 
+#### Iteration 28: binding options
+
+- Scope: introduce a **standard binding** (strips glued to the long edges) next to the existing blind binding. The
+  blind binding switch moves out of "Fret slots" into a section of its own, "Binding" (advanced, collapsed by
+  default), with the choices "No binding", "Blind binding" and "Standard binding"; the standard binding gets a width
+  parameter. Added on 2026-12-15; a first implementation was reverted because these points need more thought.
+- Open:
+  - **Widths:** do the board widths include the binding (the wood is machined narrower by twice the binding width), or
+    is the binding added outside them (the finished board is wider)? This decides the outline, CAM, STL, the measures
+    and which edge the string distances refer to.
+  - **Thickness:** is the edge thickness `T` measured at the wood edge or at the outer edge of the binding? Is the
+    binding scraped flush with the radius?
+  - **Slots:** do the fret slots run through the wood up to the binding?
+  - **Width fields:** one shared "Width" for blind and standard binding, or one per type?
+  - **Views and exports:** is the binding shown in the 3D view and the STL, or only in the top view, the profiles and
+    the DXF (e.g. a layer of its own)?
+  - **Format version:** replacing `blindBinding` with a binding type raises the format version (§5) of preset files,
+    saved designs and share links, with a migration 1 → 2.
+  - **Presets:** should the Martin D-28 preset get a standard binding, and would its widths change?
+  - **UI:** the section and how the binding is drawn go into mockups first.
+- **CAM order with a standard binding** (author's note, 2026-12-15): the order of the CNC operations (§8) has to be
+  revisited. Proposed order:
+  1. Backside: face milling, index pin holes and the contour, without the binding.
+  2. Glue the binding strips on (off the machine).
+  3. Backside: face milling again, with the binding glued on.
+  4. Flip the board and machine the frontside with the binding on.
+  5. Frontside: skip the long-edge contours; cut only the contours at the sound-hole end and the nut end.
+
 #### Not scheduled
 
 - **Wood textures:** realistic wood textures for the 3D model of the board.
 
 ## Backlog
 
+- [ ] show distance for blind slots in top view
+- [ ] make 12th fret number bold in top view
+- [ ] display of profiles in mobile view
 - [ ] introduce a pricing model
