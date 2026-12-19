@@ -15,6 +15,7 @@ import {
   buildCamPreview,
   formatDuration,
   playbackAt,
+  segmentsOfOperations,
   segmentsUpToLine,
   timeAfterSegments,
   type CamPreview,
@@ -25,6 +26,7 @@ import type { FretboardParams } from '../core/params';
 import { formatInputValue, formatLength, MM_PER_INCH, type LengthUnit } from '../core/units';
 import { camIssueMessage } from './camIssues';
 import { useCamJob } from './useCamJob';
+import { ResetViewButton } from './ViewReset';
 
 // three.js is large: the scene is loaded on demand, like the 3D view.
 const CamScene = lazy(() => import('./CamScene').then((m) => ({ default: m.CamScene })));
@@ -97,6 +99,7 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
   const [speed, setSpeed] = useState(DEFAULT_SPEED);
   /** A clicked listing line stays highlighted until the position changes otherwise. */
   const [clickedLine, setClickedLine] = useState<number | null>(null);
+  const [resets, setResets] = useState(0);
   const listRef = useRef<HTMLOListElement>(null);
 
   const job = useCamJob(params, geometry);
@@ -134,7 +137,19 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
   );
 
   const { fixture } = job.config;
-  const preview = result.ok ? result.preview : null;
+  const fullPreview = result.ok ? result.preview : null;
+  // The simulation runs over the selected operations only (iteration 20).
+  const preview = useMemo(
+    () =>
+      fullPreview && {
+        ...fullPreview,
+        segments: segmentsOfOperations(
+          fullPreview.segments,
+          fullPreview.operations.map((o) => o.id).filter((id) => !hidden.includes(id)),
+        ),
+      },
+    [fullPreview, hidden],
+  );
   const segments = useMemo(() => preview?.segments ?? [], [preview]);
   const totalTime = timeAfterSegments(segments, segments.length);
   const time = Math.min(timeState ?? totalTime, totalTime);
@@ -299,8 +314,10 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
           </div>
         ) : (
           <>
+            <ResetViewButton onClick={() => setResets((n) => n + 1)} />
             <Suspense fallback={<p className="view-message">{t('view.loading3d')}</p>}>
               <CamScene
+                resetSignal={resets}
                 params={params}
                 preview={preview}
                 visibleOps={preview.operations

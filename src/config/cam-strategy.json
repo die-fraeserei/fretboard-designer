@@ -120,9 +120,9 @@
           "geometry": "outline",
           "roughing": true,
           "feeds": {
-            "cutting": 1500,
+            "cutting": 2000,
             "plunge": 500,
-            "ramp": 1500
+            "ramp": 2000
           },
           "depth": {
             "top": "stockTop",

@@ -8,6 +8,7 @@ import {
   buildCamPreview,
   formatDuration,
   playbackAt,
+  segmentsOfOperations,
   segmentsUpToLine,
   timeAfterSegments,
   type PreviewSegment,
@@ -156,6 +157,28 @@ describe('preview helpers', () => {
     expect(timeAfterSegments(segs, 0)).toBe(0);
     expect(timeAfterSegments(segs, 1)).toBe(10);
     expect(timeAfterSegments(segs, 5)).toBe(30);
+  });
+
+  it('keeps the segments of the selected operations and recounts the time', () => {
+    const seg = (op: string, seconds: number, end: number): PreviewSegment => ({
+      from: [0, 0, 0],
+      to: [1, 0, 0],
+      rapid: false,
+      feed: 600,
+      line: 1,
+      op,
+      seconds,
+      end,
+    });
+    const segs = [seg('B1', 5, 5), seg('B2', 7, 12), seg('B3', 3, 15), seg('B3', 2, 17)];
+    const kept = segmentsOfOperations(segs, ['B1', 'B3']);
+    expect(kept.map((s) => [s.op, s.end])).toEqual([
+      ['B1', 5],
+      ['B3', 8],
+      ['B3', 10],
+    ]);
+    expect(segs[2]!.end).toBe(15);
+    expect(segmentsOfOperations(segs, [])).toEqual([]);
   });
 
   it('formats durations', () => {

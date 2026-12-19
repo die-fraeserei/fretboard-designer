@@ -14,6 +14,7 @@ import { useDesignStore } from '../state/designStore';
 import { camConfigFor } from '../core/jobParams';
 import { boardPins, meshHoles } from '../core/pins';
 import type { MeshHole } from '../core/mesh/fretboardMesh';
+import { CameraReset, ResetViewButton } from './ViewReset';
 
 interface View3DProps {
   params: FretboardParams;
@@ -120,11 +121,19 @@ export function View3D({ params, geometry }: View3DProps) {
   const setDisplay = useDisplayStore((s) => s.setDisplay);
   const [ready, setReady] = useState(false);
   const [webgl] = useState(hasWebGL);
+  const [resets, setResets] = useState(0);
   const L = geometry.length;
   const target: [number, number, number] = [
     0,
     (geometry.start + geometry.end) / 2,
     geometry.maxCrownThickness / 2,
+  ];
+  // Three-quarter view from the bass side at the body end, so the nut lies in the far right corner,
+  // as in the CAM view (iteration 20).
+  const camera: [number, number, number] = [
+    -0.75 * L,
+    geometry.start + geometry.end - 0.05 * L,
+    0.6 * L,
   ];
   const job = useDesignStore((s) => s.job);
   const holes = useMemo(() => meshHoles(boardPins(geometry, camConfigFor(job))), [geometry, job]);
@@ -155,41 +164,44 @@ export function View3D({ params, geometry }: View3DProps) {
           </p>
         }
       >
-        <div
-          className="canvas-container"
-          data-testid="view-3d"
-          data-ready={ready}
-          data-triangles={board.triangles}
-          data-holes={board.holes ? board.holeCount : 0}
-          aria-label={t('view.canvasLabel')}
-          role="img"
-        >
-          <Canvas
-            camera={{
-              up: [0, 0, 1],
-              fov: 35,
-              near: 1,
-              far: 10 * L,
-              // Three-quarter view from the treble side, centred on the board.
-              position: [0.75 * L, 0.05 * L, 0.6 * L],
-            }}
-            gl={{ preserveDrawingBuffer: true, antialias: true }}
-            onCreated={() => setReady(true)}
+        <div className="canvas-frame">
+          <ResetViewButton onClick={() => setResets((n) => n + 1)} />
+          <div
+            className="canvas-container"
+            data-testid="view-3d"
+            data-ready={ready}
+            data-triangles={board.triangles}
+            data-holes={board.holes ? board.holeCount : 0}
+            aria-label={t('view.canvasLabel')}
+            role="img"
           >
-            <color attach="background" args={['#f3f1ec']} />
-            <ambientLight intensity={0.6} />
-            <directionalLight position={[L, -L, 2 * L]} intensity={1.6} />
-            <directionalLight position={[-L, 2 * L, L]} intensity={0.5} />
-            {/* A soft light from below, so the glue face and the pin holes can be seen. */}
-            <directionalLight position={[0.3 * L, 0.5 * L, -L]} intensity={0.9} />
-            <Board geometry={board.geometry} />
-            {board.holes && <HoleFaces geometry={board.holes} />}
-            {showStrings && <Strings params={params} geometry={geometry} />}
-            <OrbitControls target={target} makeDefault />
-            <GizmoHelper alignment="bottom-right" margin={[60, 60]}>
-              <GizmoViewport axisColors={['#c0392b', '#27ae60', '#2c6fbb']} labelColor="#fff" />
-            </GizmoHelper>
-          </Canvas>
+            <Canvas
+              camera={{
+                up: [0, 0, 1],
+                fov: 35,
+                near: 1,
+                far: 10 * L,
+                position: camera,
+              }}
+              gl={{ preserveDrawingBuffer: true, antialias: true }}
+              onCreated={() => setReady(true)}
+            >
+              <color attach="background" args={['#f3f1ec']} />
+              <ambientLight intensity={0.6} />
+              <directionalLight position={[-L, L, 2 * L]} intensity={1.6} />
+              <directionalLight position={[L, -2 * L, L]} intensity={0.5} />
+              {/* A soft light from below, so the glue face and the pin holes can be seen. */}
+              <directionalLight position={[-0.3 * L, -0.5 * L, -L]} intensity={0.9} />
+              <Board geometry={board.geometry} />
+              {board.holes && <HoleFaces geometry={board.holes} />}
+              {showStrings && <Strings params={params} geometry={geometry} />}
+              <OrbitControls target={target} makeDefault />
+              <CameraReset signal={resets} position={camera} target={target} />
+              <GizmoHelper alignment="bottom-right" margin={[60, 60]}>
+                <GizmoViewport axisColors={['#c0392b', '#27ae60', '#2c6fbb']} labelColor="#fff" />
+              </GizmoHelper>
+            </Canvas>
+          </div>
         </div>
       </ErrorBoundary>
     </div>

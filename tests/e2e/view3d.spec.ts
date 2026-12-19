@@ -40,6 +40,46 @@ test('3D view renders the fretboard with WebGL', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+/** The rendered image of a canvas, to compare camera positions. */
+async function snapshot(page: Page, testId: string): Promise<string> {
+  return page.evaluate(
+    (id) => document.querySelector<HTMLCanvasElement>(`[data-testid="${id}"] canvas`)!.toDataURL(),
+    testId,
+  );
+}
+
+for (const [tab, testId] of [
+  ['3D view', 'view-3d'],
+  ['CAM', 'cam-view'],
+] as const) {
+  test(`reset view puts the camera of the ${tab} back`, async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('tab', { name: tab }).click();
+    const view = page.getByTestId(testId);
+    await expect(view).toHaveAttribute('data-ready', 'true');
+    // Wait until the first image is stable.
+    let start = '';
+    await expect
+      .poll(async () => {
+        const now = await snapshot(page, testId);
+        const same = now === start;
+        start = now;
+        return same;
+      })
+      .toBe(true);
+
+    const box = (await view.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 150, box.y + box.height / 2 + 40, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(() => snapshot(page, testId)).not.toBe(start);
+
+    await page.getByRole('button', { name: 'Reset view' }).click();
+    await expect.poll(() => snapshot(page, testId)).toBe(start);
+  });
+}
+
 test('3D view follows parameter changes', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('tab', { name: '3D view' }).click();

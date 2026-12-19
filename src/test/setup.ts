@@ -31,11 +31,13 @@ vi.mock('../ui/CamScene', () => ({
     cursor: number;
     visibleOps: string[];
     head: { segment: number; position: number[] } | null;
+    resetSignal?: number;
   }) =>
     createElement('div', {
       'data-testid': 'cam-scene-stub',
       'data-cursor': props.cursor,
       'data-head': props.head ? props.head.position.map((v) => v.toFixed(3)).join(',') : '',
       'data-ops': props.visibleOps.join(','),
+      'data-resets': props.resetSignal ?? 0,
     }),
 }));

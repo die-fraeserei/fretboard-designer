@@ -387,6 +387,34 @@ input.switch:focus-visible {
   border-radius: 6px;
   overflow: hidden;
 }
+.canvas-frame {
+  position: relative;
+}
+/* "Reset view" in the top-right corner of the 3D and CAM views (iteration 20). */
+.reset-view {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #555;
+  cursor: pointer;
+}
+.reset-view:hover {
+  background: #f1ede6;
+}
+.reset-view .icon {
+  width: 16px;
+  height: 16px;
+}
 .view-3d .field.checkbox {
   margin: 0.5rem 0;
 }

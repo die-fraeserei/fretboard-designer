@@ -43,6 +43,14 @@ test('CAM tab shows the toolpaths of both setups', async ({ page }) => {
   expect(drawn).toBeLessThan(total);
   await expect(listing.locator('[aria-current="true"]')).toHaveText(/T1 M6$/);
 
+  // Clearing an operation takes it out of the simulation: fewer segments, less time.
+  await page.getByRole('button', { name: 'To the end' }).click();
+  await page.getByRole('checkbox', { name: /B1 Planer/ }).uncheck();
+  await expect
+    .poll(async () => Number(await view.getAttribute('data-total-segments')))
+    .toBeLessThan(total);
+  expect(Number(await slider.getAttribute('max'))).toBeLessThan(seconds);
+
   // Frontside: the fret slot program with 20 slots.
   await page.getByRole('radio', { name: 'Frontside (F1–F7)' }).check();
   await expect(listing.getByText('(Fret 20)')).toHaveCount(1);

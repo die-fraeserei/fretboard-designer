@@ -250,3 +250,21 @@ export function formatDuration(minutes: number): string {
   const s = String(total % 60).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
+
+/**
+ * The segments of the selected operations only, with the program time recounted (iteration 20):
+ * the simulation skips the operations that are switched off in the browser.
+ */
+export function segmentsOfOperations(
+  segments: PreviewSegment[],
+  ops: readonly string[],
+): PreviewSegment[] {
+  const keep = new Set(ops);
+  let end = 0;
+  return segments
+    .filter((s) => keep.has(s.op))
+    .map((s) => {
+      end += s.seconds;
+      return { ...s, end };
+    });
+}

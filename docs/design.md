@@ -87,9 +87,13 @@ As a result, almost all correctness can be verified with fast unit tests without
     (`fretMeasures`). In the right half of the view the card opens to the left.
 - **3D view** (`ui/View3D.tsx`, iteration 3):
   - Uses React Three Fiber and drei. It is **lazy-loaded** (`React.lazy`), so three.js (≈ 260 kB gzip) is only downloaded when the "3D view" tab is opened.
-  - The scene uses the board coordinates directly, with `camera.up = +Z`.
+  - The scene uses the board coordinates directly, with `camera.up = +Z`. The camera starts in a three-quarter view
+    from the bass side at the body end, so the nut lies in the far right corner, as in the CAM view (iteration 20;
+    before, the view looked from the treble side at the nut). The lights turn with it.
   - Smooth shading on the radius and hard edges at slots and sides come from `toCreasedNormals` (30°).
   - Orbit controls, an axis gizmo (X red, Y green, Z blue) and optional outer strings.
+  - A **reset view** button (a house icon) in the top-right corner puts the camera back to its start position and
+    target (iteration 20). The CAM scene has the same button (§8.9); both use `ui/ViewReset.tsx`.
   - If WebGL is missing, the view shows a message instead; an error boundary catches rendering errors.
   - `preserveDrawingBuffer` is on, so the E2E test (and later an image export) can read the pixels.
 - **Testing the 3D view:**
@@ -783,7 +787,7 @@ differ, and the schema rejects stock to leave on operations that are not marked 
 | --- | ------------------- | ----------------- | ------------------------------- | --- | ----- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- | ---------------------- |
 | B1  | Fretboard Backside  | Planer            | face                            | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Faces the glue side flat across the whole stock, down to the facing target (§8.6).                                                          | stock top → facing target (§8.6)                     | ≤ 1 + finishing 0.5 (`material` in cam.json) | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
 | B2  | Fretboard Backside  | Index Pins        | drill                           | 1   | 24000 | – / 1000 / –                  | Drills the index pin holes (tool Ø = pin Ø) with a plain drilling cycle.                                                                    | hole top → pin hole depth (`indexPins.depthInBoard`) | one level                                    | –                            | –                                                                   | 0 / 0                  |
-| B3  | Fretboard Backside  | Rough Contour     | 2D contour (roughing)           | 1   | 24000 | 1500 / 500 / 1500             | Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours.                                    | stock top → fixture top (Z 0)                        | one level                                    | –                            | profile ramp 2°, ≤ 3 per ramp                                       | 3 / 0                  |
+| B3  | Fretboard Backside  | Rough Contour     | 2D contour (roughing)           | 1   | 24000 | 2000 / 500 / 2000             | Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours.                                    | stock top → fixture top (Z 0)                        | one level                                    | –                            | profile ramp 2°, ≤ 3 per ramp                                       | 3 / 0                  |
 | F1a | Fretboard Frontside | Face Front        | face (flat boards only)         | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Flat boards: faces the playing surface down to the edge thickness, removing the backside allowance.                                         | stock top → surface                                  | ≤ 0.5, even levels                           | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
 | F1b | Fretboard Frontside | Fretboard Radius  | parallel (radiused boards only) | 9   | 24000 | 2000 / 500 / 1000             | Radiused boards: machines the radius (or compound radius) with parallel passes, removing the backside allowance.                            | stock top → surface                                  | one level                                    | 0.75, passes along Y, zigzag | lead arcs R 0.8; tool centre within the outline + 1.5               | 0 / 0                  |
 | F2  | Fretboard Frontside | Fret Slots        | slot                            | 18  | 24000 | 1000 / 333 / 1000             | Cuts the fret slots at constant depth below the radiused surface; blind slots stop at the binding.                                          | surface → slot depth below the surface               | ≤ 0.5                                        | –                            | profile ramp 2°, ≤ 0.75 per ramp; retract 1; feed height 0.5        | 0 / 0                  |
@@ -894,7 +898,8 @@ The **CAM** tab (next to Top view and 3D view) previews the programs of one setu
     upside down, with its glue face at the faced thickness; on the backside also the blank (stock rectangle × blank
     thickness);
   - toolpaths coloured per operation, cuts solid and rapids dashed; the tool as a cylinder of its diameter at the
-    current position.
+    current position;
+  - a **reset view** button in the top-right corner of the scene (iteration 20), as in the 3D view (§3.1).
 - **Layout** (`ui/CamPanel.tsx`, redesigned in iteration 12, mockup variant 2): three columns.
   - **Browser** on the left, like the browser in Fusion: a tree with the setups as level-1 nodes. A radio button
     selects the setup shown (one at a time); a twisty expands or collapses it. The operations are its children, with
@@ -909,6 +914,10 @@ The **CAM** tab (next to Top view and 3D view) previews the programs of one setu
     250×, 500×; default 25×). The tool moves smoothly along the segment in progress, which is drawn up to the tool.
     The scrubber is over time; the step buttons go from segment end to segment end. `preview.ts` gives every segment
     its `seconds` and cumulative `end`; `playbackAt` finds the segment and the tool position at a time.
+  - **Only the selected operations are simulated** (iteration 20): `segmentsOfOperations` keeps the segments of the
+    checked operations and recounts `end`, so the total time, the scrubber, stepping and playback skip the cleared
+    ones. The G-code listing and the statistics still show the whole program; clicking a line of a cleared operation
+    moves to the last simulated segment before it.
   - On the right, the tabs **G-code (mm)** and **Statistics**. The listing highlights the line of the current segment
     and follows playback; clicking a line moves the playback position there.
   - Below 1100 px the three columns stack.
@@ -1186,7 +1195,7 @@ npm run build && npm run preview
 | 17  | CAM: simulation at real feedrate, configurable max feedrates                                                                                  | done   |
 | 18  | UI polish II: radius in the profiles, top-view measures, Display panel style, standard and advanced parameters, preset wording and versioning | done   |
 | 19  | Index pins: none, default, pairs at frets, free positions; pin depth; bottom view and 3D holes                                                | done   |
-| 20  | UI polish III: head-end detail, black profile names, bold 12th fret, own scrolling of the panel, stacked profiles on phones, thickness range  | done   |
+| 20  | UI polish III: head-end detail, profile names, 12th fret, scrolling, phone profiles, thickness range, 3D orientation, reset view, simulation  | done   |
 | 21  | Vacuum clamping without index pins                                                                                                            | next   |
 | 22  | Side dots (separate CAM setup)                                                                                                                | open   |
 | 23  | Dot inlays and complex inlay positioning                                                                                                      | open   |
@@ -1330,6 +1339,12 @@ before the vacuum clamping (the later iterations moved up by one), from the Back
 - **Phones:** the three profiles stack below 640 px.
 - **Edge thickness:** 3.5 … 20 mm, configurable in `limits.json` (`minThickness`, `maxThickness`).
 
+Follow-up on 2026-12-19, from the Backlog list (before iteration 21):
+
+- **3D view orientation:** turned by 180° about Z, so the nut lies in the far right corner as in the CAM view.
+- **Reset view** button in the 3D view and the CAM scene (top-right corner, house icon).
+- **CAM simulation:** only the checked operations are simulated (time, scrubber, stepping, playback).
+
 #### Iteration 21: vacuum clamping without index pins
 
 - A variant for pure vacuum clamping: backside facing only, no backside contour and no index pins.
@@ -1429,6 +1444,10 @@ before the vacuum clamping (the later iterations moved up by one), from the Back
 ## Backlog
 
 - [ ] Fix problems with blank sizes and index pins (9mm target)
+- [x] Change orientation of fretboard in 3D View: nut in far right corner (same as CAM view)
+- [x] Add a "reset view" button in CAM view
+- [x] Add a "reset view" button in 3D view
+- [x] Fix CAM simulation to only simulation selected operations
 - [x] Use black color for Profile headers "Nut", "12th fret", "Board end"
 - [x] Scroll only the parameters panel, not the center view
 - [x] Thickness at edge should be validated for a 3.5 to 20mm range
@@ -1439,3 +1458,4 @@ before the vacuum clamping (the later iterations moved up by one), from the Back
 - [x] display of profiles in mobile view
 - [ ] introduce a pricing model
 - [ ] allow to change between constant edge height and constant crown height
+- [ ] improve CAM strategy for final contour: do "both ways" by going from left side to right side

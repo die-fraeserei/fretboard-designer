@@ -129,6 +129,7 @@
     "noWebGL": "Dein Browser unterstützt kein WebGL, daher ist die 3D-Ansicht nicht verfügbar.",
     "error3d": "Die 3D-Ansicht konnte nicht angezeigt werden.",
     "showStrings": "Saiten anzeigen",
+    "resetView": "Ansicht zurücksetzen",
     "canvasLabel": "Interaktive 3D-Ansicht des Griffbretts. Ziehen zum Drehen, Scrollen zum Zoomen, mit rechter Maustaste ziehen zum Verschieben.",
     "fretLabel": "Bund {{n}}",
     "zeroFretLabel": "Nullbund (0)"
@@ -221,7 +222,7 @@
     },
     "hint": "Die Vorschau zeigt den ausgegebenen G-Code (in mm) in Maschinenkoordinaten: X0 Y0 ist die Ecke der Vorrichtung, Z0 ihre Oberseite. Die Zeiten folgen den Vorschüben (begrenzt auf den maximalen Arbeitsvorschub der Maschine von {{max}}) und einem Eilgang von {{rapid}}, ohne Beschleunigung und Werkzeugwechsel; sie sind also Untergrenzen. Die Wiedergabe läuft in dieser Zeit mal dem Geschwindigkeitsfaktor.",
     "fixture": "Vorrichtung: {{name}} ({{size}})",
-    "browser": "Browser",
+    "browser": "Operationen",
     "showOperations": "Operationen von {{setup}}",
     "unavailable": "Nicht verfügbar, siehe Aufspannung.",
     "playback": "Wiedergabe",

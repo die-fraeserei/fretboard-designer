@@ -45,6 +45,32 @@ describe('CamPanel', () => {
     expect((await scene()).dataset.ops).toBe('B1,B3');
   });
 
+  it('simulates only the selected operations', async () => {
+    renderPanel();
+    const slider = screen.getByRole('slider', { name: 'Toolpath progress' });
+    const allSeconds = Number(slider.getAttribute('max'));
+    const allSegments = Number((await scene()).dataset.cursor);
+    await userEvent.click(screen.getByRole('checkbox', { name: /B1 Planer/ }));
+    // Without the planer the program time and the toolpath are shorter; the listing stays whole.
+    expect(Number(slider.getAttribute('max'))).toBeLessThan(allSeconds);
+    expect(Number((await scene()).dataset.cursor)).toBeLessThan(allSegments);
+    await userEvent.click(screen.getByRole('button', { name: 'Back to start' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Step forward' }));
+    // The first move of the simulation belongs to B2: its line comes after the planer's.
+    const line = Number(currentLine()!.querySelector('.line-number')!.textContent);
+    const b2 = within(listing())
+      .getAllByRole('listitem')
+      .findIndex((li) => /\(B2 Index Pins\)$/.test(li.textContent ?? ''));
+    expect(line).toBeGreaterThan(b2 + 1);
+  });
+
+  it('resets the camera with the reset view button', async () => {
+    renderPanel();
+    expect((await scene()).dataset.resets).toBe('0');
+    await userEvent.click(screen.getByRole('button', { name: 'Reset view' }));
+    expect((await scene()).dataset.resets).toBe('1');
+  });
+
   it('scrubs the playback position over the machining time and highlights the G-code line', async () => {
     renderPanel();
     const slider = screen.getByRole('slider', { name: 'Toolpath progress' });
@@ -148,7 +174,7 @@ describe('CamPanel', () => {
 
   it('lists both setups in the browser; only the selected one can be edited', async () => {
     renderPanel();
-    const browser = screen.getByRole('navigation', { name: 'Browser' });
+    const browser = screen.getByRole('navigation', { name: 'Operations' });
     const front = within(browser).getByRole('button', { name: 'Operations of Frontside (F1–F7)' });
     expect(front).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(front);

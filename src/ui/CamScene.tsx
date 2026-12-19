@@ -16,6 +16,7 @@ import type { CamPreview, PreviewSegment, Vec3 } from '../core/cam/preview';
 import type { FretboardParams } from '../core/params';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
 import { hasWebGL } from './webgl';
+import { CameraReset } from './ViewReset';
 
 export interface CamSceneProps {
   params: FretboardParams;
@@ -27,6 +28,8 @@ export interface CamSceneProps {
   cursor: number;
   /** The tool: on segment `segment`, at `position` (interpolated during playback); none at the start. */
   head: { segment: number; position: Vec3 } | null;
+  /** Counts the clicks on "reset view": each one puts the camera back (iteration 20). */
+  resetSignal?: number;
 }
 
 interface PathBuffer {
@@ -147,7 +150,15 @@ function useBoard(params: FretboardParams) {
  * 3D toolpath view in machine coordinates (X, Y, Z = up): fixture, WCS origin, board placed for
  * the setup, and the toolpaths of the posted G-code. Cuts are solid, rapids dashed.
  */
-export function CamScene({ params, preview, visibleOps, colors, cursor, head }: CamSceneProps) {
+export function CamScene({
+  params,
+  preview,
+  visibleOps,
+  colors,
+  cursor,
+  head,
+  resetSignal = 0,
+}: CamSceneProps) {
   const { t } = useTranslation();
   const [webgl] = useState(hasWebGL);
   const [ready, setReady] = useState(false);
@@ -182,6 +193,8 @@ export function CamScene({ params, preview, visibleOps, colors, cursor, head }: 
   // The segment in progress is drawn up to the tool.
   const partial = head && current && head.segment >= cursor && visibleOps.includes(current.op);
   const { sizeX, sizeY, sizeZ } = preview.fixture;
+  const cameraStart: [number, number, number] = [sizeX / 2 + 420, -380, 460];
+  const target: [number, number, number] = [sizeX / 2, sizeY / 2, 0];
   const drawn = paths
     .filter((p) => visibleOps.includes(p.id))
     .reduce((n, p) => n + countBelow(p.cut.order, cursor) + countBelow(p.rapid.order, cursor), 0);
@@ -210,7 +223,7 @@ export function CamScene({ params, preview, visibleOps, colors, cursor, head }: 
           fov: 35,
           near: 1,
           far: 10_000,
-          position: [sizeX / 2 + 420, -380, 460],
+          position: cameraStart,
         }}
         gl={{ preserveDrawingBuffer: true, antialias: true }}
         onCreated={() => setReady(true)}
@@ -264,7 +277,8 @@ export function CamScene({ params, preview, visibleOps, colors, cursor, head }: 
             <meshStandardMaterial color="#7a7f87" metalness={0.6} transparent opacity={0.8} />
           </mesh>
         )}
-        <OrbitControls target={[sizeX / 2, sizeY / 2, 0]} makeDefault />
+        <OrbitControls target={target} makeDefault />
+        <CameraReset signal={resetSignal} position={cameraStart} target={target} />
       </Canvas>
     </div>
   );
