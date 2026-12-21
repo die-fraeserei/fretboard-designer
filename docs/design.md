@@ -1443,6 +1443,7 @@ Follow-up on 2026-12-19, from the Backlog list (before iteration 21):
 
 ## Backlog
 
+- [ ] when hovering over the index pins in the bottom view, there should be a tooltip with explanation and measures (e.g. depth)
 - [ ] Fix problems with blank sizes and index pins (9mm target)
 - [x] Change orientation of fretboard in 3D View: nut in far right corner (same as CAM view)
 - [x] Add a "reset view" button in CAM view
