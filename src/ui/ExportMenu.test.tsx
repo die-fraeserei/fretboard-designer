@@ -112,6 +112,30 @@ describe('ExportMenu G-code', () => {
     expect(data).toContain('T18 M6');
   });
 
+  it('switches the G-code to the Hammer HNC: a .zip with one .cnc file per tool', async () => {
+    const spy = spyDownload();
+    renderMenu();
+    await openMenu();
+    const machine = screen.getByRole('group', { name: 'Machine' });
+    expect(within(machine).getByRole('menuitemradio', { name: 'MASSO' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await userEvent.click(within(machine).getByRole('menuitemradio', { name: 'Hammer HNC' }));
+    expect(screen.getByRole('group', { name: 'G-code (Hammer HNC)' })).toBeInTheDocument();
+    expect(item('Backside (B1–B3)')).toHaveTextContent('.zip');
+    expect(screen.getByText(/One \.cnc file per tool/)).toBeInTheDocument();
+    await userEvent.click(item('Backside (B1–B3)'));
+    const [name, data, mime] = spy.mock.calls[0]!;
+    expect(name).toBe('fretboard-steel-645mm-backside-hammer.zip');
+    expect(mime).toBe('application/zip');
+    const text = new TextDecoder().decode(data as Uint8Array);
+    expect(text).toContain('1-1-fretboard-backside-25mm-face-mill.cnc');
+    expect(text).toContain('1-2-fretboard-backside-6mm-flat-end-mill.cnc');
+    expect(text).toContain('N25 T22 M6');
+    expect(text).toContain('G0 G43 Z');
+  });
+
   it('keeps the menu open and shows CAM issues instead of downloading', async () => {
     const spy = spyDownload();
     renderMenu({ ...steel, fretSlotWidth: 0.5 });

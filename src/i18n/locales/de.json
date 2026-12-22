@@ -159,14 +159,21 @@
   "export": {
     "title": "Export",
     "unit": "Export-Einheit",
+    "machine": "Maschine",
+    "machines": {
+      "masso": "MASSO",
+      "hammer": "Hammer HNC"
+    },
     "dxf": "DXF – Draufsicht (2D)",
     "stl": "STL – 3D-Netz",
     "gcodeHint": "G-Code für eine MASSO-Steuerung, in der Export-Einheit, Nullpunkt G54 auf der Griffbrett-Vorrichtung. Rückseite: Rohling mit der Leimfläche nach oben; plant die Leimfläche, bohrt die Indexstift-Löcher und schruppt die Kontur. Dann das Griffbrett um die Mittellinie wenden, auf die Indexstifte setzen und das Programm für die Vorderseite fahren: Oberfläche (Planfräser bei flachen, Kugelfräser bei gewölbten Griffbrettern), Bundschlitze und die Außenkonturen. Die Konturen fräsen bis in die Vorrichtung durch, daher das Griffbrett vorher sichern (Stifte, Klebeband). Die Aufspannung steht als Kommentar am Anfang jeder Datei. Jedes Programm vor dem Fräsen in einem Simulator oder mit einem Luftschnitt prüfen.",
+    "gcodeHintHammer": "G-Code für eine Felder Hammer HNC (Eding CNC), wie der Fusion-Postprozessor „Felder Hammer HNC“: eine .cnc-Datei pro Werkzeug, gebündelt in einer .zip, in Bearbeitungsreihenfolge nummeriert (1-… Rückseite, 2-… Vorderseite). Nullpunkt G54 auf der Griffbrett-Vorrichtung, Werkzeuglängenkorrektur G43. Sichere Rückzüge auf die Sicherheitshöhe (kein G28): vor dem Start jeder Datei Z hochfahren. Zwischen den Dateien für Rück- und Vorderseite das Griffbrett wie bei MASSO wenden. Die Aufspannung steht als Kommentar am Anfang jeder Datei. Jedes Programm vor dem Fräsen in einem Simulator oder mit einem Luftschnitt prüfen.",
     "gcodeBack": "Rückseite (B1–B3)",
     "gcodeFront": "Vorderseite (F1–F7)",
     "cad": "CAD",
-    "gcode": "G-Code (MASSO)",
+    "gcode": "G-Code ({{machine}})",
     "gcodeNote": "Die Aufspannung steht am Anfang jeder G-Code-Datei. Das Griffbrett vor den Konturen sichern und jedes Programm im Simulator oder mit einem Luftschnitt prüfen.",
+    "gcodeNoteHammer": "Eine .cnc-Datei pro Werkzeug, in einer .zip; die Aufspannung steht am Anfang jeder Datei. Das Griffbrett vor den Konturen sichern und jedes Programm im Simulator oder mit einem Luftschnitt prüfen.",
     "invalid": "Zum Exportieren die Parameter korrigieren.",
     "dxfHint": "DXF: Draufsicht mit den Layern OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (Indexstift-Bohrungen, z. B. zum Bohren des Halses) (AutoCAD R12). Ursprung: Mittellinie am Sattel.",
     "stlHint": "STL: geschlossenes 3D-Netz des Griffbretts mit Schlitzen und Passstift-Bohrungen. Ursprung: Mittellinie am Sattel.",

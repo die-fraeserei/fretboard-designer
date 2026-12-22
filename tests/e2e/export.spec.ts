@@ -107,6 +107,33 @@ test('G-code downloads: backside and frontside MASSO programs', async ({ page })
   expect(front.text.trimEnd().endsWith('M30')).toBe(true);
 });
 
+test('G-code for the Hammer HNC: a zip with one .cnc file per tool', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Fretboard type', { exact: true }).selectOption('steel');
+  await page.getByRole('banner').getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitemradio', { name: 'Hammer HNC' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Frontside (F1–F7)' })).toContainText('.zip');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Frontside (F1–F7)' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('fretboard-steel-645mm-frontside-hammer.zip');
+  const zip = await readFile((await download.path())!);
+  // Stored entries: the local headers start with "PK\x03\x04", names and texts are plain bytes.
+  expect(zip.subarray(0, 4).toString('latin1')).toBe('PK\x03\x04');
+  const text = zip.toString('utf8');
+  for (const name of [
+    '2-1-fretboard-frontside-8mm-ball-end-mill.cnc',
+    '2-2-fretboard-frontside-0-6mm-flat-end-mill.cnc',
+    '2-3-fretboard-frontside-6mm-flat-end-mill.cnc',
+  ]) {
+    expect(text).toContain(name);
+  }
+  expect(text).toContain('N25 T18 M6\nN30 S24000 M3\nN35 G17 G90 G94\nN40 G54\n');
+  expect(text.match(/\(F2 Fret Slots\)/g)).toHaveLength(1);
+  expect(text).not.toContain('G28');
+});
+
 test('downloads the current parameters as a preset file', async ({ page }) => {
   await page.goto('./');
   await page.getByLabel('Fretboard type', { exact: true }).selectOption('steel');

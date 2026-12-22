@@ -1,8 +1,9 @@
 /**
- * Minimal G-code interpreter for tests and (later) toolpath previews. It understands the subset
- * the MASSO post emits: modal G0/G1, G90/G91, G20/G21, G28 (with G91: move the given axes to
- * machine home), T/M6, S/M3/M5, F, and parenthesised comments. Positions are reported in mm in
- * the work coordinate system; machine home is represented as +Infinity.
+ * Minimal G-code interpreter for tests and toolpath previews. It understands the subset the MASSO
+ * and Hammer posts emit: modal G0/G1, G90/G91, G20/G21, G28 (with G91: move the given axes to
+ * machine home), G43 (tool length compensation, no effect here), T/M6, S/M3/M5, F, parenthesised
+ * comments, `%` lines and `N` sequence numbers (iteration 21). Positions are reported in mm in the
+ * work coordinate system; machine home and the unknown start position are +Infinity.
  */
 export interface SimPoint {
   x: number;
@@ -52,8 +53,9 @@ export function simulateGcode(text: string): SimResult {
     const code = raw
       .replace(/\([^)]*\)/g, '')
       .trim()
-      .toUpperCase();
-    if (!code) return;
+      .toUpperCase()
+      .replace(/^N\d+\s*/, '');
+    if (!code || code === '%') return;
     if (ended) errors.push(`line ${line}: code after M30`);
     const words = code.split(/\s+/).map((w) => {
       const m = /^([A-Z])(-?\d*\.?\d*)$/.exec(w);

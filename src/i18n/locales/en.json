@@ -159,14 +159,21 @@
   "export": {
     "title": "Export",
     "unit": "Export unit",
+    "machine": "Machine",
+    "machines": {
+      "masso": "MASSO",
+      "hammer": "Hammer HNC"
+    },
     "dxf": "DXF – top view (2D)",
     "stl": "STL – 3D mesh",
     "gcodeHint": "G-code for a MASSO controller, in the export unit, work offset G54 on the fretboard fixture. Backside: blank glue face up; faces the glue side, drills the index pin holes and roughs the outline. Then flip the board about its centerline onto the index pins and run the frontside program: surfacing (face mill on flat boards, ball end mill on radiused ones), fret slots and the outline contours, which cut through to the fixture, so secure the board (pins, tape) before them. The setup is repeated as comments at the top of each file. Check each program in a simulator or with an air cut before machining.",
+    "gcodeHintHammer": "G-code for a Felder Hammer HNC (Eding CNC), like the Fusion post \"Felder Hammer HNC\": one .cnc file per tool, bundled in a .zip, numbered in machining order (1-… backside, 2-… frontside). Work offset G54 on the fretboard fixture, tool length compensation G43. Safe retracts at the clearance height (no G28): raise Z before starting each file. Flip the board between the backside and frontside files as with MASSO. The setup is repeated as comments at the top of each file. Check each program in a simulator or with an air cut before machining.",
     "gcodeBack": "Backside (B1–B3)",
     "gcodeFront": "Frontside (F1–F7)",
     "cad": "CAD",
-    "gcode": "G-code (MASSO)",
+    "gcode": "G-code ({{machine}})",
     "gcodeNote": "Setup notes are at the top of each G-code file. Secure the board before the contours and check each program with a simulator or an air cut.",
+    "gcodeNoteHammer": "One .cnc file per tool, in a .zip; setup notes at the top of each file. Secure the board before the contours and check each program with a simulator or an air cut.",
     "invalid": "Fix the parameters to export.",
     "dxfHint": "DXF: top view with layers OUTLINE, SLOTS, SLOT_CENTERLINES, CENTERLINE, STRINGS, LABELS, PINS (index pin holes, e.g. for drilling the neck) (AutoCAD R12). Origin: centerline at the nut.",
     "stlHint": "STL: closed 3D mesh of the board including slots and index pin holes. Origin: centerline at the nut.",

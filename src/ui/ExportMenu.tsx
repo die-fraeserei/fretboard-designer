@@ -4,9 +4,11 @@ import type { FretboardResult } from '../core/fretboard';
 import { fixturePinsToDxf, fretboardToDxf } from '../core/export/dxf';
 import { boardPins, meshHoles } from '../core/pins';
 import { exportFilename } from '../core/export/filename';
+import { createZip } from '../core/export/zip';
 import { meshToBinaryStl } from '../core/export/stl';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
 import { buildBacksideProgram, buildFrontsideProgram, type CamResult } from '../core/cam/job';
+import { hammerFiles } from '../core/cam/post/hammer';
 import { postMasso } from '../core/cam/post/masso';
 import type { CamIssue } from '../core/cam/toolpath';
 import type { LengthUnit } from '../core/units';
@@ -18,6 +20,9 @@ import { useMenu } from './useMenu';
 import { useDisplayStore } from '../state/displayStore';
 
 const UNITS: LengthUnit[] = ['mm', 'in'];
+/** G-code dialects (iteration 21): MASSO, or the Felder Hammer HNC with its Eding CNC control. */
+const MACHINES = ['masso', 'hammer'] as const;
+type Machine = (typeof MACHINES)[number];
 
 interface ExportMenuProps {
   result: FretboardResult;
@@ -26,8 +31,9 @@ interface ExportMenuProps {
 }
 
 /**
- * "Export" dropdown in the header (docs/design.md §3.2): the export unit, then the CAD files, the
- * G-code programs and the current parameters as a preset (iteration 13). Files are generated on click, entirely in the browser. A
+ * "Export" dropdown in the header (docs/design.md §3.2): the export unit and the machine, then the
+ * CAD files, the G-code programs and the current parameters as a preset (iteration 13). For the
+ * Hammer HNC each side is a .zip with one .cnc file per tool (iteration 21). Files are generated on click, entirely in the browser. A
  * G-code export that fails keeps the menu open and shows why.
  */
 export function ExportMenu({ result, unit }: ExportMenuProps) {
@@ -47,6 +53,7 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
     setDisplayUnit(unit);
     setExportUnit(unit);
   }
+  const [machine, setMachine] = useState<Machine>('masso');
   const [camIssues, setCamIssues] = useState<CamIssue[]>([]);
   const [presetOpen, setPresetOpen] = useState(false);
 
@@ -93,7 +100,7 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
     );
     done();
   };
-  const exportGcode = (builder: typeof buildBacksideProgram, suffix: string) => {
+  const exportGcode = (builder: typeof buildBacksideProgram, side: 'back' | 'front') => {
     const built: CamResult =
       job.issues.length > 0
         ? { ok: false, issues: job.issues }
@@ -102,13 +109,25 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
       setCamIssues(built.issues);
       return;
     }
-    downloadFile(
-      exportFilename(params, exportUnit, 'nc', suffix),
-      postMasso(built.program, exportUnit),
-      'text/plain',
-    );
+    const suffix = side === 'back' ? 'backside' : 'frontside';
+    if (machine === 'hammer') {
+      const files = hammerFiles(built.program, side, exportUnit);
+      downloadFile(
+        exportFilename(params, exportUnit, 'zip', `${suffix}-hammer`),
+        createZip(files.map((f) => ({ name: f.name, data: f.text }))),
+        'application/zip',
+      );
+    } else {
+      downloadFile(
+        exportFilename(params, exportUnit, 'nc', suffix),
+        postMasso(built.program, exportUnit),
+        'text/plain',
+      );
+    }
     done();
   };
+  const gcodeExt = machine === 'hammer' ? '.zip' : '.nc';
+  const gcodeHint = t(machine === 'hammer' ? 'export.gcodeHintHammer' : 'export.gcodeHint');
 
   const item = (label: string, ext: string, hint: string, onClick: () => void) => (
     <button type="button" role="menuitem" tabIndex={-1} title={hint} onClick={onClick}>
@@ -147,6 +166,23 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
               ))}
             </span>
           </div>
+          <div className="menu-unit" role="group" aria-label={t('export.machine')}>
+            <span aria-hidden="true">{t('export.machine')}</span>
+            <span className="segmented">
+              {MACHINES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={machine === m}
+                  tabIndex={-1}
+                  onClick={() => setMachine(m)}
+                >
+                  {t(`export.machines.${m}`)}
+                </button>
+              ))}
+            </span>
+          </div>
           <div role="group" aria-labelledby="export-cad">
             <div className="menu-group" id="export-cad">
               {t('export.cad')}
@@ -158,13 +194,13 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
           </div>
           <div role="group" aria-labelledby="export-gcode">
             <div className="menu-group" id="export-gcode">
-              {t('export.gcode')}
+              {t('export.gcode', { machine: t(`export.machines.${machine}`) })}
             </div>
-            {item(t('export.gcodeBack'), '.nc', t('export.gcodeHint'), () =>
-              exportGcode(buildBacksideProgram, 'backside'),
+            {item(t('export.gcodeBack'), gcodeExt, gcodeHint, () =>
+              exportGcode(buildBacksideProgram, 'back'),
             )}
-            {item(t('export.gcodeFront'), '.nc', t('export.gcodeHint'), () =>
-              exportGcode(buildFrontsideProgram, 'frontside'),
+            {item(t('export.gcodeFront'), gcodeExt, gcodeHint, () =>
+              exportGcode(buildFrontsideProgram, 'front'),
             )}
           </div>
           <div role="group" aria-labelledby="export-design">
@@ -176,7 +212,9 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
               setPresetOpen(true);
             })}
           </div>
-          <p className="menu-note">{t('export.gcodeNote')}</p>
+          <p className="menu-note">
+            {t(machine === 'hammer' ? 'export.gcodeNoteHammer' : 'export.gcodeNote')}
+          </p>
           {camIssues.length > 0 && (
             <div role="alert" className="issues">
               <p>{t('cam.title')}</p>

@@ -14,7 +14,8 @@ removed". It provides:
 - a UI in English, prepared for German and other languages
 - a 2D and 3D preview
 - exports to CAD formats: DXF, STL (and STEP later)
-- G-code (`.nc`) generated directly for a **MASSO** CNC controller, for a two-sided machining job
+- G-code generated directly for a **MASSO** CNC controller (`.nc`) or a **Felder Hammer HNC** with an Eding CNC control
+  (one `.cnc` file per tool, in a `.zip`; iteration 21), for a two-sided machining job
 
 ## 2. Tech stack
 
@@ -41,8 +42,8 @@ src/
     units.ts   mm <-> inch, formatting
     geometry/  frets, outline, strings, surface (radius), slots
     mesh/      triangle mesh of the board (shared by the 3D view and STL export)
-    export/    dxf.ts, stl.ts
-    cam/       job, operations, toolpath IR, MASSO post-processor, G-code simulator (§8.1)
+    export/    dxf.ts, stl.ts, zip.ts
+    cam/       job, operations, toolpath IR, MASSO and Hammer HNC post-processors, G-code simulator (§8.1)
   config/      CAM configuration: fixture, stock, material (cam.json) and strategy (cam-strategy.json)
   state/       zustand store (params, unit, language, CAM job settings), persistence
   i18n/        i18next setup, locales/*.json
@@ -57,6 +58,7 @@ params ──► core/geometry ──► 2D SVG view
                         ├──► core/mesh ──► 3D view / STL
                         ├──► core/export/dxf
                         └──► core/cam ops ──► toolpath IR ──► MASSO post ──► .nc
+                                                              └──► Hammer post ──► .cnc per tool ──► .zip
 ```
 
 As a result, almost all correctness can be verified with fast unit tests without a browser.
@@ -227,9 +229,13 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
   language and share buttons. Its menu (shared behaviour in `ui/useMenu.ts`) has:
   - the export unit as a segmented `menuitemradio` pair at the top. It follows the display unit until it is changed in
     the menu, and resets when the display unit changes. Choosing it keeps the menu open.
-  - the groups CAD (DXF – top view, STL – 3D mesh), G-code (MASSO) (backside, frontside) and Design (Preset (JSON),
+  - below it, the **machine** (iteration 21, mockup variant A): a second segmented row "Machine" with MASSO and Hammer
+    HNC (MASSO by default, kept while the page is open). The G-code group title ("G-code (Hammer HNC)"), the extensions
+    (`.nc` or `.zip`), the tooltips and the safety note follow it.
+  - the groups CAD (DXF – top view, STL – 3D mesh), G-code (backside, frontside) and Design (Preset (JSON),
     §5), each item with its file extension and its description as a tooltip;
-  - a short safety note (setup notes in the file, secure the board, air cut).
+  - a short safety note (setup notes in the file, secure the board, air cut; for the Hammer HNC also: one `.cnc` file
+    per tool, in a `.zip`).
   - A G-code export that fails keeps the menu open and lists the CAM issues in it. While the design is invalid, the
     button is disabled.
 - **Template select** (iteration 18): the preset select is labelled "Fretboard type" / "Griffbrett-Vorlage", in a
@@ -541,7 +547,8 @@ the three profiles stack; each profile measures its own width.
 
 All exports are generated in the browser on click, from the same validated geometry as the views. Each export uses its own unit (mm or inch). It starts as the display unit but can be changed in the Export menu (§3.2). Coordinates are board coordinates (§4.2): the origin is on the centerline at the nut, X is the width and Y the length. The DXF and the later G-code share this origin.
 
-File names look like `fretboard-<type>-<scale><unit>.<ext>`, e.g. `fretboard-steel-645mm.dxf`.
+File names look like `fretboard-<type>-<scale><unit>.<ext>`, e.g. `fretboard-steel-645mm.dxf`. The Hammer HNC
+G-code of a side is `fretboard-<type>-<scale><unit>-<side>-hammer.zip` (iteration 21, §8.13).
 
 ### 7.1 DXF (2D top view)
 
@@ -591,13 +598,14 @@ Fusion's DXF import creates one sketch per layer but **ignores `TEXT` entities**
 
 Deferred. It would most likely use OpenCASCADE (replicad / opencascade.js) compiled to WebAssembly and loaded only when needed, because the download is 10–30 MB.
 
-## 8. CAM / G-code for MASSO
+## 8. CAM / G-code for MASSO and the Hammer HNC
 
 ### 8.1 Pipeline (iteration 5)
 
 ```
 params + geometry ──► core/cam/job.ts ──► ops/*.ts ──► CamProgram (toolpath IR) ──► post/masso.ts ──► .nc
-       config/cam.json, config/cam-strategy.json ──┘                                   sim/gcode.ts ◄──┘ (tests)
+       config/cam.json, config/cam-strategy.json ──┘                       │           sim/gcode.ts ◄──┘ (tests)
+                                                                           └──► post/hammer.ts ──► .cnc per tool (§8.13)
 ```
 
 | Module                      | Role                                                                                                                                                                                               |
@@ -611,7 +619,9 @@ params + geometry ──► core/cam/job.ts ──► ops/*.ts ──► CamProg
 | `core/cam/ops/backside.ts`  | Operations B1–B3 (below).                                                                                                                                                                          |
 | `core/cam/polygon.ts`       | Polygon helpers: orientation, perimeter, outward offset with mitred corners, distance and containment (tests).                                                                                     |
 | `core/cam/post/masso.ts`    | IR → G-code for MASSO, in mm (`G21`) or inch (`G20`).                                                                                                                                              |
-| `core/cam/sim/gcode.ts`     | Interprets the emitted G-code subset into line segments; used by the tests and later by the toolpath view (iteration 7).                                                                           |
+| `core/cam/post/hammer.ts`   | IR → G-code for the Felder Hammer HNC (Eding CNC), one file per tool (§8.13, iteration 21).                                                                                                        |
+| `core/export/zip.ts`        | Stored (uncompressed) ZIP writer for the Hammer files of a side (iteration 21).                                                                                                                    |
+| `core/cam/sim/gcode.ts`     | Interprets the emitted G-code subset into line segments (also `%`, `N` numbers and `G43` of the Hammer post); used by the tests and the toolpath view (iteration 7).                               |
 
 Arcs (`G2/G3`) are not part of the IR yet; no operation needs them so far.
 
@@ -1062,7 +1072,7 @@ on 2026-12-17.
   frets (fret 0 = the nut, y = 0), at ± the distance. Free pins are taken as entered. The diameter stays the
   fixture's (6 mm, tool T1).
 - **No index pins:** the backside program only faces (B1); B2 and B3 are left out, and its notes say so. The frontside
-  program is unchanged, but its setup note says that the board is not registered by pins (iteration 21 refines this
+  program is unchanged, but its setup note says that the board is not registered by pins (iteration 22 refines this
   for vacuum clamping).
 - **Own pins** (pairs, free): the frontside notes list the holes the fixture needs (`CUSTOM INDEX PINS: … at X… Y…`),
   and the export menu offers the fixture hole pattern (§7.1). The backside drills the holes mirrored, so after the
@@ -1081,6 +1091,67 @@ on 2026-12-17.
   transparent blue (unlit, 70 %), like Fusion's highlight of a hole. A soft light from below shows the glue face.
 - The limits are in `src/config/limits.json` (`minPinDepth`, `minPinWoodAbove`, `minPinEdgeWall`, `minPinGap`,
   `minPinSlotWood`).
+
+### 8.13 Hammer HNC post (iteration 21)
+
+`core/cam/post/hammer.ts` writes G-code for a **Felder Hammer HNC** with its Eding CNC control. It reproduces the
+output of the Fusion post **"Felder Hammer HNC"** (`felder hammer hnc.cps`, rev 44253 of 2026-12-02, which includes
+Fusion's generic "eding mill" post) with its default properties. The reference files are in `samples/hammer/`: the
+author's Fusion setups "Fretboard Backside" and "Fretboard Frontside" (§8.2), posted with that post on 2026-12-22, one
+file per tool. The toolpaths come from the same IR as the MASSO post; fixture, work offset, tools and spindle speeds
+are the same (`cam.json`, `cam-strategy.json`), so only the syntax differs. A test checks that both posts cut exactly
+the same path.
+
+**Files.** One file per tool: consecutive sections with the same tool (`splitByTool`). The files of a side are
+numbered in machining order and bundled in one `.zip` (`core/export/zip.ts`, stored entries): side 1 = backside,
+2 = frontside, e.g. `1-1-fretboard-backside-25mm-face-mill.cnc`, `1-2-fretboard-backside-6mm-flat-end-mill.cnc`,
+`2-1-…-8mm-ball-end-mill.cnc`, `2-2-…-0-6mm-flat-end-mill.cnc`, `2-3-…-6mm-flat-end-mill.cnc` (steel preset). The
+samples have a fourth frontside file for an inlay pocket (T14), which the app does not cut (iteration 24).
+
+**Format** (as in the samples):
+
+```
+%
+(1-1-fretboard-backside-25mm-face-mill)     program name = file name without extension
+(Fretboard Designer - steel 645mm - Fretboard Backside)
+(T22 D=25 CR=0 - ZMIN=7.042 - face mill)    the file's tool; CR = radius for ball end mills
+N10 G90 G94
+N15 G17
+N20 G21                                     G20 for inch
+(-Attention- Property Safe Retracts is set to Clearance Height.)
+(Ensure the clearance height will clear the part and or fixtures.)
+(Raise the Z-axis to a safe height before starting the program.)
+(setup notes, §8.1)
+
+(B1 Planer)
+N25 T22 M6
+N30 S16000 M3
+N35 G17 G90 G94
+N40 G54
+N45 G0 G43 Z22.042                          tool length compensation with the first Z move, no H word
+N50 X… Y…                                   modal G0/G1, unchanged words suppressed
+…
+N… M5
+N… M30
+%
+```
+
+- **Sequence numbers** `N10`, step 5, on every block (not on comments or blank lines), restarting in each file.
+- **Numbers** in Fusion's format: 3 decimals in mm and 4 in inch, trailing zeros and the point trimmed (`75`, `0.5`,
+  `Z0`); feeds with up to 1 decimal in mm/min (`F333.3`) and 2 in in/min; S as an integer. Words separated by spaces.
+- **Safe retracts** "Clearance Height" (the post's default): no `G28` or `G53`. Every operation starts with a rapid
+  straight up to its clearance height and ends there (`ops/common.ts`), and the post refuses a section that does not
+  start with a Z-only rapid. Unlike Fusion, which moves in X/Y first and then lowers Z with `G43`, our first move is
+  `G0 G43 Z<clearance>`, then X/Y. The operator raises Z before starting each file, as the warning says.
+- **Comments:** the post keeps only letters, digits and ` . , = _ - :` in a comment of at most 80 characters. Before
+  that filter we write out umlauts, `Ø`, `×`, `°` and brackets (`ä` → `ae`, `(a)` → `- a`), and long notes are
+  wrapped onto several comment lines instead of being cut off.
+- **Not taken over from the samples:** the "Fusion for Personal Use" comments and the rapids that this licence turns
+  into `G1` moves at cutting feed; the arcs (`G2`/`G3`) and the drilling cycle (`G98 G81 … G80`) for the pin holes,
+  since our IR has neither (the pin holes stay plain `G1` plunges, decided on 2026-12-22).
+- Emitted codes: `G0 G1 G17 G20 G21 G43 G54–G59 G90 G94 M3 M5 M6 M30` (`HAMMER_ALLOWED_CODES`).
+
+The CAM tab's G-code listing (§8.9) stays the MASSO program; the toolpaths are the same.
 
 ## 9. Internationalisation
 
@@ -1196,21 +1267,23 @@ npm run build && npm run preview
 | 18  | UI polish II: radius in the profiles, top-view measures, Display panel style, standard and advanced parameters, preset wording and versioning | done   |
 | 19  | Index pins: none, default, pairs at frets, free positions; pin depth; bottom view and 3D holes                                                | done   |
 | 20  | UI polish III: head-end detail, profile names, 12th fret, scrolling, phone profiles, thickness range, 3D orientation, reset view, simulation  | done   |
-| 21  | Vacuum clamping without index pins                                                                                                            | next   |
-| 22  | Side dots (separate CAM setup)                                                                                                                | open   |
-| 23  | Dot inlays and complex inlay positioning                                                                                                      | open   |
-| 24  | Fanned frets                                                                                                                                  | open   |
-| 25  | Fixtures from a file                                                                                                                          | open   |
-| 26  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
-| 27  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
-| 28  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
-| 29  | STEP export                                                                                                                                   | open   |
-| 30  | Binding options: none, blind, standard binding                                                                                                | open   |
+| 21  | Hammer HNC post (Eding CNC): one .cnc file per tool in a .zip, machine choice in the Export menu                                              | done   |
+| 22  | Vacuum clamping without index pins                                                                                                            | next   |
+| 23  | Side dots (separate CAM setup)                                                                                                                | open   |
+| 24  | Dot inlays and complex inlay positioning                                                                                                      | open   |
+| 25  | Fanned frets                                                                                                                                  | open   |
+| 26  | Fixtures from a file                                                                                                                          | open   |
+| 27  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
+| 28  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
+| 29  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
+| 30  | STEP export                                                                                                                                   | open   |
+| 31  | Binding options: none, blind, standard binding                                                                                                | open   |
 
 ### 12.1 Backlog
 
 The author's backlog, refined into iterations 12–21 on 2026-12-11 and into iterations 18–27 on 2026-12-15; iteration
-19 (index pins) was inserted on 2026-12-17. Each entry lists the decisions so far and the questions to settle when its
+19 (index pins) was inserted on 2026-12-17, iteration 21 (Hammer HNC post) on 2026-12-22, moving the later iterations
+up by one. Each entry lists the decisions so far and the questions to settle when its
 iteration starts.
 
 #### Iteration 12: UI polish I
@@ -1345,7 +1418,20 @@ Follow-up on 2026-12-19, from the Backlog list (before iteration 21):
 - **Reset view** button in the 3D view and the CAM scene (top-right corner, house icon).
 - **CAM simulation:** only the checked operations are simulated (time, scrubber, stepping, playback).
 
-#### Iteration 21: vacuum clamping without index pins
+#### Iteration 21: Hammer HNC post
+
+Done; see §8.13, §3.2 and §7. Added on 2026-12-17 as a question ("can the app write G-code for a Hammer HNC?") and
+inserted before vacuum clamping on 2026-12-22. Decided on 2026-12-22:
+
+- The post follows the Fusion post "Felder Hammer HNC" (rev 44253), checked against the author's setups posted with it
+  into `samples/hammer/`, with the post's default properties (sequence numbers, safe retracts at the clearance height).
+- **One `.cnc` file per tool**, as in the samples; the files of a side are downloaded as one `.zip`.
+- The machine is chosen in the **Export menu**: a "Machine" row (MASSO | Hammer HNC) under the export unit (mockup
+  variant A, of: A row under the unit, B switch in the G-code group header, C one G-code group per machine).
+- Index pin holes stay plain `G1` plunges (no `G81` drilling cycle); the IR is unchanged.
+- The CAM tab keeps showing the MASSO program.
+
+#### Iteration 22: vacuum clamping without index pins
 
 - A variant for pure vacuum clamping: backside facing only, no backside contour and no index pins.
 - The backside part is covered by iteration 19's "No index pins" mode (2026-12-17); what remains here is the
@@ -1353,31 +1439,31 @@ Follow-up on 2026-12-19, from the Backlog list (before iteration 21):
 - Open: how the board is registered for the frontside without pins; how the outline contour holds the part (tabs,
   onion skin); whether the variant is chosen with the fixture or as a job option.
 
-#### Iteration 22: side dots
+#### Iteration 23: side dots
 
 - Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
 - Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
 
-#### Iteration 23: inlays
+#### Iteration 24: inlays
 
 - **Dot inlays** in the playing surface, including pocket CAM.
 - **Complex inlay positioning.**
 - Open: layout presets (single / double dots, positions), dot diameter and depth, the tool, and the operation order
   relative to the slots.
 
-#### Iteration 24: fanned frets
+#### Iteration 25: fanned frets
 
 - Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
 - Open: which fret is perpendicular (configurable?); how the outline and the radius behave along slanted frets.
 
-#### Iteration 25: fixtures from a file
+#### Iteration 26: fixtures from a file
 
 - Several fixtures, each rendered properly in the CAM view, managed from a file.
 - Custom positions for the index pins moved to iteration 19 (2026-12-17).
 - Open: where the fixtures come from (a config file in the repo, or a file the user imports and exports in the UI);
   the fixture file format; how a fixture's pin holes relate to the pin modes of iteration 19.
 
-#### Iteration 26: 12-string and course instruments
+#### Iteration 27: 12-string and course instruments
 
 - Strings per course and a gap within a course (postponed in iteration 15), through the string spacing, the top view,
   the 3D view and the DXF.
@@ -1385,14 +1471,14 @@ Follow-up on 2026-12-19, from the Backlog list (before iteration 21):
   the gauges per course are set (string sets); whether the gap is measured centre-to-centre or edge-to-edge; how the
   compensated distribution treats a course.
 
-#### Iteration 27: jigs
+#### Iteration 28: jigs
 
 - A slot template for a table-saw slot jig.
 - A drilling jig for bridge pins.
 - Open: the jig material and thickness; what the slot template references (nut end, centreline); the bridge pin
   layout (string spacing at the saddle, pin diameter); where the programs appear in the Export menu.
 
-#### Iteration 28: Fusion plugin
+#### Iteration 29: Fusion plugin
 
 - A Fusion add-in that builds the board in Fusion from an exported parameter file (the preset JSON), parametrically:
   user parameters, sketch, bodies, slots. Fusion's `.f3d` format cannot be written directly.
@@ -1401,7 +1487,7 @@ Follow-up on 2026-12-19, from the Backlog list (before iteration 21):
   the user parameters; how the add-in is distributed and installed; how it follows changes to the preset format
   (versioning in iteration 18).
 
-#### Iteration 29: STEP export
+#### Iteration 30: STEP export
 
 - First an exact B-rep writer of our own (planes and the conical compound-radius surface, slots as cuts). If the
   results are not convincing, fall back to opencascade.js (LGPL-2.1), loaded only after the user ticks an
@@ -1409,7 +1495,7 @@ Follow-up on 2026-12-19, from the Backlog list (before iteration 21):
   separate, replaceable file shipped with the LGPL text, its copyright notice and a link to its source.
 - Open: the scope (slots, binding, fret lines).
 
-#### Iteration 30: binding options
+#### Iteration 31: binding options
 
 - Scope: introduce a **standard binding** (strips glued to the long edges) next to the existing blind binding. The
   blind binding switch moves out of "Fret slots" into a section of its own, "Binding" (advanced, collapsed by

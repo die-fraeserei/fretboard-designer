@@ -616,6 +616,10 @@ input.switch:focus-visible {
   font-size: 0.85rem;
   color: #555;
 }
+/* Machine row under the unit row (iteration 21, variant A) */
+.menu .menu-unit + .menu-unit {
+  margin-top: -0.2rem;
+}
 .segmented {
   display: inline-flex;
   border: 1px solid var(--line);
