@@ -174,6 +174,22 @@ describe('index pin settings (iteration 19)', () => {
     expect(useDesignStore.getState().job).toMatchObject({ pinMode: 'pairs', pinDepth: 3 });
   });
 
+  it('picks and drops grid points, at most 8 (iteration 23)', () => {
+    const { toggleGridPin, setPins } = useDesignStore.getState();
+    const grid = () => useDesignStore.getState().job.pinGrid;
+    setPins({ pinGrid: [] });
+    toggleGridPin({ col: 1, row: 2 });
+    toggleGridPin({ col: -1, row: 2 });
+    expect(grid()).toEqual([
+      { col: 1, row: 2 },
+      { col: -1, row: 2 },
+    ]);
+    toggleGridPin({ col: 1, row: 2 });
+    expect(grid()).toEqual([{ col: -1, row: 2 }]);
+    for (let row = 0; row < 10; row++) toggleGridPin({ col: 0, row });
+    expect(grid()).toHaveLength(8);
+  });
+
   it('adds pins after the last one and drops extra ones, keeping 1–8', () => {
     const { setPinCount } = useDesignStore.getState();
     const positions = () => useDesignStore.getState().job.pinPositions;

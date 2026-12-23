@@ -1,5 +1,5 @@
 import { CAM_CONFIG, boardToMachine, type CamConfig } from '../../config/cam';
-import { boardPins, pinSlotWarnings } from '../pins';
+import { boardPins, gridToMachine, pinSlotWarnings } from '../pins';
 import {
   CAM_STRATEGY,
   toolByNumber,
@@ -12,7 +12,8 @@ import { radiusAt } from '../geometry/surface';
 import type { Point2 } from '../geometry/types';
 import type { FretboardParams } from '../params';
 import { planBacksideFacing } from './facing';
-import { facingMoves, pinHoleMoves, roughContourMoves, type Rect } from './ops/backside';
+import { facingMoves, roughContourMoves, type Rect } from './ops/backside';
+import { holeMoves, holeOperation, holeSpec } from './ops/holes';
 import { depthLevels } from './ops/common';
 import { fretSlotMoves } from './ops/fretSlots';
 import { nutSlotMoves, nutSlotTop } from './ops/nutSlot';
@@ -27,7 +28,7 @@ export interface CamOptions {
   config?: CamConfig;
 }
 
-const fmt = (v: number) => `${Number(v.toFixed(3))}`;
+export const fmt = (v: number) => `${Number(v.toFixed(3))}`;
 
 /** Thickness after the backside (= frontside stock top): crown plus the backside allowance (§8.6). */
 export function frontStockTop(geometry: FretboardGeometry, config: CamConfig = CAM_CONFIG): number {
@@ -78,7 +79,7 @@ function zMin(moves: Move[]): number {
   return Math.min(...moves.flatMap((m) => (m.type === 'feed' ? [m.z] : [])));
 }
 
-function section(op: CamOperation, strategy: CamStrategy, moves: Move[]): ToolpathSection {
+export function section(op: CamOperation, strategy: CamStrategy, moves: Move[]): ToolpathSection {
   const tool = toolByNumber(op.tool, strategy);
   return { id: op.id, name: op.name, tool, spindleRpm: tool.spindleRpm, zMin: zMin(moves), moves };
 }
@@ -107,7 +108,7 @@ export function capFeeds(
   return { sections: out, notes };
 }
 
-function enabledOps(strategy: CamStrategy, side: 'back' | 'front') {
+export function enabledOps(strategy: CamStrategy, side: 'back' | 'front' | 'jig') {
   const setup = strategy.setups.find((s) => s.side === side);
   if (!setup) throw new Error(`cam-strategy.json has no ${side} setup`);
   return { setup, ops: setup.operations.filter((o) => o.enabled) };
@@ -150,6 +151,16 @@ export function buildBacksideProgram(
       issues.push({ code: 'pinOutsideBoard', values: { x: pin.x, y: pin.y } });
     }
   }
+  const pinOp = ops.find((op) => op.geometry === 'indexPins');
+  if (withPins && pinOp) {
+    const tool = toolByNumber(holeOperation(pinOp, pins).tool, strategy);
+    if (tool.diameter > pins.diameter + 1e-9) {
+      issues.push({
+        code: 'toolWiderThanPin',
+        values: { tool: tool.diameter, pin: pins.diameter, number: tool.number },
+      });
+    }
+  }
   if (withPins && pins.depth >= params.thickness) {
     issues.push({
       code: 'pinHoleTooDeep',
@@ -171,8 +182,12 @@ export function buildBacksideProgram(
           strategy,
           facingMoves(op, tool, strategy, stock, blank, plan.plan.levels),
         );
-      case 'indexPins':
-        return section(op, strategy, pinHoleMoves(op, strategy, holes, target, pins.depth));
+      case 'indexPins': {
+        const holeOp = holeOperation(op, pins);
+        const spec = holeSpec(holeOp, pins, strategy, config);
+        const moves = holeMoves(holeOp, strategy, holes, target, target - pins.depth, spec);
+        return section(holeOp, strategy, moves);
+      }
       case 'outline':
         return section(op, strategy, roughContourMoves(op, tool, strategy, mirrored, target));
       default:
@@ -384,7 +399,15 @@ function frontsidePinNotes(
     return ['SETUP: board GLUE FACE DOWN, NOT registered by index pins: align it by other means'];
   }
   const notes = ['SETUP: board GLUE FACE DOWN on the index pins (after the backside program)'];
-  if (pins.mode !== 'default') {
+  if (pins.mode === 'grid') {
+    const holes = config.pins.pinGrid
+      .map((p) => gridToMachine(config.fixture, p))
+      .map((pt) => `X${fmt(pt.x)} Y${fmt(pt.y)}`)
+      .join(', ');
+    notes.push(
+      `GRID INDEX PINS: ${fmt(pins.diameter)} mm pins in the fixture's grid holes at ${holes}`,
+    );
+  } else if (pins.mode !== 'default') {
     const holes = pins.positions
       .map((pt) => boardToMachine({ ...pt, z: 0 }, 'front', 0, config))
       .map((pt) => `X${fmt(pt.x)} Y${fmt(pt.y)}`)
@@ -402,6 +425,6 @@ function frontsidePinNotes(
 }
 
 /** The scale in the program comment: `645mm`, or bass-treble on a multiscale board (iteration 22). */
-function scaleComment(p: FretboardParams): string {
+export function scaleComment(p: FretboardParams): string {
   return p.multiscale ? `${p.scaleBass}-${p.scaleTreble}mm` : `${p.scaleLength}mm`;
 }

@@ -25,7 +25,14 @@ import {
 } from '../core/presets';
 import { gaugesFor, STRING_SETS } from '../config/stringSets';
 import { decodeDesignHash, encodeDesignHash } from '../core/share';
-import { MAX_PINS, MIN_PINS, type PinSettings } from '../core/pins';
+import {
+  MAX_GRID_PINS,
+  MAX_PINS,
+  MIN_PINS,
+  sameGridPoint,
+  type GridPoint,
+  type PinSettings,
+} from '../core/pins';
 import type { LengthUnit } from '../core/units';
 
 export const STORAGE_KEY = 'fretboard-designer.design';
@@ -68,6 +75,8 @@ export interface DesignState {
   setPins: (pins: Partial<PinSettings>) => void;
   /** Sets the number of free pins (1–8): new pins are added after the last, extra ones dropped. */
   setPinCount: (count: number) => void;
+  /** Picks or drops a grid point (iteration 23); at most 8 are picked. */
+  toggleGridPin: (point: GridPoint) => void;
 }
 
 export function initialDesign(): Pick<DesignState, 'params' | 'unit' | 'job'> {
@@ -163,6 +172,20 @@ export const useDesignStore = create<DesignState>()(
             pins.push({ x: 0, y: last ? last.y + 50 : 50 });
           }
           return { job: { ...s.job, pinPositions: pins } };
+        }),
+      toggleGridPin: (point) =>
+        set((s) => {
+          const grid = s.job.pinGrid;
+          const picked = grid.some((p) => sameGridPoint(p, point));
+          if (!picked && grid.length >= MAX_GRID_PINS) return s;
+          return {
+            job: {
+              ...s.job,
+              pinGrid: picked
+                ? grid.filter((p) => !sameGridPoint(p, point))
+                : [...grid, { col: point.col, row: point.row }],
+            },
+          };
         }),
       setMaterial: (material) =>
         set((s) => ({ job: sanitizeJob({ ...s.job, material, ...materialStepdowns(material) }) })),

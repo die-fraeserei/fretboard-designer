@@ -1,5 +1,6 @@
 import { boardToMachine, CAM_CONFIG, type CamConfig } from '../../config/cam';
 import { boardPins } from '../pins';
+import { jigOutline, jigToMachine } from '../cam/jig';
 import type { FretboardGeometry } from '../fretboard';
 import { slotCorners, slotY } from '../geometry/slots';
 import { formatLength, fromMm, type LengthUnit } from '../units';
@@ -251,6 +252,27 @@ export function fixturePinsToDxf(
       h,
       `X${num(m.x)} Y${num(m.y)}`,
     );
+  }
+  return w.toString();
+}
+
+/** Layers of the drilling jig DXF (iteration 23). */
+export const JIG_DXF_LAYERS = { outline: 'JIG_OUTLINE', holes: 'JIG_HOLES' } as const;
+
+/**
+ * The glue-up drilling jig (iteration 23) as DXF, in the coordinates of its G-code program: X =
+ * board x (treble toward +X), Y = −board y (the body end toward −Y), origin on the centerline at
+ * the nut. JIG_OUTLINE: the board outline from the nut to the body end; JIG_HOLES: the index pin
+ * holes. Seen from above when the jig lies on the neck like the board.
+ */
+export function jigToDxf(g: FretboardGeometry, unit: LengthUnit, config: CamConfig): string {
+  const L = JIG_DXF_LAYERS;
+  const c = (p: DxfPoint): DxfPoint => ({ x: fromMm(p.x, unit), y: fromMm(p.y, unit) });
+  const w = new DxfWriter(unit).addLayer(L.outline, 7).addLayer(L.holes, 1);
+  w.polyline(L.outline, jigOutline(g).map(jigToMachine).map(c), true);
+  const pins = boardPins(g, config);
+  for (const pin of pins.positions) {
+    w.circle(L.holes, c(jigToMachine(pin)), fromMm(pins.diameter / 2, unit));
   }
   return w.toString();
 }

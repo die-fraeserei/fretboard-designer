@@ -22,6 +22,7 @@ const BOTTOM_LABEL: Record<CamOperation['depth']['bottom'], string> = {
   surface: 'surface',
   slotDepth: 'slot depth below the surface',
   nutSlotBottom: 'nut slot bottom (flat)',
+  jigBottom: 'jig bottom (`jig.thickness` in cam.json)',
 };
 
 const STRATEGY_LABEL: Record<CamOperation['strategy'], string> = {
@@ -89,6 +90,9 @@ function entry(op: CamOperation): string {
     parts.push(`retract ${op.heights.retractAboveStock}`);
   if (op.heights?.feedHeightAboveTop !== undefined) {
     parts.push(`feed height ${op.heights.feedHeightAboveTop}`);
+  }
+  if (op.tabs) {
+    parts.push(`${op.tabs.count} tabs ${op.tabs.width} wide, ${op.tabs.height} high`);
   }
   return parts.length ? parts.join('; ') : dash;
 }

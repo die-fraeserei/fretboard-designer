@@ -26,6 +26,23 @@ export const fixtureSchema = z.object({
     depthInBoard: positive,
     positions: z.array(point).min(2),
   }),
+  /**
+   * The grid of index pin holes (iteration 23): centred on the fixture, a point at the centre,
+   * `pitch` apart. Grid pins have their own diameter and tool; a tool smaller than the pin bores
+   * the holes helically (`helix`: stepdown per turn and feed).
+   */
+  pinGrid: z.object({
+    pitch: positive,
+    pinDiameter: positive,
+    toolNumber: z.number().int().positive(),
+    toolDiameter: positive,
+    helix: z.object({ stepdown: positive, feed: positive }),
+    /** Grid points picked by default: column (X) and row (Y) from the fixture centre. */
+    defaultPoints: z
+      .array(z.object({ col: z.number().int(), row: z.number().int() }))
+      .min(2)
+      .max(8),
+  }),
 });
 
 const stepdownsSchema = z
@@ -55,6 +72,8 @@ export const camFileSchema = z
     }),
     fixtures: z.array(fixtureSchema).min(1),
     materials: z.array(materialSchema).min(1),
+    /** The glue-up drilling jig (iteration 23): plywood thickness. */
+    jig: z.object({ thickness: positive }),
     stock: z.object({
       /** The blank extends this far beyond the board's bounding box on every side. */
       sideOffset: nonNegative,
@@ -104,6 +123,8 @@ export interface CamConfig {
   material: { name: string; facingMaxStepdown: number; facingFinishingStepdown: number };
   /** The index pins of the job (iteration 19). */
   pins: PinSettings;
+  /** The glue-up drilling jig (iteration 23). */
+  jig: CamFile['jig'];
 }
 
 export const CAM_FILE: CamFile = camFileSchema.parse(raw);
@@ -128,6 +149,7 @@ export function buildCamConfig(
     units: CAM_FILE.units,
     wcs: CAM_FILE.wcs,
     machine: CAM_FILE.machine,
+    jig: CAM_FILE.jig,
     fixture,
     stock: {
       blankThickness: choice.blankThickness,
@@ -144,6 +166,7 @@ export function buildCamConfig(
       pinDepth: choice.pinDepth ?? pinDefaults.pinDepth,
       pinPairs: choice.pinPairs ?? pinDefaults.pinPairs,
       pinPositions: choice.pinPositions ?? pinDefaults.pinPositions,
+      pinGrid: choice.pinGrid ?? pinDefaults.pinGrid,
     },
   };
 }
@@ -166,6 +189,7 @@ export function defaultPinSettings(fixture: Fixture = FIXTURES[0]!): PinSettings
       x: Math.round((p.x - nut.x) * 100) / 100,
       y: Math.round((nut.y - p.y) * 100) / 100,
     })),
+    pinGrid: fixture.pinGrid.defaultPoints.map((p) => ({ ...p })),
   };
 }
 

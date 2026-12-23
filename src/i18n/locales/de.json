@@ -80,7 +80,8 @@
     "thicknessRange": "Muss zwischen {{min}} und {{max}} liegen.",
     "bassScaleShorter": "Die Bass-Mensur muss mindestens so lang sein wie die Diskant-Mensur.",
     "perpendicularFretRange": "Muss eine ganze Zahl zwischen {{min}} und {{max}} (Anzahl Bünde) sein.",
-    "fanTooSteep": "Die Bünde fächern um {{angle}}° auf, mehr als {{max}}°: Mensuren näher zusammen oder einen senkrechten Bund näher der Mitte wählen."
+    "fanTooSteep": "Die Bünde fächern um {{angle}}° auf, mehr als {{max}}°: Mensuren näher zusammen oder einen senkrechten Bund näher der Mitte wählen.",
+    "pinGridCount": "Wähle {{min}} bis {{max}} Rasterpunkte im Tab „Halterung“."
   },
   "geometry": {
     "length": "Griffbrettlänge",
@@ -130,7 +131,8 @@
       "top": "Draufsicht",
       "3d": "3D-Ansicht",
       "cam": "CAM",
-      "dims": "Maße"
+      "dims": "Maße",
+      "fixture": "Halterung"
     },
     "loading3d": "3D-Ansicht wird geladen …",
     "noWebGL": "Dein Browser unterstützt kein WebGL, daher ist die 3D-Ansicht nicht verfügbar.",
@@ -178,8 +180,8 @@
     },
     "dxf": "DXF – Draufsicht (2D)",
     "stl": "STL – 3D-Netz",
-    "gcodeHint": "G-Code für eine MASSO-Steuerung, in der Export-Einheit, Nullpunkt G54 auf der Griffbrett-Vorrichtung. Rückseite: Rohling mit der Leimfläche nach oben; plant die Leimfläche, bohrt die Indexstift-Löcher und schruppt die Kontur. Dann das Griffbrett um die Mittellinie wenden, auf die Indexstifte setzen und das Programm für die Vorderseite fahren: Oberfläche (Planfräser bei flachen, Kugelfräser bei gewölbten Griffbrettern), Bundschlitze und die Außenkonturen. Die Konturen fräsen bis in die Vorrichtung durch, daher das Griffbrett vorher sichern (Stifte, Klebeband). Die Aufspannung steht als Kommentar am Anfang jeder Datei. Jedes Programm vor dem Fräsen in einem Simulator oder mit einem Luftschnitt prüfen.",
-    "gcodeHintHammer": "G-Code für eine Felder Hammer HNC (Eding CNC), wie der Fusion-Postprozessor „Felder Hammer HNC“: eine .cnc-Datei pro Werkzeug, gebündelt in einer .zip, in Bearbeitungsreihenfolge nummeriert (1-… Rückseite, 2-… Vorderseite). Nullpunkt G54 auf der Griffbrett-Vorrichtung, Werkzeuglängenkorrektur G43. Sichere Rückzüge auf die Sicherheitshöhe (kein G28): vor dem Start jeder Datei Z hochfahren. Zwischen den Dateien für Rück- und Vorderseite das Griffbrett wie bei MASSO wenden. Die Aufspannung steht als Kommentar am Anfang jeder Datei. Jedes Programm vor dem Fräsen in einem Simulator oder mit einem Luftschnitt prüfen.",
+    "gcodeHint": "G-Code für eine MASSO-Steuerung, in der Export-Einheit, Nullpunkt G54 auf der Griffbrett-Halterung. Rückseite: Rohling mit der Leimfläche nach oben; plant die Leimfläche, bohrt die Indexstift-Löcher und schruppt die Kontur. Dann das Griffbrett um die Mittellinie wenden, auf die Indexstifte setzen und das Programm für die Vorderseite fahren: Oberfläche (Planfräser bei flachen, Kugelfräser bei gewölbten Griffbrettern), Bundschlitze und die Außenkonturen. Die Konturen fräsen bis in die Halterung durch, daher das Griffbrett vorher sichern (Stifte, Klebeband). Die Aufspannung steht als Kommentar am Anfang jeder Datei. Jedes Programm vor dem Fräsen in einem Simulator oder mit einem Luftschnitt prüfen.",
+    "gcodeHintHammer": "G-Code für eine Felder Hammer HNC (Eding CNC), wie der Fusion-Postprozessor „Felder Hammer HNC“: eine .cnc-Datei pro Werkzeug, gebündelt in einer .zip, in Bearbeitungsreihenfolge nummeriert (1-… Rückseite, 2-… Vorderseite). Nullpunkt G54 auf der Griffbrett-Halterung, Werkzeuglängenkorrektur G43. Sichere Rückzüge auf die Sicherheitshöhe (kein G28): vor dem Start jeder Datei Z hochfahren. Zwischen den Dateien für Rück- und Vorderseite das Griffbrett wie bei MASSO wenden. Die Aufspannung steht als Kommentar am Anfang jeder Datei. Jedes Programm vor dem Fräsen in einem Simulator oder mit einem Luftschnitt prüfen.",
     "gcodeBack": "Rückseite (B1–B3)",
     "gcodeFront": "Vorderseite (F1–F7)",
     "cad": "CAD",
@@ -193,20 +195,26 @@
     "preset": "Vorlage (JSON)",
     "presetHint": "Die aktuellen Parameter (nur die Geometrie) als Vorlagen-Datei für src/config/presets/.",
     "fixturePins": "Passstift-Bohrbild (DXF)",
-    "fixturePinsHint": "DXF der Passstift-Bohrungen, die in die Vorrichtung gebohrt werden, in Vorrichtungskoordinaten (Layer FIXTURE, PIN_HOLES, CENTERLINE, LABELS). Nur bei eigenen Stiftpositionen."
+    "fixturePinsHint": "DXF der Passstift-Bohrungen, die in die Halterung gebohrt werden, in Halterungskoordinaten (Layer FIXTURE, PIN_HOLES, CENTERLINE, LABELS). Nur bei eigenen Stiftpositionen.",
+    "jigDxf": "Bohrschablone (DXF)",
+    "jigDxfHint": "DXF der Bohrschablone fürs Verleimen: der Umriss des Griffbretts vom Sattel bis zum Korpusende mit den Passstift-Bohrungen (Layer JIG_OUTLINE, JIG_HOLES). Ursprung: Mittellinie am Sattel, Korpusende Richtung −Y. Die Schablone wie das Griffbrett auf Hals und Decke legen und durch die Bohrungen die Löcher für die Dübel bohren, die das Griffbrett beim Verleimen ausrichten.",
+    "jigGcode": "Bohrschablone (J1–J2)",
+    "jigGcodeHint": "G-Code für die Bohrschablone aus {{thickness}} Sperrholz auf der Opferplatte: bohrt die Passstift-Bohrungen durch und fräst den Umriss mit Haltestegen. Nullpunkt G54: X0 Y0 am Sattel auf der Mittellinie, Z0 auf der Oberseite des Sperrholzes."
   },
   "cam": {
     "title": "G-Code kann nicht erzeugt werden",
     "issues": {
       "toolWiderThanSlot": "Werkzeug T{{number}} ({{tool}}) ist breiter als der Schlitz ({{slot}}).",
       "slotDeeperThanFlute": "Die Schlitztiefe ({{depth}}) ist größer als die Schneidenlänge von Werkzeug T{{number}} ({{flute}}).",
-      "boardExceedsFixture": "Das Griffbrett ({{length}}) passt nicht auf die Vorrichtung (höchstens {{maxLength}} ab dem Sattel).",
+      "boardExceedsFixture": "Das Griffbrett ({{length}}) passt nicht auf die Halterung (höchstens {{maxLength}} ab dem Sattel).",
       "blankTooThin": "Der Rohling ({{blank}}) ist dünner als die Dicke nach der Rückseite ({{required}}: Mitte + Aufmaß Rückseite).",
       "pinOutsideBoard": "Der Indexstift bei {{x}} / {{y}} von Mittellinie / Sattel passt nicht ins Griffbrett.",
       "pinHoleTooDeep": "Die Indexstift-Bohrungen ({{depth}}) sind so tief wie die Randdicke ({{thickness}}) oder tiefer.",
       "invalidJob": "Die Einstellungen unter Material & Rohling sind ungültig (siehe Parameter).",
-      "boardExceedsFixtureHead": "Das Griffbrett ragt {{length}} über den Sattelpunkt der Vorrichtung hinaus (Platz: {{maxLength}}).",
-      "invalidPins": "Die Einstellungen unter Passstifte sind ungültig (siehe Parameter)."
+      "boardExceedsFixtureHead": "Das Griffbrett ragt {{length}} über den Sattelpunkt der Halterung hinaus (Platz: {{maxLength}}).",
+      "invalidPins": "Die Einstellungen unter Passstifte sind ungültig (siehe Parameter).",
+      "toolWiderThanPin": "Werkzeug T{{number}} ({{tool}}) ist breiter als die Passstift-Bohrungen ({{pin}}).",
+      "pinOutsideJig": "Der Indexstift bei {{x}} / {{y}} von Mittellinie / Sattel reicht über den Sattel hinaus, außerhalb der Bohrschablone."
     }
   },
   "camView": {
@@ -224,7 +232,7 @@
     "progress": "Fortschritt der Werkzeugbahn",
     "position": "Zeile {{line}} von {{total}}",
     "listing": "G-Code (mm)",
-    "canvasLabel": "Werkzeugbahn-Ansicht: Vorrichtung, Griffbrett und Werkzeugbahnen in Maschinenkoordinaten",
+    "canvasLabel": "Werkzeugbahn-Ansicht: Halterung, Griffbrett und Werkzeugbahnen in Maschinenkoordinaten",
     "stats": {
       "title": "Statistik",
       "op": "Operation",
@@ -239,8 +247,8 @@
       "toolChanges_other": "{{count}} Werkzeugwechsel",
       "rpmValue": "{{rpm}} min⁻¹"
     },
-    "hint": "Die Vorschau zeigt den ausgegebenen G-Code (in mm) in Maschinenkoordinaten: X0 Y0 ist die Ecke der Vorrichtung, Z0 ihre Oberseite. Die Zeiten folgen den Vorschüben (begrenzt auf den maximalen Arbeitsvorschub der Maschine von {{max}}) und einem Eilgang von {{rapid}}, ohne Beschleunigung und Werkzeugwechsel; sie sind also Untergrenzen. Die Wiedergabe läuft in dieser Zeit mal dem Geschwindigkeitsfaktor.",
-    "fixture": "Vorrichtung: {{name}} ({{size}})",
+    "hint": "Die Vorschau zeigt den ausgegebenen G-Code (in mm) in Maschinenkoordinaten: X0 Y0 ist die Ecke der Halterung, Z0 ihre Oberseite. Die Zeiten folgen den Vorschüben (begrenzt auf den maximalen Arbeitsvorschub der Maschine von {{max}}) und einem Eilgang von {{rapid}}, ohne Beschleunigung und Werkzeugwechsel; sie sind also Untergrenzen. Die Wiedergabe läuft in dieser Zeit mal dem Geschwindigkeitsfaktor.",
+    "fixture": "Halterung: {{name}} ({{size}})",
     "browser": "Operationen",
     "showOperations": "Operationen von {{setup}}",
     "unavailable": "Nicht verfügbar, siehe Aufspannung.",
@@ -251,7 +259,7 @@
     "speed": "Wiedergabegeschwindigkeit"
   },
   "job": {
-    "fixture": "Vorrichtung",
+    "fixture": "Halterung",
     "material": "Material",
     "blankThickness": "Rohlingdicke",
     "backsideAllowance": "Aufmaß nach Rückseite",
@@ -307,7 +315,7 @@
       "fretSlotDepth": "Tiefe der Bundschlitze, an jeder Stelle von der gewölbten Oberfläche gemessen; der Schlitzgrund folgt dem Radius. Muss kleiner als die Dicke am Rand sein.",
       "blindBinding": "Die Schlitze enden vor den Rändern, sodass sie von der Seite nicht sichtbar sind (verdecktes Binding). Der Fuß des Bunddrahts wird an den Enden gekürzt.",
       "bindingWidth": "Abstand vom Rand bis zum Schlitzende, an der schmalsten Stelle jedes Schlitzes. Muss kleiner als die halbe Breite sein.",
-      "fixture": "Vorrichtung auf dem Maschinentisch. Sie bestimmt den Werkstücknullpunkt und die Passstifte, mit denen das Griffbrett nach dem Wenden wieder genau liegt.",
+      "fixture": "Halterung auf dem Maschinentisch. Sie bestimmt den Werkstücknullpunkt und die Passstifte, mit denen das Griffbrett nach dem Wenden wieder genau liegt.",
       "material": "Holzart des Rohlings. Sie bestimmt die Zustellungen beim Planfräsen (Schruppen und Schlichten).",
       "blankThickness": "Dicke des Rohlings vor dem Fräsen. Er muss dicker sein als das fertige Griffbrett plus Aufmaß.",
       "backsideAllowance": "Material, das nach dem Planfräsen der Rückseite über der höchsten Stelle (Wölbung) stehen bleibt. Die Vorderseite fräst es beim Wölben ab.",
@@ -327,7 +335,7 @@
       "nutSlotWidth": "Länge des Sattelschlitzes entlang des Halses, also die Stärke des Sattels. Mindestens so breit wie der Fräser (2 mm).",
       "nutSlotDepth": "Tiefe des flachen Bodens unter der Wölbung (Mitte) an der Vorderkante des Sattels. Sie muss größer als die Wölbung sein, damit der Boden bis an die Ränder reicht.",
       "nutSlotExtension": "Holz, das vor dem Sattelschlitz Richtung Kopfplatte stehen bleibt. Bei 0 ist der Schlitz zum Kopf hin offen; sonst hat er zwei Wände, und der Sattel sitzt in einer Nut. Das Griffbrett wird um diesen Wert länger (mit Nullbund liegt er in der Länge vor dem Nullbund).",
-      "pinMode": "Wie das Griffbrett nach dem Wenden auf der Vorrichtung ausgerichtet wird. Keine: die Rückseite wird nur geplant (keine Stiftbohrungen, keine Außenkontur). Standard: die Stifte der Vorrichtung. Bundpaare und Frei: eigene Positionen; die passenden Bohrungen in der Vorrichtung bohrst du selbst.",
+      "pinMode": "Wie das Griffbrett nach dem Wenden auf der Halterung ausgerichtet wird. Keine: die Rückseite wird nur geplant (keine Stiftbohrungen, keine Außenkontur). Standard: die Stifte der Halterung. Bundpaare und Frei: eigene Positionen; die passenden Bohrungen in der Halterung bohrst du selbst. Raster: 2 bis 8 Bohrungen aus dem 10-mm-Raster der Halterung, im Tab „Halterung“ gewählt, mit eigenen Stiften und eigenem Werkzeug. Für jeden Modus mit Stiften bietet das Export-Menü eine Bohrschablone, um dieselben Bohrungen in Hals und Decke zu bohren.",
       "pinDepth": "Tiefe der Stiftbohrungen in der Leimfläche, von 1,5 mm bis zur Randdicke minus 1,5 mm. Unter einem Bundschlitz genug Holz zwischen Bohrung und Schlitzgrund lassen.",
       "pinPairs": "Jedes Bundpaar bekommt zwei Stifte, mittig zwischen den beiden Bünden, je einen auf jeder Seite der Mittellinie im angegebenen Abstand. Bund 0 ist der Sattel (oder der Nullbund).",
       "pinPositions": "Freie Stifte: der Abstand vom Sattel entlang des Griffbretts und von der Mittellinie (positiv zur Diskantseite). Bis zu 8 Stifte."
@@ -366,7 +374,7 @@
       "slot": "Schlitz",
       "nylon": "Konzertgitarre",
       "steel": "Westerngitarre",
-      "fixture": "Vorrichtung (Draufsicht)",
+      "fixture": "Halterung (Draufsicht)",
       "pins": "Passstifte",
       "stepdownsPerMaterial": "Zustellungen je Holzart",
       "finishedBoard": "fertiges Griffbrett",
@@ -409,7 +417,7 @@
       "fretPair": "Bünde 0 und 1",
       "bottomSide": "Leimfläche (von unten)",
       "pinDepth": "Tiefe",
-      "fixturePlate": "Vorrichtung",
+      "fixturePlate": "Halterung",
       "pin": "Stift",
       "fanned": "Gefächerte Bünde",
       "scaleBass": "Mensur Bass",
@@ -453,7 +461,8 @@
       "none": "Keine",
       "default": "Standard",
       "pairs": "Bundpaare",
-      "free": "Frei"
+      "free": "Frei",
+      "grid": "Raster"
     },
     "count_one": "{{count}} Stift",
     "count_other": "{{count}} Stifte",
@@ -472,15 +481,25 @@
     "pinFromCenter": "Stift {{n}}: Abstand zur Mitte",
     "note": {
       "none": "Die Rückseite wird nur geplant: keine Stiftbohrungen, keine Außenkontur. Die Vorderseite bleibt unverändert.",
-      "default": "Die Stifte der Vorrichtung, Ø {{diameter}}.",
-      "custom": "Die passenden Bohrungen in der Vorrichtung bohrst du selbst: Export → Passstift-Bohrbild (DXF).",
-      "multiscale": "Die Stifte der Vorrichtung, Ø {{diameter}}. Bei gefächerten Bünden sind Bundpaare und freie Positionen noch nicht verfügbar."
+      "default": "Die Stifte der Halterung, Ø {{diameter}}.",
+      "custom": "Die passenden Bohrungen in der Halterung bohrst du selbst: Export → Passstift-Bohrbild (DXF).",
+      "multiscale": "Die Stifte der Halterung, Ø {{diameter}}. Bei gefächerten Bünden sind Bundpaare und freie Positionen nicht verfügbar, das Raster schon.",
+      "grid": "Wähle die Bohrungen im Tab „Halterung“: {{count}} von {{min}}–{{max}} Stiften, Ø {{diameter}}, gebohrt mit T{{tool}}. Die Stifte sitzen in den Rasterbohrungen der Halterung."
     },
     "warning": {
       "thin": "Stift {{pin}} lässt unter Bundschlitz {{fret}} nur {{wood}} Holz.",
       "hit": "Stift {{pin}}: der Fräser von Bundschlitz {{fret}} erreicht die Bohrung und den Stift. Bohrung flacher machen oder Stift verschieben."
     },
     "bottomSide": "Unterseite · von unten gesehen",
-    "noPins": "Keine Passstifte: die Rückseite wird nur geplant"
+    "noPins": "Keine Passstifte: die Rückseite wird nur geplant",
+    "gridPinError": "Stift {{n}}: {{message}}"
+  },
+  "fixtureView": {
+    "label": "Halterung mit dem Raster der Passstift-Bohrungen, von oben gesehen",
+    "head": "{{count}} von {{min}}–{{max}} Stiften · Ø {{diameter}} · T{{tool}} · klicke die Rasterpunkte auf dem Holz an. Von oben gesehen, wie das Griffbrett für die Vorderseite liegt.",
+    "plate": "{{name}} · {{size}} · Raster {{pitch}}",
+    "clear": "Alle entfernen",
+    "nut": "Sattel",
+    "point": "Rasterpunkt {{y}} vom Sattel, {{x}} von der Mittellinie"
   }
 }

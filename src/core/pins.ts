@@ -1,4 +1,4 @@
-import { indexPinsOnBoard, type CamConfig } from '../config/cam';
+import { indexPinsOnBoard, type CamConfig, type Fixture } from '../config/cam';
 import { LIMITS } from '../config/limits';
 import type { FretboardGeometry } from './fretboard';
 import { halfWidthAt } from './geometry/outline';
@@ -16,8 +16,10 @@ import type { MeshHole } from './mesh/fretboardMesh';
  * - `default`: the pins of the fixture (`cam.json`).
  * - `pairs`: two pairs of pins, each midway between two frets, at ± a distance from the centerline.
  * - `free`: 1–8 pins at a distance from the nut (y) and from the centerline (x, + treble).
+ * - `grid` (iteration 23): 2–8 holes of the fixture's pin grid, picked in the Fixture tab; with the
+ *   grid's own pin diameter and tool.
  */
-export const PIN_MODES = ['none', 'default', 'pairs', 'free'] as const;
+export const PIN_MODES = ['none', 'default', 'pairs', 'free', 'grid'] as const;
 export type PinMode = (typeof PIN_MODES)[number];
 
 export interface PinPair {
@@ -32,6 +34,14 @@ export type PinPosition = Point2;
 
 export const MIN_PINS = 1;
 export const MAX_PINS = 8;
+export const MIN_GRID_PINS = 2;
+export const MAX_GRID_PINS = 8;
+
+/** A point of the fixture's pin grid: column (along X) and row (along Y) from the fixture centre. */
+export interface GridPoint {
+  col: number;
+  row: number;
+}
 export const PIN_PAIR_COUNT = 2;
 
 /** The pin settings of a job. */
@@ -41,6 +51,8 @@ export interface PinSettings {
   pinDepth: number;
   pinPairs: PinPair[];
   pinPositions: PinPosition[];
+  /** The picked grid points of the Grid mode (iteration 23). */
+  pinGrid: GridPoint[];
 }
 
 /** The pins of a job, resolved on a board. */
@@ -49,7 +61,57 @@ export interface BoardPins {
   diameter: number;
   depth: number;
   positions: PinPosition[];
+  /** The tool for the holes, if not the one of the drilling operation (Grid mode, iteration 23). */
+  tool?: { number: number; diameter: number };
 }
+
+/** Rounds to 1 µm, so grid positions like 17.255 stay exact. */
+const um = (v: number) => Math.round(v * 1000) / 1000;
+
+/** The column and row ranges of a fixture's pin grid: every hole lies fully on the plate. */
+export function gridRange(fixture: Fixture): { cols: number; rows: number } {
+  const { pitch, pinDiameter } = fixture.pinGrid;
+  const r = pinDiameter / 2;
+  return {
+    cols: Math.floor((fixture.sizeX / 2 - r) / pitch + 1e-9),
+    rows: Math.floor((fixture.sizeY / 2 - r) / pitch + 1e-9),
+  };
+}
+
+/** True if the point is a hole of the fixture's grid. */
+export function onGrid(fixture: Fixture, p: GridPoint): boolean {
+  const { cols, rows } = gridRange(fixture);
+  return (
+    Number.isInteger(p.col) &&
+    Number.isInteger(p.row) &&
+    Math.abs(p.col) <= cols &&
+    Math.abs(p.row) <= rows
+  );
+}
+
+/** All holes of the fixture's grid, row by row. */
+export function gridPoints(fixture: Fixture): GridPoint[] {
+  const { cols, rows } = gridRange(fixture);
+  const points: GridPoint[] = [];
+  for (let row = -rows; row <= rows; row++) {
+    for (let col = -cols; col <= cols; col++) points.push({ col, row });
+  }
+  return points;
+}
+
+/** A grid point in machine coordinates (X, Y on the fixture). */
+export function gridToMachine(fixture: Fixture, p: GridPoint): Point2 {
+  const { pitch } = fixture.pinGrid;
+  return { x: um(fixture.sizeX / 2 + p.col * pitch), y: um(fixture.sizeY / 2 + p.row * pitch) };
+}
+
+/** A grid point in board coordinates (front side: x from the centerline, y from the nut). */
+export function gridToBoard(fixture: Fixture, p: GridPoint): PinPosition {
+  const m = gridToMachine(fixture, p);
+  return { x: um(m.x - fixture.nut.x), y: um(fixture.nut.y - m.y) };
+}
+
+export const sameGridPoint = (a: GridPoint, b: GridPoint) => a.col === b.col && a.row === b.row;
 
 /** Y of a fret: fret 0 is the scale origin (the nut, or the zero fret). */
 function fretY(geometry: Pick<FretboardGeometry, 'frets'>, n: number): number | null {
@@ -65,8 +127,8 @@ export function pairY(geometry: Pick<FretboardGeometry, 'frets'>, pair: PinPair)
 }
 
 /**
- * The pin mode used on a board: fanned boards (iteration 22) only offer the fixture's pins for now,
- * so fret pairs and free positions fall back to them.
+ * The pin mode used on a board: fanned boards (iteration 22) offer the fixture's pins and the grid
+ * (iteration 23), so fret pairs and free positions fall back to the fixture's pins.
  */
 export function effectivePinMode(mode: PinMode, geometry: { fanned?: boolean }): PinMode {
   return geometry.fanned && (mode === 'pairs' || mode === 'free') ? 'default' : mode;
@@ -104,6 +166,15 @@ export function boardPins(
       };
     case 'free':
       return { ...base, positions: pins.pinPositions.map((p) => ({ x: p.x, y: p.y })) };
+    case 'grid': {
+      const grid = config.fixture.pinGrid;
+      return {
+        ...base,
+        diameter: grid.pinDiameter,
+        positions: pins.pinGrid.map((p) => gridToBoard(config.fixture, p)),
+        tool: { number: grid.toolNumber, diameter: grid.toolDiameter },
+      };
+    }
   }
 }
 
@@ -112,7 +183,7 @@ export function pinDepthRange(thickness: number): { min: number; max: number } {
   return { min: LIMITS.minPinDepth, max: thickness - LIMITS.minPinWoodAbove };
 }
 
-export type PinField = 'pinDepth' | `pinPair${number}` | `pin${number}`;
+export type PinField = 'pinDepth' | 'pinGrid' | `pinPair${number}` | `pin${number}`;
 
 export const PIN_VALIDATION_CODES = [
   'pinDepthRange',
@@ -121,6 +192,7 @@ export const PIN_VALIDATION_CODES = [
   'mustNotBeNegative',
   'pinOutsideBoard',
   'pinsOverlap',
+  'pinGridCount',
 ] as const;
 export type PinValidationCode = (typeof PIN_VALIDATION_CODES)[number];
 
@@ -134,6 +206,16 @@ export interface PinIssue {
 function edgeWall(p: FretboardParams, g: FretboardGeometry, pin: PinPosition, r: number): number {
   const hw = Math.min(halfWidthAt(p, pin.y - r), halfWidthAt(p, pin.y + r));
   return Math.min(hw - Math.abs(pin.x) - r, pin.y - r - g.start, g.end - pin.y - r);
+}
+
+/** True if a hole of radius `r` leaves at least `minPinEdgeWall` of wood to the edges and ends. */
+export function holeFitsBoard(
+  p: FretboardParams,
+  g: FretboardGeometry,
+  pin: PinPosition,
+  r: number,
+): boolean {
+  return edgeWall(p, g, pin, r) >= LIMITS.minPinEdgeWall - 1e-9;
 }
 
 /**
@@ -155,7 +237,8 @@ export function validatePins(
   }
   if (mode === 'default') return issues;
 
-  const r = config.fixture.indexPins.diameter / 2;
+  const { fixture } = config;
+  const r = (mode === 'grid' ? fixture.pinGrid.pinDiameter : fixture.indexPins.diameter) / 2;
   const wall = LIMITS.minPinEdgeWall;
   // Each pin with the field its problems are shown at.
   const pins: { field: PinField; pin: PinPosition }[] = [];
@@ -177,6 +260,18 @@ export function validatePins(
         );
       }
     });
+  } else if (mode === 'grid') {
+    const n = job.pinGrid.length;
+    if (n < MIN_GRID_PINS || n > MAX_GRID_PINS) {
+      issues.push({
+        field: 'pinGrid',
+        code: 'pinGridCount',
+        values: { min: MIN_GRID_PINS, max: MAX_GRID_PINS },
+      });
+    }
+    job.pinGrid.forEach((p, i) =>
+      pins.push({ field: `pin${i}`, pin: gridToBoard(config.fixture, p) }),
+    );
   } else {
     job.pinPositions.forEach((pin, i) => pins.push({ field: `pin${i}`, pin }));
   }

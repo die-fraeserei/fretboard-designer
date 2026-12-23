@@ -57,19 +57,22 @@ describe('multiscale parameters (iteration 22, mockup P1)', () => {
     );
   });
 
-  it('offers only the fixture pins (or none) and falls back from fret pairs', async () => {
+  it('offers the fixture pins, the grid or none and falls back from fret pairs', async () => {
     state().applyPreset('steel');
     state().setPins({ pinMode: 'pairs' });
     state().setMultiscale(true);
     expect(state().job.pinMode).toBe('default');
     const r = fannedBoard();
     render(<ParameterPanel issues={[]} board={{ params: r.params, geometry: r.geometry }} />);
-    expect(screen.getByTestId('pin-mode-pairs')).toBeDisabled();
-    expect(screen.getByTestId('pin-mode-free')).toBeDisabled();
-    expect(screen.getByTestId('pin-mode-none')).toBeEnabled();
-    expect(screen.getByTestId('pin-mode-default')).toHaveAttribute('aria-pressed', 'true');
+    const option = (name: string) => screen.getByRole('option', { name }) as HTMLOptionElement;
+    expect(option('Fret pairs').disabled).toBe(true);
+    expect(option('Free').disabled).toBe(true);
+    expect(option('None').disabled).toBe(false);
+    // The grid works on fanned boards (iteration 23).
+    expect(option('Grid').disabled).toBe(false);
+    expect(screen.getByTestId('pin-mode')).toHaveValue('default');
     expect(screen.getByTestId('section-pins')).toHaveTextContent(
-      'fret pairs and free positions are not available yet',
+      'fret pairs and free positions are not available; the grid is',
     );
   });
 });

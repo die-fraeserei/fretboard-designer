@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import raw from './cam-strategy.json';
+import { FIXTURES } from './cam';
 
 /**
  * CAM strategy: tools, setups and operations, in machining order. This file is the single source
@@ -24,6 +25,9 @@ export const OP_GEOMETRIES = [
   'edgeNut',
   'edgeTreble',
   'edgeBass',
+  // The glue-up drilling jig (iteration 23).
+  'jigHoles',
+  'jigOutline',
 ] as const;
 
 /** Z references for depth.top / depth.bottom. */
@@ -35,6 +39,7 @@ export const DEPTH_BOTTOMS = [
   'surface',
   'slotDepth',
   'nutSlotBottom',
+  'jigBottom',
 ] as const;
 
 const toolSchema = z.object({
@@ -100,12 +105,17 @@ const operationSchema = z.object({
     .object({ retractAboveStock: positive.optional(), feedHeightAboveTop: positive.optional() })
     .optional(),
   stockToLeave: z.object({ radial: nonNegative, axial: nonNegative }),
+  /** Holding tabs of a through contour (iteration 23): count, width of the bridge, height. */
+  tabs: z
+    .object({ count: z.number().int().positive(), width: positive, height: positive })
+    .optional(),
 });
 
 const setupSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  side: z.enum(['back', 'front']),
+  /** `jig`: the glue-up drilling jig (iteration 23), cut from plywood on the spoilboard. */
+  side: z.enum(['back', 'front', 'jig']),
   operations: z.array(operationSchema).min(1),
 });
 
@@ -171,6 +181,30 @@ export type CamSetup = CamStrategy['setups'][number];
 export type CamOperation = CamSetup['operations'][number];
 
 export const CAM_STRATEGY: CamStrategy = camStrategySchema.parse(raw);
+
+/**
+ * Checks the grid pins of the fixtures (iteration 23) against the tool table: the tool must exist
+ * with the diameter given in cam.json and must not be wider than the pin. Throws at startup.
+ */
+export function checkPinGridTools(s: CamStrategy = CAM_STRATEGY, fixtures = FIXTURES): void {
+  for (const f of fixtures) {
+    const g = f.pinGrid;
+    const tool = s.tools.find((t) => t.number === g.toolNumber);
+    if (!tool)
+      throw new Error(`cam.json: fixture ${f.id}: pinGrid tool T${g.toolNumber} is unknown`);
+    if (Math.abs(tool.diameter - g.toolDiameter) > 1e-9) {
+      throw new Error(
+        `cam.json: fixture ${f.id}: pinGrid tool T${g.toolNumber} is ${tool.diameter} mm, not ${g.toolDiameter} mm`,
+      );
+    }
+    if (g.toolDiameter > g.pinDiameter + 1e-9) {
+      throw new Error(
+        `cam.json: fixture ${f.id}: the pinGrid tool (${g.toolDiameter} mm) is wider than the pin (${g.pinDiameter} mm)`,
+      );
+    }
+  }
+}
+checkPinGridTools();
 
 /**
  * Diameter of the tool that cuts the nut slot (operation with geometry `nutSlot`, iteration 16), or

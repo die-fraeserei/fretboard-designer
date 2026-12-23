@@ -7,6 +7,7 @@ import {
   BufferGeometry,
   DoubleSide,
   ExtrudeGeometry,
+  type InstancedMesh,
   Matrix4,
   Shape,
   Vector2,
@@ -30,6 +31,26 @@ export interface CamSceneProps {
   head: { segment: number; position: Vec3 } | null;
   /** Counts the clicks on "reset view": each one puts the camera back (iteration 20). */
   resetSignal?: number;
+  /** The fixture's grid of pin holes in machine coordinates, shown in the Grid mode (iteration 23). */
+  gridHoles?: { points: { x: number; y: number }[]; diameter: number };
+}
+
+/** The grid holes as faint discs on the fixture top. */
+function GridHoles({ points, diameter }: NonNullable<CamSceneProps['gridHoles']>) {
+  const ref = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const m = new Matrix4();
+    points.forEach((p, i) => mesh.setMatrixAt(i, m.makeTranslation(p.x, p.y, 0.05)));
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [points]);
+  return (
+    <instancedMesh key={points.length} ref={ref} args={[undefined, undefined, points.length]}>
+      <circleGeometry args={[diameter / 2, 16]} />
+      <meshBasicMaterial color="#8f877a" transparent opacity={0.55} depthWrite={false} />
+    </instancedMesh>
+  );
 }
 
 interface PathBuffer {
@@ -158,6 +179,7 @@ export function CamScene({
   cursor,
   head,
   resetSignal = 0,
+  gridHoles,
 }: CamSceneProps) {
   const { t } = useTranslation();
   const [webgl] = useState(hasWebGL);
@@ -236,6 +258,7 @@ export function CamScene({
           <boxGeometry args={[sizeX, sizeY, sizeZ]} />
           <meshStandardMaterial color="#cfc9bc" roughness={0.9} />
         </mesh>
+        {gridHoles && <GridHoles {...gridHoles} />}
         <axesHelper args={[40]} />
         <mesh geometry={stock}>
           <meshStandardMaterial color="#d9b48a" transparent opacity={0.18} depthWrite={false} />

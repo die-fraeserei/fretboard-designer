@@ -80,7 +80,8 @@
     "thicknessRange": "Must be between {{min}} and {{max}}.",
     "bassScaleShorter": "The bass scale must be at least as long as the treble scale.",
     "perpendicularFretRange": "Must be a whole number between {{min}} and {{max}} (the number of frets).",
-    "fanTooSteep": "The frets fan out by {{angle}}°, more than {{max}}°: bring the scales closer together or choose a perpendicular fret nearer the middle."
+    "fanTooSteep": "The frets fan out by {{angle}}°, more than {{max}}°: bring the scales closer together or choose a perpendicular fret nearer the middle.",
+    "pinGridCount": "Pick {{min}} to {{max}} grid points in the Fixture tab."
   },
   "geometry": {
     "length": "Board length",
@@ -130,7 +131,8 @@
       "top": "Top view",
       "3d": "3D view",
       "cam": "CAM",
-      "dims": "Dimensions"
+      "dims": "Dimensions",
+      "fixture": "Fixture"
     },
     "loading3d": "Loading 3D view…",
     "noWebGL": "Your browser does not support WebGL, so the 3D view is not available.",
@@ -193,7 +195,11 @@
     "preset": "Preset (JSON)",
     "presetHint": "The current parameters (geometry only) as a preset file for src/config/presets/.",
     "fixturePins": "Fixture pin holes (DXF)",
-    "fixturePinsHint": "DXF of the index pin holes to drill into the fixture, in fixture coordinates (layers FIXTURE, PIN_HOLES, CENTERLINE, LABELS). Only for your own pin positions."
+    "fixturePinsHint": "DXF of the index pin holes to drill into the fixture, in fixture coordinates (layers FIXTURE, PIN_HOLES, CENTERLINE, LABELS). Only for your own pin positions.",
+    "jigDxf": "Drilling jig (DXF)",
+    "jigDxfHint": "DXF of the glue-up drilling jig: the board outline from the nut to the body end with the index pin holes (layers JIG_OUTLINE, JIG_HOLES). Origin: centerline at the nut, the body end toward −Y. Lay the jig on the neck and the top like the board and drill through the holes for the dowels that align the board while it is glued.",
+    "jigGcode": "Drilling jig (J1–J2)",
+    "jigGcodeHint": "G-code for the glue-up drilling jig from {{thickness}} plywood on the spoilboard: drills the index pin holes through and cuts the outline with holding tabs. Work offset G54: X0 Y0 at the nut on the centerline, Z0 on the plywood top."
   },
   "cam": {
     "title": "G-code cannot be generated",
@@ -206,7 +212,9 @@
       "pinHoleTooDeep": "The index pin holes ({{depth}}) are as deep as the edge thickness ({{thickness}}) or deeper.",
       "invalidJob": "The material & blank settings are invalid (see the parameter panel).",
       "boardExceedsFixtureHead": "The board extends {{length}} beyond the fixture's nut point (room: {{maxLength}}).",
-      "invalidPins": "The index pin settings are invalid (see the parameter panel)."
+      "invalidPins": "The index pin settings are invalid (see the parameter panel).",
+      "toolWiderThanPin": "Tool T{{number}} ({{tool}}) is wider than the index pin holes ({{pin}}).",
+      "pinOutsideJig": "The index pin at {{x}} / {{y}} from the centerline / nut reaches beyond the nut, outside the drilling jig."
     }
   },
   "camView": {
@@ -327,7 +335,7 @@
       "nutSlotWidth": "Length of the nut slot along the neck, i.e. the thickness of the nut. At least as wide as the cutter (2 mm).",
       "nutSlotDepth": "Depth of the flat bottom below the crown (centre) at the nut's front face. It must be more than the crown rise, so the bottom reaches the edges.",
       "nutSlotExtension": "Wood left before the nut slot, towards the headstock. At 0 the slot is open at the head end; otherwise it has two walls and the nut sits in a groove. The board gets longer by this value (with a zero fret, it lies within the length before the zero fret).",
-      "pinMode": "How the board is registered on the fixture after the flip. None: the backside is only faced (no pin holes, no outer contour). Default: the pins of the fixture. Fret pairs and Free: your own positions; you drill the matching holes into the fixture.",
+      "pinMode": "How the board is registered on the fixture after the flip. None: the backside is only faced (no pin holes, no outer contour). Default: the pins of the fixture. Fret pairs and Free: your own positions; you drill the matching holes into the fixture. Grid: 2 to 8 holes of the fixture's 10 mm grid, picked in the Fixture tab, with the grid's own pins and tool. For every mode with pins, the Export menu offers a drilling jig to drill the same holes into the neck and the top.",
       "pinDepth": "Depth of the pin holes in the glue face, from 1.5 mm to the edge thickness minus 1.5 mm. Under a fret slot, keep enough wood between the hole and the slot bottom.",
       "pinPairs": "Each pair of frets gets two pins, midway between the two frets, one on each side of the centerline at the given distance. Fret 0 is the nut (or the zero fret).",
       "pinPositions": "Free pins: the distance from the nut along the board and from the centerline (positive towards the treble side). Up to 8 pins."
@@ -453,7 +461,8 @@
       "none": "None",
       "default": "Default",
       "pairs": "Fret pairs",
-      "free": "Free"
+      "free": "Free",
+      "grid": "Grid"
     },
     "count_one": "{{count}} pin",
     "count_other": "{{count}} pins",
@@ -474,13 +483,23 @@
       "none": "The backside is only faced: no pin holes and no outer contour. The frontside stays as it is.",
       "default": "The fixture's pins, Ø {{diameter}}.",
       "custom": "You drill the matching holes into the fixture yourself: Export → Fixture pin holes (DXF).",
-      "multiscale": "The fixture's pins, Ø {{diameter}}. With fanned frets, fret pairs and free positions are not available yet."
+      "multiscale": "The fixture's pins, Ø {{diameter}}. With fanned frets, fret pairs and free positions are not available; the grid is.",
+      "grid": "Pick the holes in the Fixture tab: {{count}} of {{min}}–{{max}} pins, Ø {{diameter}}, drilled with T{{tool}}. The pins sit in the fixture's grid holes."
     },
     "warning": {
       "thin": "Pin {{pin}} leaves only {{wood}} of wood below fret slot {{fret}}.",
       "hit": "Pin {{pin}}: the cutter of fret slot {{fret}} reaches the hole and the pin. Make the hole shallower or move the pin."
     },
     "bottomSide": "Bottom side · seen from below",
-    "noPins": "No index pins: the backside is only faced"
+    "noPins": "No index pins: the backside is only faced",
+    "gridPinError": "Pin {{n}}: {{message}}"
+  },
+  "fixtureView": {
+    "label": "Fixture with the grid of index pin holes, seen from above",
+    "head": "{{count}} of {{min}}–{{max}} pins · Ø {{diameter}} · T{{tool}} · click the grid points on the wood. Seen from above, as the board lies for the frontside.",
+    "plate": "{{name}} · {{size}} · grid {{pitch}}",
+    "clear": "Clear",
+    "nut": "Nut",
+    "point": "Grid point {{y}} from the nut, {{x}} from the centerline"
   }
 }

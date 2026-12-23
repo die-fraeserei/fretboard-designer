@@ -75,4 +75,33 @@ describe('index pin modes in the CAM programs (iteration 19)', () => {
     expect(warnings).toHaveLength(2);
     expect(warnings[0]).toMatch(/fret slot 14 cuts .* into the hole of index pin 3/);
   });
+
+  it('drills the grid pins with the grid tool and names their fixture holes (iteration 23)', () => {
+    const { back, front } = programs(steel, { pinMode: 'grid' });
+    const b2 = back.sections.find((s) => s.id === 'B2')!;
+    expect(b2.tool.number).toBe(3);
+    expect(b2.spindleRpm).toBe(16000);
+    const plunges = b2.moves.filter((m) => m.type === 'feed');
+    // Mirrored on the backside: board x 10 lies at X 65.
+    expect(plunges).toContainEqual(expect.objectContaining({ x: 65, y: 477.255 }));
+    expect(front.notes.join('\n')).toMatch(
+      /GRID INDEX PINS: 3 mm pins in the fixture's grid holes at X65 Y477.255, X85 Y477.255/,
+    );
+  });
+
+  it('refuses a drilling tool wider than the pins', () => {
+    const g = geometryOf(steel);
+    const cfg = config({ pinMode: 'default' });
+    const narrow = {
+      ...cfg,
+      fixture: { ...cfg.fixture, indexPins: { ...cfg.fixture.indexPins, diameter: 4 } },
+    };
+    const r = buildBacksideProgram(steel, g, { config: narrow });
+    expect(r.ok).toBe(false);
+    if (!r.ok)
+      expect(r.issues).toContainEqual({
+        code: 'toolWiderThanPin',
+        values: { tool: 6, pin: 4, number: 1 },
+      });
+  });
 });

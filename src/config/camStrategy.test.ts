@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import raw from './cam-strategy.json';
-import { CAM_STRATEGY, camStrategySchema, toolByNumber } from './camStrategy';
+import { FIXTURES } from './cam';
+import { CAM_STRATEGY, camStrategySchema, checkPinGridTools, toolByNumber } from './camStrategy';
 
 type Raw = typeof raw;
 const clone = (): Raw => structuredClone(raw);
@@ -14,8 +15,23 @@ describe('CAM strategy', () => {
     expect(errors(raw)).toEqual([]);
   });
 
-  it('runs the backside before the frontside', () => {
-    expect(CAM_STRATEGY.setups.map((s) => s.side)).toEqual(['back', 'front']);
+  it('runs the backside before the frontside; the drilling jig is a setup of its own', () => {
+    expect(CAM_STRATEGY.setups.map((s) => s.side)).toEqual(['back', 'front', 'jig']);
+  });
+
+  it('checks the grid pin tool against the tool table', () => {
+    const fixture = FIXTURES[0]!;
+    const grid = (pinGrid: Partial<typeof fixture.pinGrid>) => [
+      { ...fixture, pinGrid: { ...fixture.pinGrid, ...pinGrid } },
+    ];
+    expect(() => checkPinGridTools(CAM_STRATEGY, grid({}))).not.toThrow();
+    expect(() => checkPinGridTools(CAM_STRATEGY, grid({ toolNumber: 99 }))).toThrow(
+      /T99 is unknown/,
+    );
+    expect(() => checkPinGridTools(CAM_STRATEGY, grid({ toolDiameter: 4 }))).toThrow(/not 4 mm/);
+    expect(() =>
+      checkPinGridTools(CAM_STRATEGY, grid({ toolNumber: 1, toolDiameter: 6, pinDiameter: 3 })),
+    ).toThrow(/wider than the pin/);
   });
 
   it('only leaves stock on roughing operations', () => {

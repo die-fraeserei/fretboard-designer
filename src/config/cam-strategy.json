@@ -28,6 +28,15 @@
       "spindleRpm": 24000
     },
     {
+      "number": 3,
+      "description": "3mm flat end",
+      "type": "flat end mill",
+      "diameter": 3,
+      "flutes": 2,
+      "fluteLength": 18,
+      "spindleRpm": 16000
+    },
+    {
       "number": 9,
       "description": "8mm ball end",
       "type": "ball end mill",
@@ -96,7 +105,7 @@
           "name": "Index Pins",
           "strategy": "drill",
           "tool": 1,
-          "description": "Drills the index pin holes (tool Ø = pin Ø) with a plain drilling cycle.",
+          "description": "Drills the index pin holes with a plain drilling cycle (tool Ø = pin Ø); a smaller tool bores them helically. Grid pins use the tool of `pinGrid` (§8.12).",
           "geometry": "indexPins",
           "feeds": {
             "plunge": 1000
@@ -393,6 +402,63 @@
             "leadRadius": 0.6,
             "plungeOutside": true
           },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "jig",
+      "name": "Drilling Jig",
+      "side": "jig",
+      "operations": [
+        {
+          "id": "J1",
+          "name": "Jig Holes",
+          "strategy": "drill",
+          "tool": 1,
+          "description": "Drills the index pin holes through the jig, like B2 (Grid pins with the tool of `pinGrid`).",
+          "geometry": "jigHoles",
+          "feeds": {
+            "plunge": 600
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "jigBottom",
+            "bottomOffset": -0.3
+          },
+          "entry": {},
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
+        },
+        {
+          "id": "J2",
+          "name": "Jig Outline",
+          "strategy": "contour2d",
+          "tool": 1,
+          "description": "Cuts the jig outline (the board from the nut to the body end) through, leaving holding tabs.",
+          "geometry": "jigOutline",
+          "feeds": {
+            "cutting": 1500,
+            "plunge": 500
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "jigBottom",
+            "bottomOffset": -0.3,
+            "stepdown": 2.5,
+            "even": true
+          },
+          "tabs": {
+            "count": 4,
+            "width": 6,
+            "height": 1.5
+          },
+          "entry": {},
           "stockToLeave": {
             "radial": 0,
             "axial": 0

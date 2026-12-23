@@ -58,28 +58,6 @@ export function facingMoves(
   return moves;
 }
 
-/** B2: drills the index pin holes with plain plunges (no canned cycle). */
-export function pinHoleMoves(
-  op: CamOperation,
-  strategy: CamStrategy,
-  holes: Point2[],
-  stockTop: number,
-  depth: number,
-): Move[] {
-  const h = heights(op, strategy, stockTop);
-  const plunge = op.feeds.plunge ?? op.feeds.cutting ?? 0;
-  const ordered = [...holes].sort((a, b) => b.y - a.y || a.x - b.x);
-  const moves: Move[] = [{ type: 'rapid', z: h.clearance }];
-  for (const p of ordered) {
-    moves.push({ type: 'rapid', x: p.x, y: p.y });
-    moves.push({ type: 'rapid', z: stockTop + h.feedAbove });
-    moves.push({ type: 'feed', x: p.x, y: p.y, z: stockTop - depth, feed: plunge });
-    moves.push({ type: 'rapid', z: stockTop + h.feedAbove });
-  }
-  moves.push({ type: 'rapid', z: h.clearance });
-  return moves;
-}
-
 /**
  * B3: rough contour around the (mirrored) board outline, offset by the radial stock to leave plus
  * the tool radius. Climb milling with an M3 spindle on an outside contour runs clockwise. The tool

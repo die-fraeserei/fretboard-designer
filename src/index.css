@@ -1494,47 +1494,8 @@ input.switch:focus-visible {
   cursor: pointer;
 }
 
-/* Index pins (iteration 19, mockup variant B): segments for the mode, fret pairs, a table of pins. */
-.pin-mode-head {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin-bottom: -0.35rem;
-}
-.pin-mode-head .group-head {
-  margin: 0;
-}
-.segmented-control {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2px;
-  padding: 2px;
-  background: #ecebe8;
-  border-radius: 8px;
-}
-.segmented-control button {
-  border: none;
-  background: transparent;
-  border-radius: 6px;
-  padding: 0.38rem 0.1rem;
-  font: inherit;
-  font-size: 0.76rem;
-  color: #3a3a3c;
-  cursor: pointer;
-}
-.segmented-control button[aria-pressed='true'] {
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-  font-weight: 500;
-}
-.segmented-control button:disabled {
-  color: #c7c7cc;
-  cursor: default;
-}
-.segmented-control button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
+/* Index pins (iteration 19, mockup variant B): fret pairs and a table of pins. The mode became a
+   select in iteration 23. */
 .pin-pair {
   display: grid;
   gap: 0.45rem;
@@ -1660,6 +1621,82 @@ input.switch:focus-visible {
 }
 .bottom-view .pin-group:hover .hair {
   stroke: #8e8e93;
+}
+
+/* The Fixture tab (iteration 23, mockup variant A): the fixture plate with its pin grid. */
+.fixture-tab {
+  padding-top: 1rem;
+}
+.fixture-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  color: #6e6e73;
+}
+.link-button:disabled {
+  color: #c7c7cc;
+  cursor: default;
+}
+.fixture-view .plate {
+  fill: #ebe7df;
+  stroke: #b9b2a5;
+  stroke-width: 0.75px;
+  vector-effect: non-scaling-stroke;
+}
+/* The labels on the beige plate need more contrast than in the top view: one darker grey. */
+.fixture-view text,
+.fixture-view .side-label,
+.fixture-view .unit-note,
+.fixture-view .plate-label {
+  fill: #6e6e73;
+}
+.fixture-view .grid-dot {
+  fill: #b9b2a5;
+}
+.fixture-view .pick {
+  fill: rgba(255, 255, 255, 0.15);
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 0.75px;
+  vector-effect: non-scaling-stroke;
+}
+.fixture-view .grid-pick:hover .pick {
+  fill: rgba(255, 255, 255, 0.6);
+  stroke: #fff;
+  stroke-width: 1.25px;
+}
+.fixture-view .pick-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.fixture-view .pick-hit:focus {
+  outline: none;
+}
+.fixture-view .focus-ring {
+  fill: none;
+  stroke: #0a64d6;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  visibility: hidden;
+}
+.fixture-view .pick-hit:focus-visible + .focus-ring {
+  visibility: visible;
+}
+.fixture-view .pin {
+  fill: #1d1d1f;
+  stroke: #fff;
+  stroke-width: 0.75px;
+  vector-effect: non-scaling-stroke;
+}
+.fixture-view .pin-halo {
+  fill: #fff;
+  fill-opacity: 0.7;
+}
+.fixture-view .pin-extension {
+  stroke-dasharray: 2 2;
 }
 
 /* The detail of the head end (iteration 20, mockup B). */

@@ -3,7 +3,20 @@ import { CAM_CONFIG, type CamConfig } from '../config/cam';
 import { camConfigFor, defaultJobParams } from './jobParams';
 import { computeFretboard, type FretboardGeometry } from './fretboard';
 import type { PinSettings } from './pins';
-import { boardPins, meshHoles, pairY, pinDepthRange, pinSlotWarnings, validatePins } from './pins';
+import {
+  boardPins,
+  effectivePinMode,
+  gridPoints,
+  gridRange,
+  gridToBoard,
+  gridToMachine,
+  meshHoles,
+  onGrid,
+  pairY,
+  pinDepthRange,
+  pinSlotWarnings,
+  validatePins,
+} from './pins';
 import { paramsFromPreset } from './presets';
 
 const steel = paramsFromPreset('steel');
@@ -135,5 +148,56 @@ describe('index pins', () => {
   it('turns the pins into blind holes of the mesh', () => {
     const pins = pinsOf({ pinMode: 'free', pinPositions: [{ x: 4, y: 50 }], pinDepth: 3 });
     expect(meshHoles(pins)).toEqual([{ x: 4, y: 50, radius: 3, depth: 3 }]);
+  });
+});
+
+describe('grid pins (iteration 23)', () => {
+  const fixture = CAM_CONFIG.fixture;
+
+  it('centres the 10 mm grid on the fixture, with a hole at the centre', () => {
+    expect(gridRange(fixture)).toEqual({ cols: 7, rows: 26 });
+    expect(gridPoints(fixture)).toHaveLength(15 * 53);
+    expect(gridToMachine(fixture, { col: 0, row: 0 })).toEqual({ x: 75, y: 267.255 });
+    expect(gridToMachine(fixture, { col: -7, row: 26 })).toEqual({ x: 5, y: 527.255 });
+    // The centre column is the centerline (the nut lies at X 75).
+    expect(gridToBoard(fixture, { col: 1, row: 21 })).toEqual({ x: 10, y: 17.255 });
+    expect(onGrid(fixture, { col: 7, row: -26 })).toBe(true);
+    expect(onGrid(fixture, { col: 8, row: 0 })).toBe(false);
+    expect(onGrid(fixture, { col: 0.5, row: 0 })).toBe(false);
+  });
+
+  it('uses the picked grid points with the grid pin diameter and tool', () => {
+    const pins = pinsOf({ pinMode: 'grid' });
+    expect(pins.mode).toBe('grid');
+    expect(pins.diameter).toBe(3);
+    expect(pins.tool).toEqual({ number: 3, diameter: 3 });
+    expect(pins.positions).toEqual([
+      { x: -10, y: 17.255 },
+      { x: 10, y: 17.255 },
+      { x: -10, y: 347.255 },
+      { x: 10, y: 347.255 },
+    ]);
+    expect(issuesOf({ pinMode: 'grid' })).toEqual([]);
+  });
+
+  it('stays available on fanned boards', () => {
+    expect(effectivePinMode('grid', { fanned: true })).toBe('grid');
+    expect(effectivePinMode('free', { fanned: true })).toBe('default');
+  });
+
+  it('needs 2 to 8 points on the board', () => {
+    expect(issuesOf({ pinMode: 'grid', pinGrid: [{ col: 0, row: 0 }] })).toEqual([
+      ['pinGrid', 'pinGridCount'],
+    ]);
+    // Column 3 is 30 mm from the centerline, beyond the edge of the steel board.
+    expect(
+      issuesOf({
+        pinMode: 'grid',
+        pinGrid: [
+          { col: 0, row: 0 },
+          { col: 3, row: 0 },
+        ],
+      }),
+    ).toEqual([['pin1', 'pinOutsideBoard']]);
   });
 });

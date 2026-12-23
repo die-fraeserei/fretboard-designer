@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { LANGUAGE_STORAGE_KEY } from './i18n';
@@ -131,6 +131,29 @@ describe('App view tabs', () => {
     expect(screen.getByTestId('section-nut')).toHaveTextContent('R 406.5');
     await userEvent.click(screen.getByRole('tab', { name: 'CAM' }));
     expect(screen.queryByTestId('section-nut')).not.toBeInTheDocument();
+  });
+
+  it('shows the Fixture tab only in the Grid pin mode (iteration 23)', async () => {
+    useDesignStore.getState().applyPreset('steel');
+    useDesignStore.getState().setPins({ pinMode: 'grid' });
+    render(<App />);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Top view',
+      '3D view',
+      'Dimensions',
+      'Fixture',
+      'CAM',
+    ]);
+    await userEvent.click(screen.getByRole('tab', { name: 'Fixture' }));
+    expect(screen.getByTestId('fixture-view')).toBeInTheDocument();
+    expect(screen.queryByTestId('section-nut')).not.toBeInTheDocument();
+    // Picking a point adds a pin; leaving the Grid mode hides the tab and shows the top view.
+    await userEvent.click(screen.getByTestId('grid-point-0_15'));
+    expect(useDesignStore.getState().job.pinGrid).toHaveLength(5);
+    act(() => useDesignStore.getState().setPins({ pinMode: 'default' }));
+    expect(screen.queryByRole('tab', { name: 'Fixture' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Top view' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('top-view')).toBeInTheDocument();
   });
 
   it('labels a flat board as flat in the profiles', () => {

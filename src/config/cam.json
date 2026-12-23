@@ -43,6 +43,22 @@
             "y": 137.992
           }
         ]
+      },
+      "pinGrid": {
+        "pitch": 10,
+        "pinDiameter": 3,
+        "toolNumber": 3,
+        "toolDiameter": 3,
+        "helix": {
+          "stepdown": 0.5,
+          "feed": 600
+        },
+        "defaultPoints": [
+          { "col": -1, "row": 21 },
+          { "col": 1, "row": 21 },
+          { "col": -1, "row": -12 },
+          { "col": 1, "row": -12 }
+        ]
       }
     }
   ],
@@ -63,6 +79,9 @@
       "facingFinishingStepdown": 0.5
     }
   ],
+  "jig": {
+    "thickness": 5
+  },
   "stock": {
     "sideOffset": 10
   },

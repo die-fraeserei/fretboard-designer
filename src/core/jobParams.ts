@@ -7,7 +7,17 @@ import {
   MATERIALS,
   type CamConfig,
 } from '../config/cam';
-import { MAX_PINS, MIN_PINS, PIN_MODES, PIN_PAIR_COUNT, type PinSettings } from './pins';
+import {
+  MAX_GRID_PINS,
+  MAX_PINS,
+  MIN_PINS,
+  onGrid,
+  PIN_MODES,
+  PIN_PAIR_COUNT,
+  sameGridPoint,
+  type GridPoint,
+  type PinSettings,
+} from './pins';
 
 /**
  * Material & blank parameters of a CAM job (iteration 11, docs/design.md §8.11). They are part of
@@ -55,6 +65,11 @@ export const jobParamsSchema = z.object({
     .min(MIN_PINS)
     .max(MAX_PINS)
     .optional(),
+  // Grid pins (iteration 23): data from before has none; `sanitizeJob` fills them.
+  pinGrid: z
+    .array(z.object({ col: z.number().int(), row: z.number().int() }))
+    .max(MAX_GRID_PINS)
+    .optional(),
 });
 /** Job parameters as stored or shared: the pin settings may be missing (before iteration 19). */
 export type StoredJob = z.infer<typeof jobParamsSchema>;
@@ -81,12 +96,17 @@ export function defaultJobParams(): JobParams {
 
 /**
  * Replaces fixture or material ids that are not (or no longer) in cam.json by the defaults, and
- * completes missing pin settings (data from before iteration 19: the fixture's pins).
+ * completes missing pin settings (data from before iteration 19: the fixture's pins; before
+ * iteration 23: the default grid points). Grid points off the fixture's grid and duplicates are
+ * dropped.
  */
 export function sanitizeJob(job: StoredJob): JobParams {
   const d = CAM_FILE.jobDefaults;
   const fixture = FIXTURES.some((f) => f.id === job.fixture) ? job.fixture : d.fixture;
-  const pins = defaultPinSettings(FIXTURES.find((f) => f.id === fixture));
+  const fx = FIXTURES.find((f) => f.id === fixture)!;
+  const pins = defaultPinSettings(fx);
+  const grid = (points: GridPoint[]) =>
+    points.filter((p, i) => onGrid(fx, p) && points.findIndex((q) => sameGridPoint(p, q)) === i);
   return {
     ...job,
     fixture,
@@ -95,6 +115,7 @@ export function sanitizeJob(job: StoredJob): JobParams {
     pinDepth: job.pinDepth ?? pins.pinDepth,
     pinPairs: job.pinPairs ?? pins.pinPairs,
     pinPositions: job.pinPositions ?? pins.pinPositions,
+    pinGrid: job.pinGrid ? grid(job.pinGrid) : pins.pinGrid,
   };
 }
 

@@ -10,6 +10,7 @@ import { Dimensions } from './ui/Dimensions';
 import { DisplayPanel } from './ui/DisplayPanel';
 import { useDisplayStore } from './state/displayStore';
 import { ExportMenu } from './ui/ExportMenu';
+import { FixtureView2D } from './ui/FixtureView2D';
 import { Footer } from './ui/Footer';
 import { issueMessage } from './ui/issues';
 import { LanguageSelect } from './ui/LanguageSelect';
@@ -21,21 +22,28 @@ import { UnitToggle } from './ui/UnitToggle';
 // three.js is large: load the 3D view only when it is first shown.
 const View3D = lazy(() => import('./ui/View3D').then((m) => ({ default: m.View3D })));
 
-type ViewTab = 'top' | '3d' | 'dims' | 'cam';
-const TABS: ViewTab[] = ['top', '3d', 'dims', 'cam'];
+type ViewTab = 'top' | '3d' | 'dims' | 'fixture' | 'cam';
+/** The Fixture tab (iteration 23) is only shown in the Grid pin mode. */
+const TABS: ViewTab[] = ['top', '3d', 'dims', 'fixture', 'cam'];
 
 export function App() {
   const { t } = useTranslation();
   const params = useDesignStore((s) => s.params);
   const unit = useDesignStore((s) => s.unit);
   const result = useMemo(() => computeFretboard(params), [params]);
-  const [tab, setTab] = useState<ViewTab>('top');
+  const [chosenTab, setTab] = useState<ViewTab>('top');
   const display = useDisplayStore((s) => s.display);
   const job = useDesignStore((s) => s.job);
   const pins = useMemo(
     () => (result.ok ? boardPins(result.geometry, camConfigFor(job)) : undefined),
     [result, job],
   );
+  const toggleGridPin = useDesignStore((s) => s.toggleGridPin);
+  const setPins = useDesignStore((s) => s.setPins);
+  const gridMode = pins?.mode === 'grid';
+  // Leaving the Grid mode hides the Fixture tab; its place is taken by the top view.
+  const tab: ViewTab = chosenTab === 'fixture' && !gridMode ? 'top' : chosenTab;
+  const tabs = TABS.filter((id) => id !== 'fixture' || gridMode);
 
   return (
     <div className="app">
@@ -60,7 +68,7 @@ export function App() {
           {result.ok ? (
             <>
               <div role="tablist" className="view-tabs" aria-label={t('view.tabsLabel')}>
-                {TABS.map((id) => (
+                {tabs.map((id) => (
                   <button
                     key={id}
                     type="button"
@@ -88,6 +96,16 @@ export function App() {
                   </div>
                 ) : tab === 'cam' ? (
                   <CamPanel params={result.params} geometry={result.geometry} unit={unit} />
+                ) : tab === 'fixture' ? (
+                  <FixtureView2D
+                    params={result.params}
+                    geometry={result.geometry}
+                    fixture={camConfigFor(job).fixture}
+                    picked={job.pinGrid}
+                    unit={unit}
+                    onToggle={toggleGridPin}
+                    onClear={() => setPins({ pinGrid: [] })}
+                  />
                 ) : tab === 'dims' ? (
                   <Dimensions params={result.params} geometry={result.geometry} unit={unit} />
                 ) : (
@@ -96,8 +114,9 @@ export function App() {
                   </Suspense>
                 )}
               </div>
-              {/* The CAM tab has its own view of the board: no profiles below it (iteration 18). */}
-              {tab !== 'cam' && (
+              {/* The CAM and Fixture tabs have their own view of the board: no profiles below them
+                  (iterations 18 and 23). */}
+              {tab !== 'cam' && tab !== 'fixture' && (
                 <CrossSections params={result.params} geometry={result.geometry} unit={unit} />
               )}
             </>

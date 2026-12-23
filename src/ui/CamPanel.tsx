@@ -26,6 +26,7 @@ import type { FretboardParams } from '../core/params';
 import { formatInputValue, formatLength, MM_PER_INCH, type LengthUnit } from '../core/units';
 import { camIssueMessage } from './camIssues';
 import { useCamJob } from './useCamJob';
+import { gridPoints, gridToMachine } from '../core/pins';
 import { ResetViewButton } from './ViewReset';
 
 // three.js is large: the scene is loaded on demand, like the 3D view.
@@ -137,6 +138,17 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
   );
 
   const { fixture } = job.config;
+  // The fixture's pin grid on the plate, in the Grid mode (iteration 23).
+  const gridHoles = useMemo(
+    () =>
+      job.config.pins.pinMode === 'grid'
+        ? {
+            points: gridPoints(fixture).map((p) => gridToMachine(fixture, p)),
+            diameter: fixture.pinGrid.pinDiameter,
+          }
+        : undefined,
+    [job.config.pins.pinMode, fixture],
+  );
   const fullPreview = result.ok ? result.preview : null;
   // The simulation runs over the selected operations only (iteration 20).
   const preview = useMemo(
@@ -318,6 +330,7 @@ export function CamPanel({ params, geometry, unit }: CamPanelProps) {
             <Suspense fallback={<p className="view-message">{t('view.loading3d')}</p>}>
               <CamScene
                 resetSignal={resets}
+                gridHoles={gridHoles}
                 params={params}
                 preview={preview}
                 visibleOps={preview.operations

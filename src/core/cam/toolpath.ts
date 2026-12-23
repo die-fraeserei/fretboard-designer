@@ -40,7 +40,9 @@ export type CamIssueCode =
   | 'boardExceedsFixtureHead'
   | 'blankTooThin'
   | 'pinOutsideBoard'
-  | 'pinHoleTooDeep';
+  | 'pinHoleTooDeep'
+  | 'toolWiderThanPin'
+  | 'pinOutsideJig';
 
 export interface CamIssue {
   code: CamIssueCode;

@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FretboardResult } from '../core/fretboard';
-import { fixturePinsToDxf, fretboardToDxf } from '../core/export/dxf';
+import { fixturePinsToDxf, fretboardToDxf, jigToDxf } from '../core/export/dxf';
 import { boardPins, meshHoles } from '../core/pins';
 import { exportFilename } from '../core/export/filename';
 import { createZip } from '../core/export/zip';
 import { meshToBinaryStl } from '../core/export/stl';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
 import { buildBacksideProgram, buildFrontsideProgram, type CamResult } from '../core/cam/job';
+import { buildJigProgram } from '../core/cam/jig';
 import { hammerFiles } from '../core/cam/post/hammer';
 import { postMasso } from '../core/cam/post/masso';
 import type { CamIssue } from '../core/cam/toolpath';
-import type { LengthUnit } from '../core/units';
+import { formatLength, type LengthUnit } from '../core/units';
 import { camIssueMessage } from './camIssues';
 import { downloadFile } from './download';
 import { PresetDialog } from './PresetDialog';
@@ -100,7 +101,17 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
     );
     done();
   };
-  const exportGcode = (builder: typeof buildBacksideProgram, side: 'back' | 'front') => {
+  // The glue-up drilling jig (iteration 23): for every pin mode with holes.
+  const withPins = boardPins(geometry, job.config).positions.length > 0;
+  const exportJigDxf = () => {
+    downloadFile(
+      exportFilename(params, exportUnit, 'dxf', 'drilling-jig'),
+      jigToDxf(geometry, exportUnit, job.config),
+      'application/dxf',
+    );
+    done();
+  };
+  const exportGcode = (builder: typeof buildBacksideProgram, side: 'back' | 'front' | 'jig') => {
     const built: CamResult =
       job.issues.length > 0
         ? { ok: false, issues: job.issues }
@@ -109,7 +120,7 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
       setCamIssues(built.issues);
       return;
     }
-    const suffix = side === 'back' ? 'backside' : 'frontside';
+    const suffix = { back: 'backside', front: 'frontside', jig: 'drilling-jig' }[side];
     if (machine === 'hammer') {
       const files = hammerFiles(built.program, side, exportUnit);
       downloadFile(
@@ -191,6 +202,7 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
             {item(t('export.stl'), '.stl', t('export.stlHint'), exportStl)}
             {customPins &&
               item(t('export.fixturePins'), '.dxf', t('export.fixturePinsHint'), exportFixturePins)}
+            {withPins && item(t('export.jigDxf'), '.dxf', t('export.jigDxfHint'), exportJigDxf)}
           </div>
           <div role="group" aria-labelledby="export-gcode">
             <div className="menu-group" id="export-gcode">
@@ -202,6 +214,15 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
             {item(t('export.gcodeFront'), gcodeExt, gcodeHint, () =>
               exportGcode(buildFrontsideProgram, 'front'),
             )}
+            {withPins &&
+              item(
+                t('export.jigGcode'),
+                gcodeExt,
+                t('export.jigGcodeHint', {
+                  thickness: formatLength(job.config.jig.thickness, exportUnit),
+                }),
+                () => exportGcode(buildJigProgram, 'jig'),
+              )}
           </div>
           <div role="group" aria-labelledby="export-design">
             <div className="menu-group" id="export-design">

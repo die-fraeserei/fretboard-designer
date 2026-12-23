@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { computeFretboard } from '../core/fretboard';
 import { paramsFromPreset } from '../core/presets';
@@ -32,21 +32,56 @@ describe('index pins section (iteration 19)', () => {
     expect(section()).toHaveTextContent('Default · 4 pins · 3.5 mm');
   });
 
-  it('switches between the four modes', async () => {
+  it('switches between the five modes', async () => {
     renderPanel();
-    await userEvent.click(screen.getByTestId('pin-mode-none'));
+    const mode = screen.getByTestId('pin-mode');
+    expect(
+      within(mode)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['None', 'Default', 'Fret pairs', 'Free', 'Grid']);
+    await userEvent.selectOptions(mode, 'none');
     expect(job().pinMode).toBe('none');
-    expect(screen.getByTestId('pin-mode-none')).toHaveAttribute('aria-pressed', 'true');
+    expect(mode).toHaveValue('none');
     expect(screen.queryByTestId('pin-depth')).not.toBeInTheDocument();
     expect(section()).toHaveTextContent(/The backside is only faced/);
 
-    await userEvent.click(screen.getByTestId('pin-mode-pairs'));
+    await userEvent.selectOptions(mode, 'pairs');
     expect(screen.getByTestId('pin-pair-0')).toBeInTheDocument();
     expect(screen.getByTestId('pin-pair-1')).toBeInTheDocument();
     expect(section()).toHaveTextContent(/Fixture pin holes \(DXF\)/);
 
-    await userEvent.click(screen.getByTestId('pin-mode-free'));
+    await userEvent.selectOptions(mode, 'free');
     expect(screen.getAllByRole('row')).toHaveLength(1 + job().pinPositions.length);
+
+    // Grid (iteration 23): the points are picked in the Fixture tab; the note says how many.
+    await userEvent.selectOptions(mode, 'grid');
+    expect(screen.queryByTestId('pin-count')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pin-depth')).toBeInTheDocument();
+    expect(screen.getByTestId('pin-note')).toHaveTextContent(
+      'Pick the holes in the Fixture tab: 4 of 2–8 pins, Ø 3.00 mm, drilled with T3.',
+    );
+    expect(section()).toHaveTextContent('Grid · 4 pins · 3.5 mm');
+  });
+
+  it('lists the problems of the grid points', () => {
+    useDesignStore.getState().setPins({
+      pinMode: 'grid',
+      pinGrid: [
+        { col: 0, row: 0 },
+        { col: 5, row: 0 },
+      ],
+    });
+    renderPanel();
+    expect(section().open).toBe(true);
+    // Column 5 is 50 mm from the centerline: off the board.
+    expect(screen.getByTestId('pin-grid-errors')).toHaveTextContent(
+      'Pin 2: The hole must stay at least 1.00 mm inside the board.',
+    );
+    act(() => useDesignStore.getState().setPins({ pinGrid: [{ col: 0, row: 0 }] }));
+    expect(screen.getByTestId('pin-grid-errors')).toHaveTextContent(
+      'Pick 2 to 8 grid points in the Fixture tab.',
+    );
   });
 
   it('edits the fret pairs', () => {

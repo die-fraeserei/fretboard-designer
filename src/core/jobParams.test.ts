@@ -55,6 +55,22 @@ describe('job parameters', () => {
     expect(job.pinPositions).toHaveLength(4);
   });
 
+  it('completes the grid points and drops points off the grid or picked twice (iteration 23)', () => {
+    const { pinGrid, ...stored } = defaultJobParams();
+    void pinGrid;
+    expect(sanitizeJob(stored).pinGrid).toEqual(FIXTURES[0]!.pinGrid.defaultPoints);
+    const picked = [
+      { col: 1, row: 2 },
+      { col: 99, row: 0 },
+      { col: 1, row: 2 },
+      { col: -2, row: -3 },
+    ];
+    expect(sanitizeJob({ ...stored, pinGrid: picked }).pinGrid).toEqual([
+      { col: 1, row: 2 },
+      { col: -2, row: -3 },
+    ]);
+  });
+
   it('validates the values', () => {
     expect(validateJob(defaultJobParams())).toEqual([]);
     expect(

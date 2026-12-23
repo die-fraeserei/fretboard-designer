@@ -178,6 +178,33 @@ describe('ExportMenu index pins (iteration 19)', () => {
     expect(content).toContain('PIN_HOLES');
   });
 
+  it('offers the drilling jig as DXF and G-code for every pin mode with holes (iteration 23)', async () => {
+    useDesignStore.getState().setPins({ pinMode: 'none' });
+    const spy = spyDownload();
+    const { unmount } = renderMenu();
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Drilling jig (DXF)' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Drilling jig (J1–J2)' })).toBeNull();
+    unmount();
+    useDesignStore.getState().setPins({ pinMode: 'grid' });
+    renderMenu();
+    await openMenu();
+    expect(item('Drilling jig (J1–J2)')).toHaveAttribute(
+      'title',
+      expect.stringContaining('from 5.00 mm plywood on the spoilboard'),
+    );
+    await userEvent.click(item('Drilling jig (DXF)'));
+    await openMenu();
+    await userEvent.click(item('Drilling jig (J1–J2)'));
+    expect(spy).toHaveBeenCalledTimes(2);
+    const [dxfName, dxf] = spy.mock.calls[0]!;
+    expect(dxfName).toMatch(/drilling-jig\.dxf$/);
+    expect(dxf).toContain('JIG_OUTLINE');
+    const [ncName, nc] = spy.mock.calls[1]!;
+    expect(ncName).toMatch(/drilling-jig\.nc$/);
+    expect(nc).toContain('(J1 Jig Holes)');
+  });
+
   it('refuses G-code while the index pins are invalid', async () => {
     useDesignStore.getState().setPins({ pinMode: 'free', pinPositions: [{ x: 0, y: 1 }] });
     const spy = spyDownload();

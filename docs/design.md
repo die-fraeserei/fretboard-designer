@@ -168,7 +168,8 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
     shows no zero fret.
   - **Index pins** (iteration 19, mockup variant B; decided 2026-12-17; `ui/PinSection.tsx`): the last section,
     advanced only, collapsed with a summary. It has:
-    - a segmented control "Mode" with Keine | Standard | Bundpaare | Frei (None | Default | Fret pairs | Free);
+    - a framed select "Mode" with Keine | Standard | Bundpaare | Frei | Raster (None | Default | Fret pairs | Free |
+      Grid); until iteration 23 it was a segmented control, which had no room for a fifth mode;
     - the hole depth (not for None); for Free also the number of pins (1–8);
     - for Fret pairs, two groups "Pair 1/2" with "Between fret [a] and [b]" and "Distance from centerline";
     - for Free, a compact table `# | from the nut | from the centerline (+ treble)` with one row per pin;
@@ -176,7 +177,11 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
       the matching holes into the fixture yourself: Export → Fixture pin holes (DXF)");
     - the slot warnings of §8.12 in amber below the note.
     - On a multiscale board (iteration 22) Fret pairs and Free are disabled and the note says that they are not
-      available with fanned frets yet; switching multiscale on moves those modes to Default (§8.12).
+      available with fanned frets yet; switching multiscale on moves those modes to Default (§8.12). Grid stays
+      available (iteration 23).
+    - Grid (iteration 23): the hole depth and a note "Pick the holes in the Fixture tab: 4 of 2–8 pins, Ø 3.00 mm,
+      drilled with T3"; the problems of the picked points (count, edge wall, overlap) are listed below it, as
+      "Pin n: …".
 
     Errors appear at their field (the depth, the pair or the table row); the section then opens.
 
@@ -189,8 +194,20 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
   - Keyboard: ↓ / Enter / Space open the menu, arrows and Home / End move, Esc closes and returns focus; it also
     closes on an outside click.
   - **Share** is an icon button (named "Copy share link") with a short toast ("Link copied", 2 s; errors 5 s).
-- **View tabs** (iteration 12): Top view, 3D view, Dimensions, CAM. Below the views: the profiles only, and none below
-  the CAM tab (iteration 18).
+- **View tabs** (iteration 12): Top view, 3D view, Dimensions, (Fixture,) CAM. Below the views: the profiles only, and
+  none below the Fixture and CAM tabs (iteration 18).
+  - **Fixture tab** (iteration 23, mockup variant A "Measures", decided 2026-12-23; `ui/FixtureView2D.tsx`): only in
+    the Grid pin mode; leaving Grid hides the tab and shows the top view. It shows the fixture plate from above with
+    its grid holes as faint dots, the board as it lies for the frontside (nut on the left, treble at the top, slots
+    and centreline), and a head line "4 of 2–8 pins · Ø 3.00 mm · T3 · click the grid points on the wood" with a
+    "Clear" link on the right.
+    - Only the points on the wood that keep the edge wall (§8.12) get a ring; hovering one highlights it, a click
+      picks or drops it (also with Enter / Space; buttons with `aria-pressed`). At 8 pins the free rings are no
+      longer offered.
+    - Picked pins are dark dots with a white halo. Each pin has a label on the wood with its distance from the
+      centreline, and below the plate a row of distances from the nut (one per distance), with hairline extension
+      lines; the unit is shown once at the end of that row. Both labels stand vertically, reading upward, so pins one
+      grid step apart along the board do not overlap (decided 2026-12-23).
   - **Display panel** (iteration 15, `ui/DisplayPanel.tsx`): to the right of the top view, in the same frame. Since
     iteration 18 it is a card like the parameter sections ("Display"): switches for Strings, Centreline and Fret
     numbers, then under "Measures" the switches Overview, Distance to nut and Fret spacing, and the hint that they
@@ -651,6 +668,11 @@ flip), so asymmetric patterns line up. Layers `FIXTURE` (the plate outline), `PI
 `CENTERLINE` (the board centerline and a cross at the nut point) and `LABELS` (`X… Y…` per hole, in the export
 unit).
 
+**Drilling jig** (iteration 23, `jigToDxf`, export menu item "Drilling jig (DXF)", for every pin mode with holes):
+the glue-up jig of §8.14 in jig coordinates (origin at the nut on the centreline, X = board x, Y = −board y, so the
+body end lies toward −Y). Layers `JIG_OUTLINE` (the board outline from the nut to the board end, closed) and
+`JIG_HOLES` (a circle per pin hole, at the pin diameter).
+
 **Checked in Fusion 360** (2026-12-10). The DXF and STL files of the nylon and steel presets, plus a 630 mm scale variant, were imported into a fresh design and measured. Nut width, board length and widths match the app exactly, the 12th-fret slot centre lies at exactly `L/2` (325.000 / 322.500 / 315.000 mm), and the slot edges are at ±0.3 mm. The STL mesh bounding box and thickness (e.g. 6.0417 mm crown at the board end, steel preset) match too.
 
 Fusion's DXF import creates one sketch per layer but **ignores `TEXT` entities**, even with the `STANDARD` text style table we write, so the `LABELS` layer only shows up in other programs (LibreCAD, Inkscape, VCarve, …). This doesn't affect any geometry.
@@ -812,25 +834,31 @@ finishing ≤ max stepdown). `buildCamConfig` combines the selected fixture and 
 Each entry of `fixtures[]` has an `id` and the keys below (shown for the guitar fixture, `fixtures[0]`); each entry of
 `materials[]` has an `id` and its facing stepdowns.
 
-| Key                              | Value                            | Meaning                                                                                                                                                                                                                                      |
-| -------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                        | `2`                              | Schema version of the file (2: fixture and material lists).                                                                                                                                                                                  |
-| `units`                          | `mm`                             | Unit of all values in this file. The G-code output unit is chosen separately.                                                                                                                                                                |
-| `wcs.workOffset`                 | `G54`                            | Work offset used in both setups. Fusion WCS offset 0 equals G54.                                                                                                                                                                             |
-| `wcs.programNumber`              | `1001`                           | Program number (`O1001`), as in Fusion.                                                                                                                                                                                                      |
-| `machine.rapidFeedrate`          | `5000`                           | Rapid traverse rate in mm/min, only used for the time estimates and the playback in the CAM tab (§8.9). 5000 is the `highFeedrate` of the Fusion MASSO post; set it to the machine's real rapid rate.                                        |
-| `machine.maxCuttingFeedrate`     | `4000`                           | Highest cutting feed in mm/min (iteration 17). Feeds above it are capped in both programs, with a note in the header. Must not exceed `rapidFeedrate`.                                                                                       |
-| `fixture.id`, `fixture.name`     | `guitar`, `Fretboard_Fixture v1` | Id (stored in the job) and name, as in Fusion. The name appears in the CAM tab and the G-code notes.                                                                                                                                         |
-| `fixture.sizeX/Y/Z`              | `150 / 534.51 / 20`              | Fixture plate size. **Workpiece zero** is the corner of the fixture top at X 0, Y 0, which is the bass-side, body-end corner. Z 0 is the fixture top, which is also the glue face in the frontside setup.                                    |
-| `fixture.nut.x`, `fixture.nut.y` | `75.0`, `494.51`                 | **Distance from workpiece zero to the nut-side end of the board, on the centerline.** The board centerline is at X = 75.0. Since iteration 16 this is the scale origin (y = 0); a zero fret or nut slot extends the board beyond it (§6.11). |
-| `fixture.boardDirection`         | `-Y`                             | Going from the nut toward the body is machine −Y. So `Y_machine = nut.y − y_board`.                                                                                                                                                          |
-| `fixture.trebleSide`             | `+X`                             | In the frontside setup the treble edge is at +X ("Contour Right"). So `X_machine = nut.x + x_board`.                                                                                                                                         |
-| `fixture.indexPins.diameter`     | `6`                              | Diameter of the pins and holes. The holes are drilled with T1, the 6 mm flat end mill.                                                                                                                                                       |
-| `fixture.indexPins.depthInBoard` | `3.5`                            | Default depth of the blind pin holes in the glue face (iteration 19: editable per job, §8.12). The fixture holes go all the way through (20 mm).                                                                                             |
-| `fixture.indexPins.positions[]`  | see file                         | Pin centres in machine coordinates (frontside). Relative to the nut they are at (±13.0, 13.65) and (±15.859, 356.518). They are symmetric about the centerline, so the holes still line up after the flip.                                   |
-| `stock.sideOffset`               | `10`                             | The blank extends this far beyond the board's bounding box on every side (as the stock of the Fusion backside setup). Used for the facing area and the minimum blank size in the setup notes.                                                |
-| `materials[]`                    | see below                        | `ebony` 1 / 0.5, `rosewood` 1 / 0.5, `maple` 1.5 / 0.5: `facingMaxStepdown` / `facingFinishingStepdown` (mm). The names are translated (`materials.<id>`).                                                                                   |
-| `jobDefaults`                    | see below                        | `fixture: guitar`, `material: ebony`, `blankThickness: 9`, `backsideAllowance: 1`: the job parameters of a new design (§8.11).                                                                                                               |
+| Key                                   | Value                            | Meaning                                                                                                                                                                                                                                      |
+| ------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                             | `2`                              | Schema version of the file (2: fixture and material lists).                                                                                                                                                                                  |
+| `units`                               | `mm`                             | Unit of all values in this file. The G-code output unit is chosen separately.                                                                                                                                                                |
+| `wcs.workOffset`                      | `G54`                            | Work offset used in both setups. Fusion WCS offset 0 equals G54.                                                                                                                                                                             |
+| `wcs.programNumber`                   | `1001`                           | Program number (`O1001`), as in Fusion.                                                                                                                                                                                                      |
+| `machine.rapidFeedrate`               | `5000`                           | Rapid traverse rate in mm/min, only used for the time estimates and the playback in the CAM tab (§8.9). 5000 is the `highFeedrate` of the Fusion MASSO post; set it to the machine's real rapid rate.                                        |
+| `machine.maxCuttingFeedrate`          | `4000`                           | Highest cutting feed in mm/min (iteration 17). Feeds above it are capped in both programs, with a note in the header. Must not exceed `rapidFeedrate`.                                                                                       |
+| `fixture.id`, `fixture.name`          | `guitar`, `Fretboard_Fixture v1` | Id (stored in the job) and name, as in Fusion. The name appears in the CAM tab and the G-code notes.                                                                                                                                         |
+| `fixture.sizeX/Y/Z`                   | `150 / 534.51 / 20`              | Fixture plate size. **Workpiece zero** is the corner of the fixture top at X 0, Y 0, which is the bass-side, body-end corner. Z 0 is the fixture top, which is also the glue face in the frontside setup.                                    |
+| `fixture.nut.x`, `fixture.nut.y`      | `75.0`, `494.51`                 | **Distance from workpiece zero to the nut-side end of the board, on the centerline.** The board centerline is at X = 75.0. Since iteration 16 this is the scale origin (y = 0); a zero fret or nut slot extends the board beyond it (§6.11). |
+| `fixture.boardDirection`              | `-Y`                             | Going from the nut toward the body is machine −Y. So `Y_machine = nut.y − y_board`.                                                                                                                                                          |
+| `fixture.trebleSide`                  | `+X`                             | In the frontside setup the treble edge is at +X ("Contour Right"). So `X_machine = nut.x + x_board`.                                                                                                                                         |
+| `fixture.indexPins.diameter`          | `6`                              | Diameter of the pins and holes. The holes are drilled with T1, the 6 mm flat end mill.                                                                                                                                                       |
+| `fixture.indexPins.depthInBoard`      | `3.5`                            | Default depth of the blind pin holes in the glue face (iteration 19: editable per job, §8.12). The fixture holes go all the way through (20 mm).                                                                                             |
+| `fixture.indexPins.positions[]`       | see file                         | Pin centres in machine coordinates (frontside). Relative to the nut they are at (±13.0, 13.65) and (±15.859, 356.518). They are symmetric about the centerline, so the holes still line up after the flip.                                   |
+| `fixture.pinGrid.pitch`               | `10`                             | Grid of holes in the fixture plate for the Grid pin mode (iteration 23, §8.12): pitch in X and Y, centred on the plate with a hole at the centre (X 5 … 145, Y 7.255 … 527.255).                                                             |
+| `fixture.pinGrid.pinDiameter`         | `3`                              | Diameter of the grid pins and their holes.                                                                                                                                                                                                   |
+| `fixture.pinGrid.toolNumber/Diameter` | `3`, `3`                         | Tool that cuts the grid pin holes (T3, the 3 mm flat end mill at 16000 rpm). Checked at startup against the tool table: it must exist, have this diameter and be no wider than the pin. Narrower tools bore the hole helically.              |
+| `fixture.pinGrid.helix`               | `0.5`, `600`                     | `stepdown` per turn and `feed` (mm/min) of the helical bore.                                                                                                                                                                                 |
+| `fixture.pinGrid.defaultPoints`       | `(±1, 21), (±1, −12)`            | Grid points (column, row from the plate centre) of a new design: board (±10, 17.255) and (±10, 347.255).                                                                                                                                     |
+| `jig.thickness`                       | `5`                              | Plywood thickness of the glue-up drilling jig (iteration 23, §8.14): the depth of the jig program.                                                                                                                                           |
+| `stock.sideOffset`                    | `10`                             | The blank extends this far beyond the board's bounding box on every side (as the stock of the Fusion backside setup). Used for the facing area and the minimum blank size in the setup notes.                                                |
+| `materials[]`                         | see below                        | `ebony` 1 / 0.5, `rosewood` 1 / 0.5, `maple` 1.5 / 0.5: `facingMaxStepdown` / `facingFinishingStepdown` (mm). The names are translated (`materials.<id>`).                                                                                   |
+| `jobDefaults`                         | see below                        | `fixture: guitar`, `material: ebony`, `blankThickness: 9`, `backsideAllowance: 1`: the job parameters of a new design (§8.11).                                                                                                               |
 
 The pins belong to the **fixture**, not to the design, so their machine positions never change. Depending on the scale
 length, a pin can end up under a fret slot. This is accepted and **not validated** (decision 9 in §8.6).
@@ -854,6 +882,7 @@ symmetric about X 75.0, so this was treated as a modelling artefact and 75.0 is 
 | --- | --------------- | ------------- | --- | ------ | ------------ | ----- |
 | 22  | 25mm Planfräser | face mill     | 25  | 3      | 12           | 16000 |
 | 1   | 6 mm flat       | flat end mill | 6   | 2      | 18           | 24000 |
+| 3   | 3mm flat end    | flat end mill | 3   | 2      | 18           | 16000 |
 | 9   | 8mm ball end    | ball end mill | 8   | 2      | 18           | 24000 |
 | 18  | 0.6mm flat end  | flat end mill | 0.6 | 2      | 3            | 24000 |
 | 14  | 2mm flat end    | flat end mill | 2   | 2      | 6            | 24000 |
@@ -866,19 +895,21 @@ Operations run in the order listed, setup by setup. Lengths are in mm, feeds in 
 `src/config/cam-strategy.json` and run `npm run docs:cam`. A unit test fails if this section and the JSON file
 differ, and the schema rejects stock to leave on operations that are not marked as roughing (§8.6).
 
-| #   | Setup               | Operation         | Strategy                        | T#  | RPM   | Feed cut / plunge / ramp      | What it does                                                                                                                                | Depth (top → bottom)                                 | Stepdown                                     | Stepover                     | Entry / leads                                                       | Leave (radial / axial) |
-| --- | ------------------- | ----------------- | ------------------------------- | --- | ----- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- | ---------------------- |
-| B1  | Fretboard Backside  | Planer            | face                            | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Faces the glue side flat across the whole stock, down to the facing target (§8.6).                                                          | stock top → facing target (§8.6)                     | ≤ 1 + finishing 0.5 (`material` in cam.json) | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
-| B2  | Fretboard Backside  | Index Pins        | drill                           | 1   | 24000 | – / 1000 / –                  | Drills the index pin holes (tool Ø = pin Ø) with a plain drilling cycle.                                                                    | hole top → pin hole depth (`indexPins.depthInBoard`) | one level                                    | –                            | –                                                                   | 0 / 0                  |
-| B3  | Fretboard Backside  | Rough Contour     | 2D contour (roughing)           | 1   | 24000 | 2000 / 500 / 2000             | Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours.                                    | stock top → fixture top (Z 0)                        | one level                                    | –                            | profile ramp 2°, ≤ 3 per ramp                                       | 3 / 0                  |
-| F1a | Fretboard Frontside | Face Front        | face (flat boards only)         | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Flat boards: faces the playing surface down to the edge thickness, removing the backside allowance.                                         | stock top → surface                                  | ≤ 0.5, even levels                           | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
-| F1b | Fretboard Frontside | Fretboard Radius  | parallel (radiused boards only) | 9   | 24000 | 2000 / 500 / 1000             | Radiused boards: machines the radius (or compound radius) with parallel passes, removing the backside allowance.                            | stock top → surface                                  | one level                                    | 0.75, passes along Y, zigzag | lead arcs R 0.8; tool centre within the outline + 1.5               | 0 / 0                  |
-| F2  | Fretboard Frontside | Fret Slots        | slot                            | 18  | 24000 | 1000 / 333 / 1000             | Cuts the fret slots at constant depth below the radiused surface; blind slots stop at the binding.                                          | surface → slot depth below the surface               | ≤ 0.5                                        | –                            | profile ramp 2°, ≤ 0.75 per ramp; retract 1; feed height 0.5        | 0 / 0                  |
-| F7  | Fretboard Frontside | Nut Slot          | 2D pocket                       | 14  | 24000 | 800 / 250 / –                 | Clears the nut slot at the head end (only boards with a nut slot): zigzag passes across the board, the last one along the nut's front face. | surface → nut slot bottom (flat)                     | ≤ 2 + finishing 0.5                          | 1, passes along X, zigzag    | plunges outside the part; extended 5 at both ends                   | 0 / 0                  |
-| F3  | Fretboard Frontside | Contour Soundhole | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the body end of the board as an open contour.                                                                                          | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
-| F4  | Fretboard Frontside | Contour Saddle    | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the nut end of the board as an open contour.                                                                                           | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
-| F5  | Fretboard Frontside | Contour Right     | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the treble edge (+X) as an open contour.                                                                                               | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
-| F6  | Fretboard Frontside | Contour Left      | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the bass edge (−X) as an open contour.                                                                                                 | stock top → fixture top (Z 0) − 0.1                  | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
+| #   | Setup               | Operation         | Strategy                        | T#  | RPM   | Feed cut / plunge / ramp      | What it does                                                                                                                                               | Depth (top → bottom)                                       | Stepdown                                     | Stepover                     | Entry / leads                                                       | Leave (radial / axial) |
+| --- | ------------------- | ----------------- | ------------------------------- | --- | ----- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- | ---------------------- |
+| B1  | Fretboard Backside  | Planer            | face                            | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Faces the glue side flat across the whole stock, down to the facing target (§8.6).                                                                         | stock top → facing target (§8.6)                           | ≤ 1 + finishing 0.5 (`material` in cam.json) | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
+| B2  | Fretboard Backside  | Index Pins        | drill                           | 1   | 24000 | – / 1000 / –                  | Drills the index pin holes with a plain drilling cycle (tool Ø = pin Ø); a smaller tool bores them helically. Grid pins use the tool of `pinGrid` (§8.12). | hole top → pin hole depth (`indexPins.depthInBoard`)       | one level                                    | –                            | –                                                                   | 0 / 0                  |
+| B3  | Fretboard Backside  | Rough Contour     | 2D contour (roughing)           | 1   | 24000 | 2000 / 500 / 2000             | Roughs the board outline (mirrored for the back side) with radial stock left for the frontside contours.                                                   | stock top → fixture top (Z 0)                              | one level                                    | –                            | profile ramp 2°, ≤ 3 per ramp                                       | 3 / 0                  |
+| F1a | Fretboard Frontside | Face Front        | face (flat boards only)         | 22  | 16000 | 2000 / 333 / 1500; entry 1000 | Flat boards: faces the playing surface down to the edge thickness, removing the backside allowance.                                                        | stock top → surface                                        | ≤ 0.5, even levels                           | 15, passes along Y, zigzag   | lead arcs; extended 10 at both ends                                 | 0 / 0                  |
+| F1b | Fretboard Frontside | Fretboard Radius  | parallel (radiused boards only) | 9   | 24000 | 2000 / 500 / 1000             | Radiused boards: machines the radius (or compound radius) with parallel passes, removing the backside allowance.                                           | stock top → surface                                        | one level                                    | 0.75, passes along Y, zigzag | lead arcs R 0.8; tool centre within the outline + 1.5               | 0 / 0                  |
+| F2  | Fretboard Frontside | Fret Slots        | slot                            | 18  | 24000 | 1000 / 333 / 1000             | Cuts the fret slots at constant depth below the radiused surface; blind slots stop at the binding.                                                         | surface → slot depth below the surface                     | ≤ 0.5                                        | –                            | profile ramp 2°, ≤ 0.75 per ramp; retract 1; feed height 0.5        | 0 / 0                  |
+| F7  | Fretboard Frontside | Nut Slot          | 2D pocket                       | 14  | 24000 | 800 / 250 / –                 | Clears the nut slot at the head end (only boards with a nut slot): zigzag passes across the board, the last one along the nut's front face.                | surface → nut slot bottom (flat)                           | ≤ 2 + finishing 0.5                          | 1, passes along X, zigzag    | plunges outside the part; extended 5 at both ends                   | 0 / 0                  |
+| F3  | Fretboard Frontside | Contour Soundhole | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the body end of the board as an open contour.                                                                                                         | stock top → fixture top (Z 0) − 0.1                        | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
+| F4  | Fretboard Frontside | Contour Saddle    | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the nut end of the board as an open contour.                                                                                                          | stock top → fixture top (Z 0) − 0.1                        | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
+| F5  | Fretboard Frontside | Contour Right     | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the treble edge (+X) as an open contour.                                                                                                              | stock top → fixture top (Z 0) − 0.1                        | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
+| F6  | Fretboard Frontside | Contour Left      | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the bass edge (−X) as an open contour.                                                                                                                | stock top → fixture top (Z 0) − 0.1                        | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
+| J1  | Drilling Jig        | Jig Holes         | drill                           | 1   | 24000 | – / 600 / –                   | Drills the index pin holes through the jig, like B2 (Grid pins with the tool of `pinGrid`).                                                                | stock top → jig bottom (`jig.thickness` in cam.json) − 0.3 | one level                                    | –                            | –                                                                   | 0 / 0                  |
+| J2  | Drilling Jig        | Jig Outline       | 2D contour                      | 1   | 24000 | 1500 / 500 / –                | Cuts the jig outline (the board from the nut to the body end) through, leaving holding tabs.                                                               | stock top → jig bottom (`jig.thickness` in cam.json) − 0.3 | ≤ 2.5, even levels                           | –                            | 4 tabs 6 wide, 1.5 high                                             | 0 / 0                  |
 
 Defaults for all operations:
 
@@ -1140,25 +1171,40 @@ The index pins register the board on the fixture after the flip. Since iteration
 without a new parameter format version (`sanitizeJob` fills missing settings from the fixture). Decided by the author
 on 2026-12-17.
 
-| Field          | Default                          | Meaning                                                                |
-| -------------- | -------------------------------- | ---------------------------------------------------------------------- |
-| `pinMode`      | `default`                        | `none`, `default` (the fixture's pins), `pairs` (fret pairs), `free`   |
-| `pinDepth`     | `fixture.indexPins.depthInBoard` | Depth of the holes in the glue face, 1.5 mm … edge thickness − 1.5 mm  |
-| `pinPairs`     | frets 0 & 1 at 10, 11 & 12 at 12 | Two pairs: frets `fretA`, `fretB` and the distance from the centerline |
-| `pinPositions` | the fixture's pins (0.01 mm)     | 1–8 pins: `y` from the nut, `x` from the centerline (+ treble)         |
+| Field          | Default                          | Meaning                                                                      |
+| -------------- | -------------------------------- | ---------------------------------------------------------------------------- |
+| `pinMode`      | `default`                        | `none`, `default` (the fixture's pins), `pairs` (fret pairs), `free`, `grid` |
+| `pinDepth`     | `fixture.indexPins.depthInBoard` | Depth of the holes in the glue face, 1.5 mm … edge thickness − 1.5 mm        |
+| `pinPairs`     | frets 0 & 1 at 10, 11 & 12 at 12 | Two pairs: frets `fretA`, `fretB` and the distance from the centerline       |
+| `pinPositions` | the fixture's pins (0.01 mm)     | 1–8 pins: `y` from the nut, `x` from the centerline (+ treble)               |
+| `pinGrid`      | `fixture.pinGrid.defaultPoints`  | 2–8 grid points `{col, row}`, counted from the plate centre (iteration 23)   |
 
 - **Positions** (`boardPins`): Default uses the fixture's pins. Each fret pair gives two pins midway between its two
   frets (fret 0 = the nut, y = 0), at ± the distance. Free pins are taken as entered. The diameter stays the
   fixture's (6 mm, tool T1).
-- **Fanned boards** (iteration 22, decided 2026-12-23): only None and Default for now; `effectivePinMode` uses the
-  fixture's pins for fret pairs and free positions (also for loaded designs and links), and the panel disables both.
-  Better index pin positions for multiscale boards come later.
+- **Grid** (iteration 23, decided 2026-12-23): the fixture plate has a grid of holes (`fixture.pinGrid`, §8.3), and
+  the user picks 2–8 of them in the Fixture tab (§3.2). A point `{col, row}` lies at machine
+  `(sizeX/2 + col·pitch, sizeY/2 + row·pitch)` on the frontside; `gridToBoard` turns that into board coordinates
+  (rounded to 1 µm). The pins are `pinGrid.pinDiameter` (3 mm) and cut with `pinGrid.toolNumber` (T3, 16000 rpm),
+  which replaces B2's tool. Points are stored as indices, so they reproduce exactly; `sanitizeJob` drops points off
+  the grid and duplicates. Validation adds the count (`pinGridCount`) and checks each pin's edge wall and gap like
+  free pins (field `pin<i>`).
+- **Hole cutting** (`ops/holes.ts`, iteration 23): a tool as wide as the pin plunges straight down, as before; a
+  narrower tool bores helically (counter-clockwise, climb milling, ≤ `helix.stepdown` per turn at `helix.feed`,
+  segments from the strategy tolerance), with a full circle at the bottom and a move back to the centre before the
+  retract. A tool wider than the pin is a config error at startup (`checkPinGridTools`) and, for the fixture pins, a
+  CAM issue (`toolWiderThanPin`).
+- **Fanned boards** (iteration 22, decided 2026-12-23): only None, Default and (since iteration 23) Grid;
+  `effectivePinMode` uses the fixture's pins for fret pairs and free positions (also for loaded designs and links),
+  and the panel disables both. Better index pin positions for multiscale boards come later.
 - **No index pins:** the backside program only faces (B1); B2 and B3 are left out, and its notes say so. The frontside
   program is unchanged, but its setup note says that the board is not registered by pins (iteration 24 refines this
   for vacuum clamping).
 - **Own pins** (pairs, free): the frontside notes list the holes the fixture needs (`CUSTOM INDEX PINS: … at X… Y…`),
   and the export menu offers the fixture hole pattern (§7.1). The backside drills the holes mirrored, so after the
-  flip they line up with the fixture holes, also for asymmetric patterns.
+  flip they line up with the fixture holes, also for asymmetric patterns. In the Grid mode the frontside notes name
+  the grid holes to put the pins in (`GRID INDEX PINS: 3 mm pins in the fixture's grid holes at X… Y…`).
+- **CAM scene** (iteration 23): in the Grid mode the fixture shows its grid holes as faint circles.
 - **Validation** (`validatePins`, shown at the fields; the CAM issue `invalidPins` blocks the G-code):
   - the depth range (`pinDepthRange`, limits `minPinDepth` and `minPinWoodAbove`);
   - whole frets from 0 to the fret count, two different frets, a distance ≥ 0 (`pinFretRange`, `pinFretsEqual`,
@@ -1186,7 +1232,8 @@ the same path.
 
 **Files.** One file per tool: consecutive sections with the same tool (`splitByTool`). The files of a side are
 numbered in machining order and bundled in one `.zip` (`core/export/zip.ts`, stored entries): side 1 = backside,
-2 = frontside, e.g. `1-1-fretboard-backside-25mm-face-mill.cnc`, `1-2-fretboard-backside-6mm-flat-end-mill.cnc`,
+2 = frontside, 3 = the drilling jig (iteration 23, `3-1-fretboard-drilling-jig-…`), e.g.
+`1-1-fretboard-backside-25mm-face-mill.cnc`, `1-2-fretboard-backside-6mm-flat-end-mill.cnc`,
 `2-1-…-8mm-ball-end-mill.cnc`, `2-2-…-0-6mm-flat-end-mill.cnc`, `2-3-…-6mm-flat-end-mill.cnc` (steel preset). The
 samples have a fourth frontside file for an inlay pocket (T14), which the app does not cut (iteration 26).
 
@@ -1234,6 +1281,28 @@ N… M30
 - Emitted codes: `G0 G1 G17 G20 G21 G43 G54–G59 G90 G94 M3 M5 M6 M30` (`HAMMER_ALLOWED_CODES`).
 
 The CAM tab's G-code listing (§8.9) stays the MASSO program; the toolpaths are the same.
+
+### 8.14 Glue-up drilling jig (iteration 23)
+
+A plywood template to drill holes in the neck and the soundboard that match the index pin holes in the glue face, so
+dowels align the fretboard while it is glued. Decided on 2026-12-23. `core/cam/jig.ts` builds it from the board
+geometry and the pins of the selected mode; it is offered in the Export menu for every mode with holes (Default, Fret
+pairs, Free, Grid) as a DXF (§7.1) and as a program "Drilling jig (J1–J2)" (MASSO `.nc`, Hammer `.zip` with file
+number 3).
+
+- **Shape:** the exact board outline from the nut line to the board end (`jigOutline`, clipped at `nutLine`, so a
+  zero fret or a nut slot extension adds nothing). The holes are at the pins' board coordinates, at the pin diameter;
+  the jig lies on the neck like the board, this side up.
+- **Setup:** `jig.thickness` (5 mm) plywood fixed on the spoilboard. G54: X0 Y0 at the nut on the centreline, Z0 on
+  the plywood top; the body end toward −Y, the treble side toward +X. Both operations cut 0.3 mm into the
+  spoilboard. No marks for the centreline or the nut.
+- **J1 Jig Holes:** the pin holes through the plywood with the pin tool (T1 for the fixture pins, T3 for the grid),
+  drilled or bored helically as in B2 (§8.12).
+- **J2 Jig Outline:** a clockwise 2D contour with T1 outside the outline, in even levels of ≤ 2.5 mm, with 4 holding
+  tabs 6 mm wide and 1.5 mm high (`tabs` in the strategy; on the levels below the tab top the tool lifts over them).
+  The user cuts the jig free afterwards.
+- **Checks:** a pin before the nut cannot be on the jig (`pinOutsideJig`). Notes: plywood size, G54, spoilboard
+  depth, holes, use and tabs.
 
 ## 9. Internationalisation
 
@@ -1351,8 +1420,8 @@ npm run build && npm run preview
 | 20  | UI polish III: head-end detail, profile names, 12th fret, scrolling, phone profiles, thickness range, 3D orientation, reset view, simulation  | done   |
 | 21  | Hammer HNC post (Eding CNC): one .cnc file per tool in a .zip, machine choice in the Export menu                                              | done   |
 | 22  | Fanned frets (multiscale)                                                                                                                     | done   |
-| 23  | Grid-based index pins: 10 × 10 mm fixture grid, "Fixture" tab to pick holes; glue-up drilling jig (DXF, G-code)                               | next   |
-| 24  | Vacuum clamping without index pins                                                                                                            | open   |
+| 23  | Grid-based index pins: 10 × 10 mm fixture grid, "Fixture" tab to pick holes; glue-up drilling jig (DXF, G-code)                               | done   |
+| 24  | Vacuum clamping without index pins                                                                                                            | next   |
 | 25  | Side dots (separate CAM setup)                                                                                                                | open   |
 | 26  | Dot inlays and complex inlay positioning                                                                                                      | open   |
 | 27  | Fixtures from a file                                                                                                                          | open   |
@@ -1645,45 +1714,23 @@ FretFind2D avoids that with kinked frets, which we do not want for slotting.
 
 #### Iteration 23: grid-based index pins
 
-Added by the author on 2026-12-23, after fanned frets (the later iterations moved up by one), from the Backlog list.
-The backside index pins are picked on a grid over the fixture. A fixture plate with pre-drilled grid holes follows
-later. Decided on 2026-12-23:
+Done; see §8.12 (Grid mode, hole cutting), §3.2 (mode select, Fixture tab), §8.3 (`pinGrid`, `jig`), §8.14 (drilling
+jig), §7.1 (jig DXF) and §8.13 (jig file). Added by the author on 2026-12-23, after fanned frets, from the Backlog
+list; the glue-up drilling jig was added while planning. Decided on 2026-12-23:
 
-- **Mode:** a new pin mode **"Grid"**, next to None, Default, Fret pairs and Free positions (§8.12).
-- **Grid:** 10 × 10 mm over the length and width of the fixture, **centred on the fixture** (symmetric about the
-  plate centre in X and Y).
-- **Config** (`cam.json`, under the fixture, validated with zod): `pinGrid` with `pitch` (10), `pinDiameter`,
-  `toolNumber` and `toolDiameter`. The tool must exist in the tool table.
-- **Cutting the holes:** tool Ø = pin Ø: the plain drilling cycle, as today. Tool Ø < pin Ø: a helical bore down to
-  the pin depth. Tool Ø > pin Ø: a config error at startup.
-- **Fixture tab:** a new view tab after Dimensions (Top view, 3D view, Dimensions, Fixture, CAM). It shows the
-  fixture from above, with all grid points and the board outline as the board lies for the frontside. Points under
-  the board, with enough edge wall, can be clicked; the rest are greyed out.
-- **Storage:** the selected points are a job setting, like the other pin settings: stored with the design and in the
-  share link, not in presets. They are kept as grid indices (column, row), so the positions can be reproduced.
-- **Placement:** the points are picked in fixture coordinates. The backside drills them mirrored, as in the free
-  mode, so after the flip they line up with the fixture holes.
-- **Reuse:** the pin validation (`pinOutsideBoard`, `pinsOverlap`, depth, slot warnings), the bottom view, the holes
-  in 3D and STL, and the fixture hole DXF.
-- **Drilling jig for the glue-up:** a jig to drill matching holes in the other side, the neck and the soundboard.
-  Dowels in these holes align the fretboard while it is glued to the neck and the body.
-  - **Outline:** the exact board outline (board widths) from the nut (y = 0) to the board end; nothing before the nut.
-  - **Holes:** the index pin holes at board coordinates. The jig is drawn as seen from above when it lies on the neck
-    like the board, glue face down.
-  - **Modes:** offered for every pin mode that has holes: Default, Fret pairs, Free positions and Grid.
-  - **Exports:** a DXF and a G-code program (`.nc`) for the machine chosen in the Export menu (MASSO, Hammer HNC;
-    §8.13). The program assumes 5 mm plywood; the jig thickness is a config parameter (`jig.thickness` in `cam.json`,
-    default 5) and sets the depth of the holes and of the outline cut. It drills (or helically bores) the holes and
-    cuts the outline through.
-- Open:
-  - the minimum and maximum number of grid pins;
-  - how a grid that does not divide the plate evenly is centred (rows at ±5 or at 0, ±10 mm);
-  - whether clicking a point in the Fixture tab switches the mode to Grid;
-  - whether the grid also shows in the CAM scene;
-  - the helical bore parameters (stepdown per turn, feed);
-  - the jig: workholding and work zero (fixture, spoilboard, tabs), the hole tool and fit (pin Ø or a dowel / drill
-    size), and whether it marks the centreline and the nut line;
-  - mockups for the Fixture tab, at the start of the iteration.
+- a new pin mode **Grid**; the mode control became a select (mockup "A select instead");
+- the grid: 10 mm, centred on the fixture with a hole at the centre (columns at X 5 … 145, one on the centreline);
+- 2–8 grid pins, 3 mm, cut with a new tool T3 (3 mm flat end mill, 16000 rpm); tool = pin: plain drilling, tool <
+  pin: helical bore (0.5 mm per turn, 600 mm/min), tool > pin: config error;
+- the **Fixture** tab after Dimensions, shown only in the Grid mode (so picking a point never has to switch the
+  mode); mockup variant **A (Measures)**;
+- Grid is available on fanned boards; the CAM scene shows faint grid holes in the Grid mode;
+- the drilling jig: DXF and `.nc`, the exact board width from the nut to the board end, for every pin mode with pins,
+  5 mm plywood (`jig.thickness`), held on the spoilboard with zero at the nut on the centreline and Z0 on the
+  plywood top, 4 tabs, no marks.
+
+Later: the real fixture plate with pre-drilled grid holes; "fixtures from a file" (iteration 27) should describe its
+grid.
 
 #### Iteration 24: vacuum clamping without index pins
 

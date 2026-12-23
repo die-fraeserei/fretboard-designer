@@ -237,8 +237,8 @@ export interface HammerFile {
   text: string;
 }
 
-const SIDE_NUMBER = { back: 1, front: 2 } as const;
-const SIDE_NAME = { back: 'backside', front: 'frontside' } as const;
+const SIDE_NUMBER = { back: 1, front: 2, jig: 3 } as const;
+const SIDE_NAME = { back: 'backside', front: 'frontside', jig: 'drilling-jig' } as const;
 
 function slug(text: string): string {
   return text
@@ -249,11 +249,12 @@ function slug(text: string): string {
 
 /**
  * One file per tool, named like the reference files: `{side}-{k}-fretboard-{side name}-{Ø}mm-{tool
- * type}.cnc`, e.g. `1-1-fretboard-backside-25mm-face-mill.cnc` (side 1 = backside, 2 = frontside).
+ * type}.cnc`, e.g. `1-1-fretboard-backside-25mm-face-mill.cnc` (side 1 = backside, 2 = frontside,
+ * 3 = the drilling jig of iteration 23).
  */
 export function hammerFiles(
   program: CamProgram,
-  side: 'back' | 'front',
+  side: 'back' | 'front' | 'jig',
   unit: LengthUnit = 'mm',
 ): HammerFile[] {
   return splitByTool(program).map((part, i) => {

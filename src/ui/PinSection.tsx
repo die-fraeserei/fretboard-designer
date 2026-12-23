@@ -11,7 +11,10 @@ import {
   PIN_MODES,
   pinSlotWarnings,
   validatePins,
+  MAX_GRID_PINS,
+  MIN_GRID_PINS,
   type PinField,
+  type PinMode,
 } from '../core/pins';
 import { formatInputValue, formatLength, parseInputValue, type LengthUnit } from '../core/units';
 import { messagesByField } from './issues';
@@ -28,15 +31,16 @@ interface PinSectionProps {
 }
 
 /**
- * Index pins (iteration 19, mockup variant B): four segments for the mode, the hole depth, the two
- * fret pairs or a table of free positions, and a note on the fixture holes.
+ * Index pins (iteration 19, mockup variant B): the mode, the hole depth, the two fret pairs or a
+ * table of free positions, and a note on the fixture holes. The grid points of the Grid mode
+ * (iteration 23) are picked in the Fixture tab.
  */
 export function PinSection({ unit, board, advanced }: PinSectionProps) {
   const { t } = useTranslation();
   const job = useDesignStore((s) => s.job);
   const setPins = useDesignStore((s) => s.setPins);
   const setPinCount = useDesignStore((s) => s.setPinCount);
-  // Fanned frets (iteration 22): only the fixture's pins (or none) for now.
+  // Fanned frets (iteration 22): no fret pairs or free positions; the grid works (iteration 23).
   const multiscale = useDesignStore((s) => s.params.multiscale);
   const unavailable = (m: string) => multiscale && (m === 'pairs' || m === 'free');
   const config = camConfigFor(job);
@@ -61,7 +65,28 @@ export function PinSection({ unit, board, advanced }: PinSectionProps) {
         ? t(multiscale ? 'pins.note.multiscale' : 'pins.note.default', {
             diameter: formatLength(config.fixture.indexPins.diameter, unit),
           })
-        : t('pins.note.custom');
+        : mode === 'grid'
+          ? t('pins.note.grid', {
+              count: job.pinGrid.length,
+              min: MIN_GRID_PINS,
+              max: MAX_GRID_PINS,
+              diameter: formatLength(config.fixture.pinGrid.pinDiameter, unit),
+              tool: config.fixture.pinGrid.toolNumber,
+            })
+          : t('pins.note.custom');
+  // In the Grid mode the problems of the picked points are listed below the note.
+  const gridErrors =
+    mode === 'grid'
+      ? Object.entries(errors)
+          .filter(([field]) => field === 'pinGrid' || /^pin\d+$/.test(field))
+          .flatMap(([field, messages = []]) =>
+            field === 'pinGrid'
+              ? messages
+              : messages.map((m) =>
+                  t('pins.gridPinError', { n: Number(field.slice(3)) + 1, message: m }),
+                ),
+          )
+      : [];
   const fieldErrors = (field: PinField) => errors[field] ?? [];
 
   return (
@@ -72,25 +97,24 @@ export function PinSection({ unit, board, advanced }: PinSectionProps) {
       summary={summary}
       forceOpen={issues.length > 0}
     >
-      <div className="field-head full pin-mode-head">
-        <span id="pin-mode-label" className="group-head">
-          {t('pins.modeLabel')}
-        </span>
-        <HelpButton topic="pinMode" label={t('pins.modeLabel')} />
-      </div>
-      <div className="segmented-control full" role="group" aria-labelledby="pin-mode-label">
-        {PIN_MODES.map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={m === mode}
-            disabled={unavailable(m)}
-            data-testid={`pin-mode-${m}`}
-            onClick={() => setPins({ pinMode: m })}
-          >
-            {t(`pins.mode.${m}`)}
-          </button>
-        ))}
+      {/* A select since the Grid mode (iteration 23): five segments do not fit the panel. */}
+      <div className="field framed full">
+        <div className="field-head">
+          <label htmlFor="pin-mode">{t('pins.modeLabel')}</label>
+          <HelpButton topic="pinMode" label={t('pins.modeLabel')} />
+        </div>
+        <select
+          id="pin-mode"
+          data-testid="pin-mode"
+          value={mode}
+          onChange={(e) => setPins({ pinMode: e.target.value as PinMode })}
+        >
+          {PIN_MODES.map((m) => (
+            <option key={m} value={m} disabled={unavailable(m)}>
+              {t(`pins.mode.${m}`)}
+            </option>
+          ))}
+        </select>
       </div>
 
       {mode === 'free' && (
@@ -236,7 +260,16 @@ export function PinSection({ unit, board, advanced }: PinSectionProps) {
         </div>
       )}
 
-      <p className="mode-note full">{note}</p>
+      <p className="mode-note full" data-testid="pin-note">
+        {note}
+      </p>
+      {gridErrors.length > 0 && (
+        <div className="field-error full" role="alert" data-testid="pin-grid-errors">
+          {gridErrors.map((m) => (
+            <p key={m}>{m}</p>
+          ))}
+        </div>
+      )}
       {warnings.map((w) => (
         <p key={`${w.pin}-${w.fret}`} className="pin-warning full" role="status">
           {w.wood <= 0

@@ -8,6 +8,7 @@ const UNITLESS_CODES = new Set([
   'pinFretRange',
   'perpendicularFretRange',
   'fanTooSteep',
+  'pinGridCount',
 ]);
 
 interface Issue<F extends string = string> {

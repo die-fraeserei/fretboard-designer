@@ -17,6 +17,8 @@ import {
   FIXTURE_DXF_LAYERS,
   fixturePinsToDxf,
   fretboardToDxf,
+  JIG_DXF_LAYERS,
+  jigToDxf,
 } from './dxf';
 
 function geometry(p: FretboardParams): FretboardGeometry {
@@ -214,5 +216,22 @@ describe('fretboardToDxf', () => {
     const texts = onLayer<ITextEntity>(dxf, DXF_LAYERS.dimensions, 'TEXT').map((t) => t.text);
     expect(texts).toContain(`${g.length.toFixed(2)} mm`);
     expect(onLayer(parse(fretboardToDxf(steel, 'mm')), DXF_LAYERS.nutSlot, 'POLYLINE')).toEqual([]);
+  });
+});
+
+describe('jigToDxf (iteration 23)', () => {
+  it('draws the jig outline and the pin holes, nut at the origin, the body toward −Y', () => {
+    const g = geometry(paramsFromPreset('steel'));
+    const config = camConfigFor({ ...defaultJobParams(), pinMode: 'grid' });
+    const dxf = parse(jigToDxf(g, 'mm', config));
+    const outline = onLayer<IPolylineEntity>(dxf, JIG_DXF_LAYERS.outline, 'POLYLINE');
+    expect(outline).toHaveLength(1);
+    const ys = outline[0]!.vertices.map((v) => v.y);
+    expect(Math.max(...ys)).toBeCloseTo(0, 6);
+    expect(Math.min(...ys)).toBeCloseTo(-g.end, 6);
+    const holes = onLayer<ICircleEntity>(dxf, JIG_DXF_LAYERS.holes, 'CIRCLE');
+    expect(holes).toHaveLength(4);
+    expect(holes[0]!.radius).toBeCloseTo(1.5, 6);
+    expect(holes.map((h) => [h.center.x, h.center.y])).toContainEqual([10, -17.255]);
   });
 });
