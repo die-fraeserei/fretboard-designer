@@ -1198,8 +1198,9 @@ on 2026-12-17.
   `effectivePinMode` uses the fixture's pins for fret pairs and free positions (also for loaded designs and links),
   and the panel disables both. Better index pin positions for multiscale boards come later.
 - **No index pins:** the backside program only faces (B1); B2 and B3 are left out, and its notes say so. The frontside
-  program is unchanged, but its setup note says that the board is not registered by pins (iteration 24 refines this
-  for vacuum clamping).
+  program is unchanged, but its setup note says that the board is not registered by pins. This also covers vacuum
+  clamping: the fixture's markers centre the blank, the vacuum holds it, and the contours cut through without tabs
+  (the planned vacuum iteration was dropped on 2026-12-23).
 - **Own pins** (pairs, free): the frontside notes list the holes the fixture needs (`CUSTOM INDEX PINS: … at X… Y…`),
   and the export menu offers the fixture hole pattern (§7.1). The backside drills the holes mirrored, so after the
   flip they line up with the fixture holes, also for asymmetric patterns. In the Grid mode the frontside notes name
@@ -1235,7 +1236,7 @@ numbered in machining order and bundled in one `.zip` (`core/export/zip.ts`, sto
 2 = frontside, 3 = the drilling jig (iteration 23, `3-1-fretboard-drilling-jig-…`), e.g.
 `1-1-fretboard-backside-25mm-face-mill.cnc`, `1-2-fretboard-backside-6mm-flat-end-mill.cnc`,
 `2-1-…-8mm-ball-end-mill.cnc`, `2-2-…-0-6mm-flat-end-mill.cnc`, `2-3-…-6mm-flat-end-mill.cnc` (steel preset). The
-samples have a fourth frontside file for an inlay pocket (T14), which the app does not cut (iteration 26).
+samples have a fourth frontside file for an inlay pocket (T14), which the app does not cut (iteration 25).
 
 **Format** (as in the samples):
 
@@ -1421,23 +1422,23 @@ npm run build && npm run preview
 | 21  | Hammer HNC post (Eding CNC): one .cnc file per tool in a .zip, machine choice in the Export menu                                              | done   |
 | 22  | Fanned frets (multiscale)                                                                                                                     | done   |
 | 23  | Grid-based index pins: 10 × 10 mm fixture grid, "Fixture" tab to pick holes; glue-up drilling jig (DXF, G-code)                               | done   |
-| 24  | Vacuum clamping without index pins                                                                                                            | next   |
-| 25  | Side dots (separate CAM setup)                                                                                                                | open   |
-| 26  | Dot inlays and complex inlay positioning                                                                                                      | open   |
-| 27  | Fixtures from a file                                                                                                                          | open   |
-| 28  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
-| 29  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
-| 30  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
-| 31  | STEP export                                                                                                                                   | open   |
-| 32  | Binding options: none, blind, standard binding                                                                                                | open   |
+| 24  | Side dots (separate CAM setup)                                                                                                                | next   |
+| 25  | Dot inlays and complex inlay positioning                                                                                                      | open   |
+| 26  | Fixtures from a file                                                                                                                          | open   |
+| 27  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
+| 28  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
+| 29  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
+| 30  | STEP export                                                                                                                                   | open   |
+| 31  | Binding options: none, blind, standard binding                                                                                                | open   |
 
 ### 12.1 Backlog
 
-The author's backlog, refined into iterations 12–21 on 2026-12-11 and into iterations 18–27 on 2026-12-15; iteration
-19 (index pins) was inserted on 2026-12-17, iteration 21 (Hammer HNC post) on 2026-12-22, moving the later iterations
-up by one; on 2026-12-23 fanned frets moved ahead to iteration 22 (vacuum clamping, side dots and inlays became
-23–25); iteration 23 (grid-based index pins) was inserted on 2026-12-23 after fanned frets, moving the later
-iterations up by one. Each entry lists the decisions so far and the questions to settle when its
+The author's backlog, refined into iterations 12–21 on 2026-12-11 and into iterations 18–27 on 2026-12-15; iteration 19
+(index pins) was inserted on 2026-12-17, iteration 21 (Hammer HNC post) on 2026-12-22, moving the later iterations up by
+one; on 2026-12-23 fanned frets moved ahead to iteration 22 (vacuum clamping, side dots and inlays became 23–25);
+iteration 23 (grid-based index pins) was inserted on 2026-12-23 after fanned frets, moving the later iterations up by
+one; on 2026-12-23 the vacuum clamping iteration (then 24) was dropped, since the "None" pin mode already covers it,
+moving the later iterations down by one. Each entry lists the decisions so far and the questions to settle when its
 iteration starts.
 
 #### Iteration 12: UI polish I
@@ -1729,30 +1730,22 @@ list; the glue-up drilling jig was added while planning. Decided on 2026-12-23:
   5 mm plywood (`jig.thickness`), held on the spoilboard with zero at the nut on the centreline and Z0 on the
   plywood top, 4 tabs, no marks.
 
-Later: the real fixture plate with pre-drilled grid holes; "fixtures from a file" (iteration 27) should describe its
+Later: the real fixture plate with pre-drilled grid holes; "fixtures from a file" (iteration 26) should describe its
 grid.
 
-#### Iteration 24: vacuum clamping without index pins
-
-- A variant for pure vacuum clamping: backside facing only, no backside contour and no index pins.
-- The backside part is covered by iteration 19's "No index pins" mode (2026-12-17); what remains here is the
-  frontside without pins.
-- Open: how the board is registered for the frontside without pins; how the outline contour holds the part (tabs,
-  onion skin); whether the variant is chosen with the fixture or as a job option.
-
-#### Iteration 25: side dots
+#### Iteration 24: side dots
 
 - Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
 - Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
 
-#### Iteration 26: inlays
+#### Iteration 25: inlays
 
 - **Dot inlays** in the playing surface, including pocket CAM.
 - **Complex inlay positioning.**
 - Open: layout presets (single / double dots, positions), dot diameter and depth, the tool, and the operation order
   relative to the slots.
 
-#### Iteration 27: fixtures from a file
+#### Iteration 26: fixtures from a file
 
 - Several fixtures, each rendered properly in the CAM view, managed from a file.
 - Custom positions for the index pins moved to iteration 19 (2026-12-17).
@@ -1760,7 +1753,7 @@ grid.
   the fixture file format; how a fixture's pin holes relate to the pin modes of iteration 19 and to the fixture grid
   of iteration 23 (a plate with pre-drilled grid holes should match that grid).
 
-#### Iteration 28: 12-string and course instruments
+#### Iteration 27: 12-string and course instruments
 
 - Strings per course and a gap within a course (postponed in iteration 15), through the string spacing, the top view,
   the 3D view and the DXF.
@@ -1768,7 +1761,7 @@ grid.
   the gauges per course are set (string sets); whether the gap is measured centre-to-centre or edge-to-edge; how the
   compensated distribution treats a course.
 
-#### Iteration 29: jigs
+#### Iteration 28: jigs
 
 - A slot template for a table-saw slot jig.
 - A drilling jig for bridge pins.
@@ -1777,7 +1770,7 @@ grid.
 - Open: the jig material and thickness; what the slot template references (nut end, centreline); the bridge pin
   layout (string spacing at the saddle, pin diameter); where the programs appear in the Export menu.
 
-#### Iteration 30: Fusion plugin
+#### Iteration 29: Fusion plugin
 
 - A Fusion add-in that builds the board in Fusion from an exported parameter file (the preset JSON), parametrically:
   user parameters, sketch, bodies, slots. Fusion's `.f3d` format cannot be written directly.
@@ -1786,7 +1779,7 @@ grid.
   the user parameters; how the add-in is distributed and installed; how it follows changes to the preset format
   (versioning in iteration 18).
 
-#### Iteration 31: STEP export
+#### Iteration 30: STEP export
 
 - First an exact B-rep writer of our own (planes and the conical compound-radius surface, slots as cuts). If the
   results are not convincing, fall back to opencascade.js (LGPL-2.1), loaded only after the user ticks an
@@ -1794,7 +1787,7 @@ grid.
   separate, replaceable file shipped with the LGPL text, its copyright notice and a link to its source.
 - Open: the scope (slots, binding, fret lines).
 
-#### Iteration 32: binding options
+#### Iteration 31: binding options
 
 - Scope: introduce a **standard binding** (strips glued to the long edges) next to the existing blind binding. The
   blind binding switch moves out of "Fret slots" into a section of its own, "Binding" (advanced, collapsed by
