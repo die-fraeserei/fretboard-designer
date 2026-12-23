@@ -15,8 +15,8 @@ describe('CAM strategy', () => {
     expect(errors(raw)).toEqual([]);
   });
 
-  it('runs the backside before the frontside; the drilling jig is a setup of its own', () => {
-    expect(CAM_STRATEGY.setups.map((s) => s.side)).toEqual(['back', 'front', 'jig']);
+  it('runs the backside before the frontside; side dots and the drilling jig are setups of their own', () => {
+    expect(CAM_STRATEGY.setups.map((s) => s.side)).toEqual(['back', 'front', 'side', 'jig']);
   });
 
   it('checks the grid pin tool against the tool table', () => {

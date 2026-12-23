@@ -82,6 +82,12 @@
   "jig": {
     "thickness": 5
   },
+  "sideDots": {
+    "helix": {
+      "stepdown": 0.2,
+      "feed": 300
+    }
+  },
   "stock": {
     "sideOffset": 10
   },

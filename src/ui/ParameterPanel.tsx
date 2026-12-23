@@ -10,6 +10,7 @@ import { FIXTURES, MATERIALS } from '../config/cam';
 import { JOB_LENGTH_KEYS, validateJob, type JobLengthKey } from '../core/jobParams';
 import { NumberField } from './NumberField';
 import { PinSection } from './PinSection';
+import { SideDotSection } from './SideDotSection';
 import type { FretboardGeometry } from '../core/fretboard';
 import { HelpButton } from './help/HelpButton';
 import { Section } from './Section';
@@ -395,6 +396,9 @@ export function ParameterPanel({
           {params.blindBinding && num('bindingWidth', 'length', true)}
         </Section>
       )}
+
+      {/* Side dots (iteration 24): in the standard view, after the fret slots. */}
+      <SideDotSection params={params} unit={unit} />
 
       {showAdvanced(...nutKeys) && (
         <Section

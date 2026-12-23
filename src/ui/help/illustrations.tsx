@@ -471,6 +471,59 @@ function PinDepth({ l }: { l: L }) {
   );
 }
 
+/** The bass edge seen from the side (iteration 24): the frets and the side dots between them. */
+function SideDots({ l }: { l: L }) {
+  const top = 62;
+  const h = 34;
+  const frets = [30, 88, 142, 192, 238, 280];
+  const dots = [
+    { x: 115, n: 1 },
+    { x: 214, n: 2 },
+  ];
+  return (
+    <>
+      <rect x={20} y={top - 22} width={270} height={22} fill="#8a5a36" />
+      <rect
+        x={20}
+        y={top}
+        width={270}
+        height={h}
+        fill="#5e3c24"
+        stroke="#2b1a0e"
+        strokeWidth={0.8}
+      />
+      {frets.map((x) => (
+        <g key={x}>
+          <line x1={x} y1={top - 22} x2={x} y2={top} stroke="#e8e2d6" strokeWidth={1.6} />
+          <rect x={x - 1} y={top} width={2} height={12} fill="#2b1a0e" />
+        </g>
+      ))}
+      {dots.flatMap(({ x, n }) =>
+        Array.from({ length: n }, (_, i) => (
+          <circle
+            key={`${x}-${i}`}
+            cx={x + (i - (n - 1) / 2) * 14}
+            cy={top + h / 2}
+            r={4.5}
+            fill="#f3efe7"
+            stroke="rgba(0,0,0,0.35)"
+            strokeWidth={0.6}
+          />
+        )),
+      )}
+      <Txt x={115} y={top + h + 20} anchor="middle" hl>
+        {l('sideDot')}
+      </Txt>
+      <Txt x={8} y={16}>
+        {l('bassEdge')}
+      </Txt>
+      <Txt x={296} y={top + h + 20} anchor="end">
+        {l('glueFace')}
+      </Txt>
+    </>
+  );
+}
+
 /** The blank in cross section, with the finished board inside; rough/finish draw the facing levels. */
 function Blank({ l, topic }: { l: L; topic: 'blank' | 'allowance' | 'rough' | 'finish' }) {
   const yb = 128;
@@ -1103,6 +1156,7 @@ const DRAWINGS: Record<HelpTopic, (l: L, t: (key: string) => string) => ReactNod
   pinPairs: (l) => <Pins l={l} variant="pairs" />,
   pinPositions: (l) => <Pins l={l} variant="free" />,
   pinDepth: (l) => <PinDepth l={l} />,
+  sideDots: (l) => <SideDots l={l} />,
 };
 
 /**

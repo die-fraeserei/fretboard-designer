@@ -28,6 +28,8 @@ export const OP_GEOMETRIES = [
   // The glue-up drilling jig (iteration 23).
   'jigHoles',
   'jigOutline',
+  // The side dots in the bass edge (iteration 24).
+  'sideDots',
 ] as const;
 
 /** Z references for depth.top / depth.bottom. */
@@ -40,6 +42,7 @@ export const DEPTH_BOTTOMS = [
   'slotDepth',
   'nutSlotBottom',
   'jigBottom',
+  'sideDotDepth',
 ] as const;
 
 const toolSchema = z.object({
@@ -115,7 +118,7 @@ const setupSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   /** `jig`: the glue-up drilling jig (iteration 23), cut from plywood on the spoilboard. */
-  side: z.enum(['back', 'front', 'jig']),
+  side: z.enum(['back', 'front', 'jig', 'side']),
   operations: z.array(operationSchema).min(1),
 });
 
@@ -214,6 +217,17 @@ export function nutSlotToolDiameter(s: CamStrategy = CAM_STRATEGY): number {
   const op = s.setups
     .flatMap((x) => x.operations)
     .find((o) => o.geometry === 'nutSlot' && o.enabled);
+  return op ? toolByNumber(op.tool, s).diameter : 0;
+}
+
+/**
+ * Diameter of the tool that drills the side dots (operation with geometry `sideDots`, iteration
+ * 24), or 0 if none: no dot can be smaller.
+ */
+export function sideDotToolDiameter(s: CamStrategy = CAM_STRATEGY): number {
+  const op = s.setups
+    .flatMap((x) => x.operations)
+    .find((o) => o.geometry === 'sideDots' && o.enabled);
   return op ? toolByNumber(op.tool, s).diameter : 0;
 }
 

@@ -174,6 +174,47 @@ describe('index pin settings (iteration 19)', () => {
     expect(useDesignStore.getState().job).toMatchObject({ pinMode: 'pairs', pinDepth: 3 });
   });
 
+  it('switches the side dots on with the standard pattern and edits them (iteration 24)', () => {
+    const s = () => useDesignStore.getState();
+    s().applyPreset('steel');
+    s().setSideDots(true);
+    expect(s().params.sideDotFrets.map((f) => f.fret)).toEqual([3, 5, 7, 9, 12, 15, 17, 19]);
+    // Off and on again keeps the edited dots.
+    s().setSideDotCount(5, 3);
+    s().setSideDots(false);
+    s().setSideDots(true);
+    expect(s().params.sideDotFrets.find((f) => f.fret === 5)!.dots).toHaveLength(3);
+    // A new fret, a removed one; new dots copy the last one.
+    s().setSideDot(5, 0, { diameter: 3 });
+    s().setSideDotCount(5, 1);
+    s().setSideDotCount(5, 2);
+    expect(
+      s()
+        .params.sideDotFrets.find((f) => f.fret === 5)!
+        .dots.map((d) => d.diameter),
+    ).toEqual([3, 3]);
+    s().setSideDotCount(1, 1);
+    s().setSideDotCount(3, 0);
+    expect(
+      s()
+        .params.sideDotFrets.map((f) => f.fret)
+        .slice(0, 3),
+    ).toEqual([1, 5, 7]);
+    s().setSideDotFret(1, { align: 'left', offset: 6 });
+    expect(s().params.sideDotFrets[0]).toMatchObject({ fret: 1, align: 'left', offset: 6 });
+    // A new position keeps the dot where it is.
+    s().setSideDot(1, 0, { position: 'front' });
+    expect(s().params.sideDotFrets[0]!.dots[0]).toMatchObject({ position: 'front', distance: 2.5 });
+    s().setSideDot(1, 0, { distance: 1.5 });
+    s().setSideDot(1, 0, { position: 'bottom' });
+    expect(s().params.sideDotFrets[0]!.dots[0]).toMatchObject({
+      position: 'bottom',
+      distance: 3.5,
+    });
+    s().resetSideDots();
+    expect(s().params.sideDotFrets).toHaveLength(8);
+  });
+
   it('picks and drops grid points, at most 8 (iteration 23)', () => {
     const { toggleGridPin, setPins } = useDesignStore.getState();
     const grid = () => useDesignStore.getState().job.pinGrid;

@@ -117,7 +117,11 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
     - scale length and number of frets;
     - the two widths of the selected "Width from" mode (widths at the nut and the 12th fret, or the string spreads at
       the nut and the saddle), in a section titled "Width";
-    - Radius & thickness.
+    - Radius & thickness;
+    - Side dots (iteration 24; in the advanced view after Fret slots): the switch "Side dots" with its help, and
+      while on a note "9 dots at 8 frets on the bass edge. Place and size them in the Side dots tab; they are drilled
+      in a setup of their own, with the board on its edge (T4, 1.00 mm)." and a count of the dots with problems.
+      Switching it on the first time fills the standard pattern.
 
     On, it adds the extra length, the "Width from" select with all string fields and the edge distances (the section
     becomes "Width & strings"), and the sections Fret slots (with fretless), Nut & zero fret, Material & blank and
@@ -129,8 +133,9 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
     values 0.9rem, units and summaries in a lighter grey; 0.65rem between the fields of a section.
   - Each section is a collapsible card (`ui/Section.tsx`, native `<details>/<summary>`). Its open state is remembered
     per section in `localStorage` (`fretboard-designer.section.<id>`).
-  - Defaults: all sections open, except **Fret slots**, **Material & blank** (§8.11) and **Index pins** (§8.12), which
-    show a summary instead (e.g. `0.6 × 2.5 mm`, "Fretless", "Ebony · 9 mm", "Default · 4 pins · 3.5 mm").
+  - Defaults: all sections open, except **Fret slots**, **Side dots**, **Material & blank** (§8.11) and **Index pins**
+    (§8.12), which show a summary instead (e.g. `0.6 × 2.5 mm`, "Fretless", "9 dots" or "Off", "Ebony · 9 mm",
+    "Default · 4 pins · 3.5 mm").
   - A section with a validation error is kept open and cannot be closed until the error is fixed.
   - **Framed fields** (`NumberField`, `CheckboxField`):
     - The small label and the borderless input form one framed unit. A click anywhere in the frame focuses the input.
@@ -194,8 +199,8 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
   - Keyboard: ↓ / Enter / Space open the menu, arrows and Home / End move, Esc closes and returns focus; it also
     closes on an outside click.
   - **Share** is an icon button (named "Copy share link") with a short toast ("Link copied", 2 s; errors 5 s).
-- **View tabs** (iteration 12): Top view, 3D view, Dimensions, (Fixture,) CAM. Below the views: the profiles only, and
-  none below the Fixture and CAM tabs (iteration 18).
+- **View tabs** (iteration 12): Top view, 3D view, Dimensions, (Fixture,) (Side dots,) CAM. Below the views: the
+  profiles only, and none below the Fixture, Side dots and CAM tabs (iteration 18).
   - **Fixture tab** (iteration 23, mockup variant A "Measures", decided 2026-12-23; `ui/FixtureView2D.tsx`): only in
     the Grid pin mode; leaving Grid hides the tab and shows the top view. It shows the fixture plate from above with
     its grid holes as faint dots, the board as it lies for the frontside (nut on the left, treble at the top, slots
@@ -208,6 +213,27 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
       centreline, and below the plate a row of distances from the nut (one per distance), with hairline extension
       lines; the unit is shown once at the end of that row. Both labels stand vertically, reading upward, so pins one
       grid step apart along the board do not overlap (decided 2026-12-23).
+  - **Side dots tab** (German "Dots", like the panel section and the switch; renamed from "Seitenpunkte" on
+    2026-12-23) (iteration 24, mockup variant A "Overview + detail", decided 2026-12-23; `ui/SideDotsView.tsx`):
+    only while the side dots are on; switching them off hides the tab and shows the top view. A head line "9 dots at
+    8 frets · bass edge, seen from the player, slightly from above · click a fret to edit its dots" with a "Standard
+    pattern" link on the right, then two frames:
+    - **Overview:** the whole bass edge, seen from the player and tilted by 24°, so the top face with the frets shows
+      foreshortened above the edge; the fret slots as notches in the edge, the dots as light ellipses, the fret
+      numbers below (12 bold). A dash-dot centre line along the edge at half the thickness, where centred dots sit,
+      in the style of the top view's centreline (in the detail too; added 2026-12-23). The detail also draws a
+      vertical one across the edge, midway between the two frets. Each fret space is a button (`aria-pressed`, Enter / Space) that selects its fret; the
+      selected space is lighter. Fret 12 is selected first (or the first fret with dots).
+    - **Detail:** the selected fret space magnified, with the measures in the house style: hairline segments below
+      for fret → dot, dot → dot and dot → fret (only those the alignment defines), the unit once; each dot's height
+      on the wood as white hairlines with a 70 % white label (from the glue face, or from the top face for "from
+      front").
+    - **Editor** beside the detail (22 rem): "Fret 12 · between fret 11 and 12"; Dots (None, 1–4; None removes the
+      fret), Spacing (greyed out below 2 dots), Alignment (Centred, Left, Right) and "From fret n" (greyed out while
+      centred; "From nut" at fret 1); then a table with one row per dot: Ø, Position (Centred, From bottom, From
+      front), Distance (greyed out with the centre as a placeholder while centred) and Depth (empty = the default
+      2.5 mm, shown as a placeholder). Four rows are always reserved so the layout does not move. Problems mark the
+      field and are listed below the table ("Dot 2: …").
   - **Display panel** (iteration 15, `ui/DisplayPanel.tsx`): to the right of the top view, in the same frame. Since
     iteration 18 it is a card like the parameter sections ("Display"): switches for Strings, Centreline and Fret
     numbers, then under "Measures" the switches Overview, Distance to nut and Fret spacing, and the hint that they
@@ -341,6 +367,11 @@ of iteration 11.
 the steel preset): the steel preset with a 26.5″ bass scale (673.1 mm), a 25.5″ treble scale (647.7 mm) and fret 7
 perpendicular. The other presets carry the multiscale parameters switched off, with a treble scale equal to the scale
 length and a bass scale 1″ longer.
+
+**Side dots** (iteration 24): `sideDots` (switch, off in every preset) and `sideDotFrets`, a list of
+`{fret, align, offset, spacing, dots: [{diameter, position, distance, depth}]}` (§6.13). Both are design parameters:
+in the presets (off, empty), the saved design and the share link. Data from before iteration 24 is completed with
+`false` and `[]`, so the format version stays 1. The defaults for new dots come from `src/config/side-dots.json`.
 
 Selecting a preset overwrites all geometry parameters with its defaults; after that, each value can be edited freely.
 Material & blank (§8.11) are not part of a preset and stay as they are.
@@ -554,6 +585,11 @@ configurable width and depth at the fret positions.
   - All of this also runs as a property test over random valid parameter sets.
   - With pin holes (iteration 19), every variant stays closed and oriented with `V − E + F = 2`, and the volume drops
     by exactly the volume of the 32-gon prisms.
+  - **Side dot holes** (iteration 24): blind holes in the bass wall, built like the glue-face holes (an annulus zip
+    between the polygon and a rectangular patch of the wall, extra rows through the patch). A dot that would touch a
+    slot, the board ends or another dot's patch is left out of the mesh (the validation reports such dots anyway).
+    Tests: closed and oriented for the variants, fanned and with a zero fret and nut slot; on the flat nylon board the
+    volume drops by exactly the prisms.
 
 ### 6.10 Fanned frets (multiscale, iteration 22)
 
@@ -630,6 +666,30 @@ The unit appears once. At true scale the crown of a 406.5 mm radius is only abou
 (mockup P2) was not chosen. Since iteration 20 the station names are black (the measures stay grey), and below 640 px
 the three profiles stack; each profile measures its own width.
 
+### 6.13 Side dots (iteration 24)
+
+Position dots in the bass edge, decided on 2026-12-23 (`core/sideDots.ts`).
+
+- **Where:** in the bass edge only. Positions are distances along the straight bass edge from where the nut line
+  meets it (`bassEdge`, `fretAlongEdge`), so they are right on tapered and fanned boards; heights are measured from
+  the glue face.
+- **Per fret** (`SideDotFret`): 1–4 dots (`MAX_SIDE_DOTS_PER_FRET`), a centre-to-centre `spacing` and an alignment:
+  `center` (the group centred between fret n−1 and n), `left` (the first dot `offset` after fret n−1, or the nut) or
+  `right` (the last dot `offset` before fret n). Frets beyond the fret count are kept but ignored.
+- **Per dot** (`SideDot`): the diameter, the height (`center` = half the thickness, `bottom` = `distance` from the
+  glue face, `front` = `distance` from the top face; a new position keeps the dot where it is) and an optional depth
+  (`null` = the default).
+- **Config** `src/config/side-dots.json` (zod, `config/sideDots.ts`): `diameter` 2, `depth` 2.5, `spacing` 4,
+  `offset` 4 and the standard `pattern` (one dot at 3, 5, 7, 9, 15, 17, 19, 21, two at 12 and 24), filled for the
+  frets the board has (`standardSideDots`).
+- **Validation** (`validateSideDots`, separate from the params like the pins: it blocks only the side-dot G-code and
+  shows at the fields in the tab and as a count in the panel): a whole fret from 1, once; spacing and diameter > 0,
+  offset and distance ≥ 0; a diameter of at least the tool (1 mm, `sideDotTooSmall`); `minSideDotEdgeWall` (0.5 mm,
+  `limits.json`) of wood to the top and the glue face, to the fret slots and between the dots; a depth from
+  `minSideDotDepth` (1 mm, `limits.json`) to half the board width at the dot.
+- **Geometry and exports:** `FretboardGeometry.sideDots` (`placedSideDots`) gives each dot's board position, inward
+  direction, height, diameter and depth. The mesh (§6.9), the STL and the DXF (`SIDE_DOTS`, §7.1) show them.
+
 ## 7. Exports
 
 All exports are generated in the browser on click, from the same validated geometry as the views. Each export uses its own unit (mm or inch). It starts as the display unit but can be changed in the Export menu (§3.2). Coordinates are board coordinates (§4.2): the origin is on the centerline at the nut, X is the width and Y the length. The DXF and the later G-code share this origin.
@@ -655,6 +715,7 @@ G-code of a side is `fretboard-<type>-<scale><unit>-<side>-hammer.zip` (iteratio
 | `LABELS`           | fret numbers next to the bass edge                                                                                                                                                                 | 2            |
 | `DIMENSIONS`       | the switched-on measures (iteration 18): board length and the widths at the nut, the 12th fret and the board end; the distance of each fret to the nut (treble side); the fret spacing (bass side) | 3            |
 | `PINS`             | the index pin holes of the selected mode (§8.12; none for "No index pins"), e.g. to drill matching holes in the neck                                                                               | 4            |
+| `SIDE_DOTS`        | the side dots (iteration 24, §6.13) while they are on: a rectangle per dot, Ø wide along the bass edge and its depth inward, in the top view                                                       | 140          |
 
 On a fanned board (iteration 22) the slots are parallelograms along their slanted centre lines, the nut slot follows
 the nut, and `DIMENSIONS` holds both measures on both edges, along that edge (§6.10).
@@ -855,6 +916,7 @@ Each entry of `fixtures[]` has an `id` and the keys below (shown for the guitar 
 | `fixture.pinGrid.toolNumber/Diameter` | `3`, `3`                         | Tool that cuts the grid pin holes (T3, the 3 mm flat end mill at 16000 rpm). Checked at startup against the tool table: it must exist, have this diameter and be no wider than the pin. Narrower tools bore the hole helically.              |
 | `fixture.pinGrid.helix`               | `0.5`, `600`                     | `stepdown` per turn and `feed` (mm/min) of the helical bore.                                                                                                                                                                                 |
 | `fixture.pinGrid.defaultPoints`       | `(±1, 21), (±1, −12)`            | Grid points (column, row from the plate centre) of a new design: board (±10, 17.255) and (±10, 347.255).                                                                                                                                     |
+| `sideDots.helix`                      | `0.2`, `300`                     | `stepdown` per turn and `feed` (mm/min) of the helical bore for side dots wider than the 1 mm tool (iteration 24, §8.15).                                                                                                                    |
 | `jig.thickness`                       | `5`                              | Plywood thickness of the glue-up drilling jig (iteration 23, §8.14): the depth of the jig program.                                                                                                                                           |
 | `stock.sideOffset`                    | `10`                             | The blank extends this far beyond the board's bounding box on every side (as the stock of the Fusion backside setup). Used for the facing area and the minimum blank size in the setup notes.                                                |
 | `materials[]`                         | see below                        | `ebony` 1 / 0.5, `rosewood` 1 / 0.5, `maple` 1.5 / 0.5: `facingMaxStepdown` / `facingFinishingStepdown` (mm). The names are translated (`materials.<id>`).                                                                                   |
@@ -883,6 +945,7 @@ symmetric about X 75.0, so this was treated as a modelling artefact and 75.0 is 
 | 22  | 25mm Planfräser | face mill     | 25  | 3      | 12           | 16000 |
 | 1   | 6 mm flat       | flat end mill | 6   | 2      | 18           | 24000 |
 | 3   | 3mm flat end    | flat end mill | 3   | 2      | 18           | 16000 |
+| 4   | 1mm flat end    | flat end mill | 1   | 2      | 4            | 24000 |
 | 9   | 8mm ball end    | ball end mill | 8   | 2      | 18           | 24000 |
 | 18  | 0.6mm flat end  | flat end mill | 0.6 | 2      | 3            | 24000 |
 | 14  | 2mm flat end    | flat end mill | 2   | 2      | 6            | 24000 |
@@ -908,6 +971,7 @@ differ, and the schema rejects stock to leave on operations that are not marked 
 | F4  | Fretboard Frontside | Contour Saddle    | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the nut end of the board as an open contour.                                                                                                          | stock top → fixture top (Z 0) − 0.1                        | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 10 at both ends | 0 / 0                  |
 | F5  | Fretboard Frontside | Contour Right     | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the treble edge (+X) as an open contour.                                                                                                              | stock top → fixture top (Z 0) − 0.1                        | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
 | F6  | Fretboard Frontside | Contour Left      | 2D contour                      | 1   | 24000 | 1000 / 1500 / –               | Cuts the bass edge (−X) as an open contour.                                                                                                                | stock top → fixture top (Z 0) − 0.1                        | ≤ 3, even levels                             | 2 × 0.6 finishing            | lead arcs R 0.6; plunges outside the part; extended 5 at both ends  | 0 / 0                  |
+| S1  | Side Dots           | Side Dots         | drill                           | 4   | 24000 | – / 200 / –                   | Drills the side dot holes into the bass edge (board on its edge, §8.15); dots wider than the tool are bored helically.                                     | stock top → depth of each dot below the bass edge          | one level                                    | –                            | –                                                                   | 0 / 0                  |
 | J1  | Drilling Jig        | Jig Holes         | drill                           | 1   | 24000 | – / 600 / –                   | Drills the index pin holes through the jig, like B2 (Grid pins with the tool of `pinGrid`).                                                                | stock top → jig bottom (`jig.thickness` in cam.json) − 0.3 | one level                                    | –                            | –                                                                   | 0 / 0                  |
 | J2  | Drilling Jig        | Jig Outline       | 2D contour                      | 1   | 24000 | 1500 / 500 / –                | Cuts the jig outline (the board from the nut to the body end) through, leaving holding tabs.                                                               | stock top → jig bottom (`jig.thickness` in cam.json) − 0.3 | ≤ 2.5, even levels                           | –                            | 4 tabs 6 wide, 1.5 high                                             | 0 / 0                  |
 
@@ -1233,7 +1297,8 @@ the same path.
 
 **Files.** One file per tool: consecutive sections with the same tool (`splitByTool`). The files of a side are
 numbered in machining order and bundled in one `.zip` (`core/export/zip.ts`, stored entries): side 1 = backside,
-2 = frontside, 3 = the drilling jig (iteration 23, `3-1-fretboard-drilling-jig-…`), e.g.
+2 = frontside, 3 = the drilling jig (iteration 23, `3-1-fretboard-drilling-jig-…`), 4 = the side dots (iteration 24,
+`4-1-fretboard-side-dots-1mm-flat-end-mill.cnc`), e.g.
 `1-1-fretboard-backside-25mm-face-mill.cnc`, `1-2-fretboard-backside-6mm-flat-end-mill.cnc`,
 `2-1-…-8mm-ball-end-mill.cnc`, `2-2-…-0-6mm-flat-end-mill.cnc`, `2-3-…-6mm-flat-end-mill.cnc` (steel preset). The
 samples have a fourth frontside file for an inlay pocket (T14), which the app does not cut (iteration 25).
@@ -1304,6 +1369,22 @@ number 3).
   The user cuts the jig free afterwards.
 - **Checks:** a pin before the nut cannot be on the jig (`pinOutsideJig`). Notes: plywood size, G54, spoilboard
   depth, holes, use and tabs.
+
+### 8.15 Side-dot program (iteration 24)
+
+The side dots (§6.13) are drilled in a setup of their own, after the frontside, with the finished board on its edge.
+Decided on 2026-12-23; `core/cam/sideDots.ts`, setup `side` "Side Dots" in `cam-strategy.json` with operation S1. It
+is offered in the Export menu as "Side dots (S1)" while there are dots (MASSO `.nc`, Hammer `.zip` with file number 4).
+
+- **Setup:** the board on its treble edge in a vise, the bass edge up and level, so every dot has the same Z depth
+  along the edge; the top face against the fixed jaw. G54: X0 on the top face (+X toward the glue face), Y0 at the
+  nut line on the bass edge (the body toward −Y), Z0 on the bass edge. A dot lies at X = thickness − height,
+  Y = −(distance along the edge).
+- **S1 Side Dots:** T4, a new 1 mm flat end mill (2 flutes, 24000 rpm). Dots of 1 mm are drilled (plunge 200 mm/min);
+  wider dots are bored helically with `sideDots.helix` (0.2 mm per turn, 300 mm/min), as the grid pin holes (§8.12).
+  The dots are grouped by diameter and depth.
+- **Checks:** no dots (`noSideDots`) or dots that fail the validation (`invalidSideDots`) block the program. Notes:
+  setup, G54 and the dot count with sizes and depths.
 
 ## 9. Internationalisation
 
@@ -1422,8 +1503,8 @@ npm run build && npm run preview
 | 21  | Hammer HNC post (Eding CNC): one .cnc file per tool in a .zip, machine choice in the Export menu                                              | done   |
 | 22  | Fanned frets (multiscale)                                                                                                                     | done   |
 | 23  | Grid-based index pins: 10 × 10 mm fixture grid, "Fixture" tab to pick holes; glue-up drilling jig (DXF, G-code)                               | done   |
-| 24  | Side dots (separate CAM setup)                                                                                                                | next   |
-| 25  | Dot inlays and complex inlay positioning                                                                                                      | open   |
+| 24  | Side dots in the bass edge: Side dots tab, holes in 3D/STL/DXF, a side-dot G-code setup (board on its edge)                                   | done   |
+| 25  | Dot inlays and complex inlay positioning                                                                                                      | next   |
 | 26  | Fixtures from a file                                                                                                                          | open   |
 | 27  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
 | 28  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
@@ -1735,8 +1816,21 @@ grid.
 
 #### Iteration 24: side dots
 
-- Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
-- Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
+Done; see §6.13 (positions, config, validation), §3.2 (panel section, Side dots tab), §5 (parameters), §6.9 (mesh),
+§7.1 (`SIDE_DOTS`), §8.3 (`sideDots.helix`), §8.15 (side-dot program) and §8.13 (file 4). Decided on 2026-12-23:
+
+- a switch "Side dots" in the parameter panel, after Fret slots, in the standard view;
+- a **Side dots** tab, only while they are on, after Dimensions (and Fixture); mockup variant **A (Overview +
+  detail)**: the bass edge seen from the player, tilted, with fret numbers; a magnified detail with measures and the
+  fields of the selected fret;
+- 1–4 dots per fret, a spacing, the alignment centred, left or right with a distance from the fret;
+- in the bass edge only; diameter, height (centre, from bottom, from front) and depth per dot; the default depth
+  2.5 mm (`side-dots.json`), at least 1 mm (`minSideDotDepth`), 0.5 mm of wood to the faces, frets and other dots
+  (`minSideDotEdgeWall`);
+- part of the design (params, presets, share link); holes in 3D, STL and the DXF; the standard pattern when switched
+  on;
+- the program: the board on its treble edge in a vise, the bass edge up and level, top face against the fixed jaw,
+  zero at the nut; a 1 mm flat end mill (T4), drilled for 1 mm dots, helically bored for larger ones.
 
 #### Iteration 25: inlays
 

@@ -90,6 +90,43 @@ export interface FretboardParams {
   scaleTreble: number;
   /** The fret perpendicular to the centreline, 0…fretCount; multiscale only. */
   perpendicularFret: number;
+  /** Side dots in the bass edge (iteration 24, docs/design.md §6.13). */
+  sideDots: boolean;
+  /** The frets with side dots, each with 1–4 dots; kept while `sideDots` is off. */
+  sideDotFrets: SideDotFret[];
+}
+
+export const SIDE_DOT_ALIGNS = ['center', 'left', 'right'] as const;
+export type SideDotAlign = (typeof SIDE_DOT_ALIGNS)[number];
+export const SIDE_DOT_POSITIONS = ['center', 'bottom', 'front'] as const;
+export type SideDotPosition = (typeof SIDE_DOT_POSITIONS)[number];
+export const MAX_SIDE_DOTS_PER_FRET = 4;
+
+/**
+ * The side dots of one fret (iteration 24): between fret `fret − 1` and `fret`, along the bass
+ * edge. `center` puts the group midway; `left` puts the first dot `offset` after fret `fret − 1`
+ * (towards the body), `right` the last dot `offset` before fret `fret`. Distances are measured along
+ * the edge, between dot centres.
+ */
+export interface SideDotFret {
+  fret: number;
+  align: SideDotAlign;
+  offset: number;
+  /** Centre to centre of neighbouring dots. */
+  spacing: number;
+  dots: SideDot[];
+}
+
+/**
+ * One side dot: its diameter, where it sits across the edge (`center` of the edge thickness, or
+ * `distance` from the glue face (`bottom`) or the top face (`front`) to its centre) and its depth
+ * (`null`: the default depth of side-dots.json).
+ */
+export interface SideDot {
+  diameter: number;
+  position: SideDotPosition;
+  distance: number;
+  depth: number | null;
 }
 
 export const WIDTH_MODES = ['width', 'strings'] as const;
@@ -138,6 +175,26 @@ export const fretboardParamsSchema = z.object({
   scaleBass: finite,
   scaleTreble: finite,
   perpendicularFret: z.number().int(),
+  sideDots: z.boolean(),
+  sideDotFrets: z.array(
+    z.object({
+      fret: z.number().int(),
+      align: z.enum(SIDE_DOT_ALIGNS),
+      offset: finite,
+      spacing: finite,
+      dots: z
+        .array(
+          z.object({
+            diameter: finite,
+            position: z.enum(SIDE_DOT_POSITIONS),
+            distance: finite,
+            depth: finite.nullable(),
+          }),
+        )
+        .min(1)
+        .max(MAX_SIDE_DOTS_PER_FRET),
+    }),
+  ),
 }) satisfies z.ZodType<FretboardParams>;
 
 /** The width mode and string parameters (iteration 15): data from before has none of them. */
@@ -172,9 +229,13 @@ export const MULTISCALE_KEYS = [
 ] as const;
 export type MultiscaleKey = (typeof MULTISCALE_KEYS)[number];
 
+/** The side dot parameters (iteration 24): data from before has none of them. */
+export const SIDE_DOT_KEYS = ['sideDots', 'sideDotFrets'] as const;
+export type SideDotKey = (typeof SIDE_DOT_KEYS)[number];
+
 /**
  * Schema for stored or shared params: like `fretboardParamsSchema`, but the parameters added later
- * may be missing (designs, links and preset files from before iterations 15, 16 and 22).
+ * may be missing (designs, links and preset files from before iterations 15, 16, 22 and 24).
  * `completeParams` fills them.
  */
 export const storedParamsSchema = fretboardParamsSchema.partial({
@@ -195,6 +256,8 @@ export const storedParamsSchema = fretboardParamsSchema.partial({
   scaleBass: true,
   scaleTreble: true,
   perpendicularFret: true,
+  sideDots: true,
+  sideDotFrets: true,
 });
 export type StoredParams = z.infer<typeof storedParamsSchema>;
 

@@ -100,6 +100,8 @@ export const validParamsArb: fc.Arbitrary<FretboardParams> = fc
       scaleBass: r.scaleLength + r.fanDelta,
       scaleTreble: r.scaleLength,
       perpendicularFret: Math.min(r.perpendicularFret, r.fretCount),
+      sideDots: false,
+      sideDotFrets: [],
     };
     // Between the crown rise (the bottom reaches both edges) and the crown thickness.
     const { min, max } = nutSlotDepthRange(p);

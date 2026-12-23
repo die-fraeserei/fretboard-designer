@@ -48,5 +48,6 @@ export const HELP_TOPICS = [
   'pinDepth',
   'pinPairs',
   'pinPositions',
+  'sideDots',
 ] as const;
 export type HelpTopic = (typeof HELP_TOPICS)[number];

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { computeFretboard } from '../core/fretboard';
 import type { FretboardParams } from '../core/params';
 import { paramsFromPreset } from '../core/presets';
+import { standardSideDots } from '../core/sideDots';
 import type { LengthUnit } from '../core/units';
 import { useDesignStore } from '../state/designStore';
 import * as download from './download';
@@ -203,6 +204,21 @@ describe('ExportMenu index pins (iteration 19)', () => {
     const [ncName, nc] = spy.mock.calls[1]!;
     expect(ncName).toMatch(/drilling-jig\.nc$/);
     expect(nc).toContain('(J1 Jig Holes)');
+  });
+
+  it('offers the side-dot program while there are side dots (iteration 24)', async () => {
+    const spy = spyDownload();
+    const { unmount } = renderMenu();
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Side dots (S1)' })).toBeNull();
+    unmount();
+    const withDots = { ...steel, sideDots: true, sideDotFrets: standardSideDots(steel) };
+    renderMenu(withDots);
+    await openMenu();
+    await userEvent.click(item('Side dots (S1)'));
+    const [name, content] = spy.mock.calls[0]!;
+    expect(name).toMatch(/side-dots\.nc$/);
+    expect(content).toContain('(S1 Side Dots)');
   });
 
   it('refuses G-code while the index pins are invalid', async () => {

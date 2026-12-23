@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDesignStore } from '../state/designStore';
 import type { FretboardGeometry } from '../core/fretboard';
@@ -16,7 +15,8 @@ import {
   type PinField,
   type PinMode,
 } from '../core/pins';
-import { formatInputValue, formatLength, parseInputValue, type LengthUnit } from '../core/units';
+import { formatInputValue, formatLength, type LengthUnit } from '../core/units';
+import { CellInput } from './CellInput';
 import { messagesByField } from './issues';
 import { NumberField } from './NumberField';
 import { HelpButton } from './help/HelpButton';
@@ -282,45 +282,5 @@ export function PinSection({ unit, board, advanced }: PinSectionProps) {
         </p>
       ))}
     </Section>
-  );
-}
-
-/**
- * A bare number input for table cells and the fret pairs, with the same editing behaviour as
- * `NumberField`: the raw text is kept while focused, every parseable keystroke updates the model.
- */
-function CellInput({
-  value,
-  kind,
-  unit,
-  label,
-  testId,
-  onChange,
-}: {
-  value: number;
-  kind: 'length' | 'count';
-  unit: LengthUnit;
-  label: string;
-  testId: string;
-  onChange: (value: number) => void;
-}) {
-  const [editText, setEditText] = useState<string | null>(null);
-  const displayUnit: LengthUnit = kind === 'length' ? unit : 'mm';
-  const formatted = formatInputValue(value, displayUnit);
-  return (
-    <input
-      type="text"
-      inputMode="decimal"
-      aria-label={label}
-      data-testid={testId}
-      value={editText ?? formatted}
-      onFocus={() => setEditText(formatted)}
-      onBlur={() => setEditText(null)}
-      onChange={(e) => {
-        setEditText(e.target.value);
-        const v = parseInputValue(e.target.value, displayUnit);
-        if (v !== null) onChange(v);
-      }}
-    />
   );
 }

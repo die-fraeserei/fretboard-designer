@@ -37,6 +37,15 @@
       "spindleRpm": 16000
     },
     {
+      "number": 4,
+      "description": "1mm flat end",
+      "type": "flat end mill",
+      "diameter": 1,
+      "flutes": 2,
+      "fluteLength": 4,
+      "spindleRpm": 24000
+    },
+    {
       "number": 9,
       "description": "8mm ball end",
       "type": "ball end mill",
@@ -402,6 +411,33 @@
             "leadRadius": 0.6,
             "plungeOutside": true
           },
+          "stockToLeave": {
+            "radial": 0,
+            "axial": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "side",
+      "name": "Side Dots",
+      "side": "side",
+      "operations": [
+        {
+          "id": "S1",
+          "name": "Side Dots",
+          "strategy": "drill",
+          "tool": 4,
+          "description": "Drills the side dot holes into the bass edge (board on its edge, §8.15); dots wider than the tool are bored helically.",
+          "geometry": "sideDots",
+          "feeds": {
+            "plunge": 200
+          },
+          "depth": {
+            "top": "stockTop",
+            "bottom": "sideDotDepth"
+          },
+          "entry": {},
           "stockToLeave": {
             "radial": 0,
             "axial": 0

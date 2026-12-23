@@ -11,6 +11,7 @@ import { DisplayPanel } from './ui/DisplayPanel';
 import { useDisplayStore } from './state/displayStore';
 import { ExportMenu } from './ui/ExportMenu';
 import { FixtureView2D } from './ui/FixtureView2D';
+import { SideDotsView } from './ui/SideDotsView';
 import { Footer } from './ui/Footer';
 import { issueMessage } from './ui/issues';
 import { LanguageSelect } from './ui/LanguageSelect';
@@ -22,9 +23,9 @@ import { UnitToggle } from './ui/UnitToggle';
 // three.js is large: load the 3D view only when it is first shown.
 const View3D = lazy(() => import('./ui/View3D').then((m) => ({ default: m.View3D })));
 
-type ViewTab = 'top' | '3d' | 'dims' | 'fixture' | 'cam';
+type ViewTab = 'top' | '3d' | 'dims' | 'fixture' | 'sideDots' | 'cam';
 /** The Fixture tab (iteration 23) is only shown in the Grid pin mode. */
-const TABS: ViewTab[] = ['top', '3d', 'dims', 'fixture', 'cam'];
+const TABS: ViewTab[] = ['top', '3d', 'dims', 'fixture', 'sideDots', 'cam'];
 
 export function App() {
   const { t } = useTranslation();
@@ -42,8 +43,11 @@ export function App() {
   const setPins = useDesignStore((s) => s.setPins);
   const gridMode = pins?.mode === 'grid';
   // Leaving the Grid mode hides the Fixture tab; its place is taken by the top view.
-  const tab: ViewTab = chosenTab === 'fixture' && !gridMode ? 'top' : chosenTab;
-  const tabs = TABS.filter((id) => id !== 'fixture' || gridMode);
+  // The Side dots tab only while they are on (iteration 24).
+  const sideDots = params.sideDots;
+  const shown = (id: ViewTab) => (id !== 'fixture' || gridMode) && (id !== 'sideDots' || sideDots);
+  const tab: ViewTab = shown(chosenTab) ? chosenTab : 'top';
+  const tabs = TABS.filter(shown);
 
   return (
     <div className="app">
@@ -106,6 +110,8 @@ export function App() {
                     onToggle={toggleGridPin}
                     onClear={() => setPins({ pinGrid: [] })}
                   />
+                ) : tab === 'sideDots' ? (
+                  <SideDotsView params={result.params} geometry={result.geometry} unit={unit} />
                 ) : tab === 'dims' ? (
                   <Dimensions params={result.params} geometry={result.geometry} unit={unit} />
                 ) : (
@@ -114,9 +120,9 @@ export function App() {
                   </Suspense>
                 )}
               </div>
-              {/* The CAM and Fixture tabs have their own view of the board: no profiles below them
-                  (iterations 18 and 23). */}
-              {tab !== 'cam' && tab !== 'fixture' && (
+              {/* The CAM, Fixture and Side dots tabs have their own view of the board: no profiles
+                  below them (iterations 18, 23 and 24). */}
+              {tab !== 'cam' && tab !== 'fixture' && tab !== 'sideDots' && (
                 <CrossSections params={result.params} geometry={result.geometry} unit={unit} />
               )}
             </>

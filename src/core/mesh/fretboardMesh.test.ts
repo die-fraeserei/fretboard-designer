@@ -7,6 +7,7 @@ import { slots } from '../geometry/slots';
 import { maxCrownThickness, surfaceZ } from '../geometry/surface';
 import { boardVolume } from '../geometry/volume';
 import { analyzeEdges, meshBounds, meshVolume, minTriangleArea } from './analysis';
+import { placedSideDots, standardSideDots } from '../sideDots';
 import { buildFretboardMesh, type MeshHole } from './fretboardMesh';
 
 function expectClosedAndOriented(p: FretboardParams, holes: MeshHole[] = []) {
@@ -147,6 +148,51 @@ describe('buildFretboardMesh', () => {
       const m = expectClosedAndOriented(p, holes(4.5));
       const b = meshBounds(m);
       expect(b.min[2]).toBeCloseTo(0, 9);
+    });
+  });
+
+  describe('side dot holes (iteration 24)', () => {
+    const withDots = (p: FretboardParams): FretboardParams => ({
+      ...p,
+      sideDots: true,
+      sideDotFrets: standardSideDots(p),
+    });
+    const sideVariants: [string, FretboardParams][] = [
+      ...variants,
+      ['fanned', paramsFromPreset('steel-multiscale')],
+      ['zero fret and nut slot', paramsFromPreset('steel', { zeroFret: true, nutSlot: true })],
+    ];
+
+    it.each(sideVariants)('%s: stays closed and oriented with side dots', (_, p) => {
+      expectClosedAndOriented(withDots(p));
+    });
+
+    it('removes the volume of the dots and records their faces', () => {
+      // Flat, so the extra rows of the patches do not change the top surface.
+      const p = paramsFromPreset('nylon');
+      const dotted = withDots(p);
+      const dots = placedSideDots(dotted);
+      // Frets 3 … 19 of the 19-fret board, two dots at 12.
+      expect(dots).toHaveLength(9);
+      const removed = dots.reduce(
+        (sum, d) => sum + 16 * (d.diameter / 2) ** 2 * Math.sin((2 * Math.PI) / 32) * d.depth,
+        0,
+      );
+      const m = buildFretboardMesh(dotted);
+      expect(meshVolume(buildFretboardMesh(p)) - meshVolume(m)).toBeCloseTo(removed, 6);
+      expect(m.holeIndices!.length / 3).toBe(dots.length * 96);
+      // On the bass edge.
+      expect(meshBounds(m).min[0]).toBeCloseTo(-halfWidthAt(p, boardLength(p)), 6);
+    });
+
+    it('leaves out a dot that reaches a fret slot', () => {
+      const p = withDots(paramsFromPreset('steel'));
+      const near = {
+        ...p,
+        sideDotFrets: [{ ...p.sideDotFrets[0]!, align: 'left' as const, offset: 0.5 }],
+      };
+      const m = expectClosedAndOriented(near);
+      expect(m.holeIndices).toBeUndefined();
     });
   });
 });

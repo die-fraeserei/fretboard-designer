@@ -11,6 +11,7 @@ import { paramsFromPreset } from '../presets';
 import { boardToMachine } from '../../config/cam';
 import { camConfigFor, defaultJobParams } from '../jobParams';
 import type { PinSettings } from '../pins';
+import { standardSideDots } from '../sideDots';
 import {
   ALL_REFERENCES,
   DXF_LAYERS,
@@ -233,5 +234,21 @@ describe('jigToDxf (iteration 23)', () => {
     expect(holes).toHaveLength(4);
     expect(holes[0]!.radius).toBeCloseTo(1.5, 6);
     expect(holes.map((h) => [h.center.x, h.center.y])).toContainEqual([10, -17.255]);
+  });
+});
+
+describe('side dots in the DXF (iteration 24)', () => {
+  it('draws each side dot as a rectangle from the bass edge inward', () => {
+    const p = paramsFromPreset('steel');
+    const g = geometry({ ...p, sideDots: true, sideDotFrets: standardSideDots(p) });
+    const dxf = parse(fretboardToDxf(g, 'mm'));
+    const rects = onLayer<IPolylineEntity>(dxf, DXF_LAYERS.sideDots, 'POLYLINE');
+    expect(rects).toHaveLength(9);
+    const xs = rects[0]!.vertices.map((v) => v.x);
+    // From the edge 2.5 mm deep, 2 mm wide along it.
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(2.5, 1);
+    expect(
+      onLayer(parse(fretboardToDxf(geometry(p), 'mm')), DXF_LAYERS.sideDots, 'POLYLINE'),
+    ).toEqual([]);
   });
 });

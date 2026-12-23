@@ -18,6 +18,8 @@ interface NumberFieldProps {
   wide?: boolean;
   /** Shows a help button (ⓘ) with this topic next to the label. */
   help?: HelpTopic;
+  /** Greyed out and not editable; the field keeps its place (iteration 24). */
+  disabled?: boolean;
 }
 
 /**
@@ -35,6 +37,7 @@ export function NumberField({
   testId,
   wide = false,
   help,
+  disabled = false,
 }: NumberFieldProps) {
   const { t } = useTranslation();
   const id = useId();
@@ -54,6 +57,7 @@ export function NumberField({
       <div
         className="field framed"
         data-invalid={allErrors.length > 0 || undefined}
+        aria-disabled={disabled || undefined}
         onMouseDown={(e) => {
           const target = e.target as HTMLElement;
           if (target !== inputRef.current && !target.closest('.help-button')) {
@@ -75,6 +79,7 @@ export function NumberField({
             data-testid={testId}
             type="text"
             inputMode="decimal"
+            disabled={disabled}
             value={text}
             aria-invalid={allErrors.length > 0}
             aria-describedby={allErrors.length > 0 ? errorId : undefined}

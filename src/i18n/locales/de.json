@@ -47,7 +47,9 @@
     "nutSlot": "Sattelschlitz",
     "nutSlotWidth": "Breite Sattelschlitz",
     "nutSlotDepth": "Tiefe Sattelschlitz",
-    "nutSlotExtension": "Überstand vor dem Sattelschlitz"
+    "nutSlotExtension": "Überstand vor dem Sattelschlitz",
+    "sideDots": "Dots",
+    "sideDotFrets": "Dots je Bund"
   },
   "validation": {
     "mustBePositive": "Muss größer als null sein.",
@@ -81,7 +83,14 @@
     "bassScaleShorter": "Die Bass-Mensur muss mindestens so lang sein wie die Diskant-Mensur.",
     "perpendicularFretRange": "Muss eine ganze Zahl zwischen {{min}} und {{max}} (Anzahl Bünde) sein.",
     "fanTooSteep": "Die Bünde fächern um {{angle}}° auf, mehr als {{max}}°: Mensuren näher zusammen oder einen senkrechten Bund näher der Mitte wählen.",
-    "pinGridCount": "Wähle {{min}} bis {{max}} Rasterpunkte im Tab „Halterung“."
+    "pinGridCount": "Wähle {{min}} bis {{max}} Rasterpunkte im Tab „Halterung“.",
+    "sideDotFretRange": "Muss ein Bund von 1 bis {{max}} sein.",
+    "sideDotFretTwice": "Dieser Bund hat schon Punkte.",
+    "sideDotTooSmall": "Mindestens {{min}}, das Bohrwerkzeug.",
+    "sideDotEdgeWall": "Das Loch muss {{wall}} Holz zur Oberseite und zur Leimfläche lassen.",
+    "sideDotDepthRange": "Muss zwischen {{min}} und {{max}} liegen.",
+    "sideDotNearFret": "Die Punkte müssen {{wall}} Holz zu den Bünden lassen.",
+    "sideDotsOverlap": "Die Punkte müssen {{wall}} Holz zwischen sich lassen."
   },
   "geometry": {
     "length": "Griffbrettlänge",
@@ -110,7 +119,8 @@
     "nutPlain": "Ohne",
     "widthsSimple": "Breite",
     "advanced": "Erweiterte Parameter",
-    "pins": "Passstifte"
+    "pins": "Passstifte",
+    "sideDots": "Dots"
   },
   "units": {
     "label": "Einheiten",
@@ -132,7 +142,8 @@
       "3d": "3D-Ansicht",
       "cam": "CAM",
       "dims": "Maße",
-      "fixture": "Halterung"
+      "fixture": "Halterung",
+      "sideDots": "Dots"
     },
     "loading3d": "3D-Ansicht wird geladen …",
     "noWebGL": "Dein Browser unterstützt kein WebGL, daher ist die 3D-Ansicht nicht verfügbar.",
@@ -199,7 +210,9 @@
     "jigDxf": "Bohrschablone (DXF)",
     "jigDxfHint": "DXF der Bohrschablone fürs Verleimen: der Umriss des Griffbretts vom Sattel bis zum Korpusende mit den Passstift-Bohrungen (Layer JIG_OUTLINE, JIG_HOLES). Ursprung: Mittellinie am Sattel, Korpusende Richtung −Y. Die Schablone wie das Griffbrett auf Hals und Decke legen und durch die Bohrungen die Löcher für die Dübel bohren, die das Griffbrett beim Verleimen ausrichten.",
     "jigGcode": "Bohrschablone (J1–J2)",
-    "jigGcodeHint": "G-Code für die Bohrschablone aus {{thickness}} Sperrholz auf der Opferplatte: bohrt die Passstift-Bohrungen durch und fräst den Umriss mit Haltestegen. Nullpunkt G54: X0 Y0 am Sattel auf der Mittellinie, Z0 auf der Oberseite des Sperrholzes."
+    "jigGcodeHint": "G-Code für die Bohrschablone aus {{thickness}} Sperrholz auf der Opferplatte: bohrt die Passstift-Bohrungen durch und fräst den Umriss mit Haltestegen. Nullpunkt G54: X0 Y0 am Sattel auf der Mittellinie, Z0 auf der Oberseite des Sperrholzes.",
+    "sideDotGcode": "Dots (S1)",
+    "sideDotGcodeHint": "Das fertige Griffbrett hochkant im Schraubstock, Bassseite oben: bohrt die Dots."
   },
   "cam": {
     "title": "G-Code kann nicht erzeugt werden",
@@ -214,7 +227,9 @@
       "boardExceedsFixtureHead": "Das Griffbrett ragt {{length}} über den Sattelpunkt der Halterung hinaus (Platz: {{maxLength}}).",
       "invalidPins": "Die Einstellungen unter Passstifte sind ungültig (siehe Parameter).",
       "toolWiderThanPin": "Werkzeug T{{number}} ({{tool}}) ist breiter als die Passstift-Bohrungen ({{pin}}).",
-      "pinOutsideJig": "Der Indexstift bei {{x}} / {{y}} von Mittellinie / Sattel reicht über den Sattel hinaus, außerhalb der Bohrschablone."
+      "pinOutsideJig": "Der Indexstift bei {{x}} / {{y}} von Mittellinie / Sattel reicht über den Sattel hinaus, außerhalb der Bohrschablone.",
+      "noSideDots": "Das Griffbrett hat keine Dots.",
+      "invalidSideDots": "Einige Dots sind ungültig: siehe Tab Dots."
     }
   },
   "camView": {
@@ -338,7 +353,8 @@
       "pinMode": "Wie das Griffbrett nach dem Wenden auf der Halterung ausgerichtet wird. Keine: die Rückseite wird nur geplant (keine Stiftbohrungen, keine Außenkontur). Standard: die Stifte der Halterung. Bundpaare und Frei: eigene Positionen; die passenden Bohrungen in der Halterung bohrst du selbst. Raster: 2 bis 8 Bohrungen aus dem 10-mm-Raster der Halterung, im Tab „Halterung“ gewählt, mit eigenen Stiften und eigenem Werkzeug. Für jeden Modus mit Stiften bietet das Export-Menü eine Bohrschablone, um dieselben Bohrungen in Hals und Decke zu bohren.",
       "pinDepth": "Tiefe der Stiftbohrungen in der Leimfläche, von 1,5 mm bis zur Randdicke minus 1,5 mm. Unter einem Bundschlitz genug Holz zwischen Bohrung und Schlitzgrund lassen.",
       "pinPairs": "Jedes Bundpaar bekommt zwei Stifte, mittig zwischen den beiden Bünden, je einen auf jeder Seite der Mittellinie im angegebenen Abstand. Bund 0 ist der Sattel (oder der Nullbund).",
-      "pinPositions": "Freie Stifte: der Abstand vom Sattel entlang des Griffbretts und von der Mittellinie (positiv zur Diskantseite). Bis zu 8 Stifte."
+      "pinPositions": "Freie Stifte: der Abstand vom Sattel entlang des Griffbretts und von der Mittellinie (positiv zur Diskantseite). Bis zu 8 Stifte.",
+      "sideDots": "Punkte in der Bassseite, auf die der Spieler schaut. Eingeschaltet wird das Standardmuster (3, 5, 7, 9, 12 doppelt, 15 …) eingetragen; im Tab Dots wählst du 1 bis 4 Punkte je Bund, ihren Abstand und ihre Ausrichtung und für jeden Punkt Durchmesser, Lage auf der Kante und Tiefe. Gebohrt werden sie mit einem 1-mm-Fräser in einer eigenen Aufspannung, mit dem fertigen Griffbrett hochkant im Schraubstock."
     },
     "ill": {
       "nut": "Sattel",
@@ -422,7 +438,10 @@
       "fanned": "Gefächerte Bünde",
       "scaleBass": "Mensur Bass",
       "scaleTreble": "Mensur Diskant",
-      "perpendicular": "senkrecht"
+      "perpendicular": "senkrecht",
+      "sideDot": "Dot",
+      "bassEdge": "Bassseite, von der Seite",
+      "glueFace": "Leimfläche"
     }
   },
   "strings": {
@@ -501,5 +520,45 @@
     "clear": "Alle entfernen",
     "nut": "Sattel",
     "point": "Rasterpunkt {{y}} vom Sattel, {{x}} von der Mittellinie"
+  },
+  "sideDots": {
+    "off": "Aus",
+    "summary": "{{count}} Punkte",
+    "note": "{{dots}} Punkte an {{frets}} Bünden in der Bassseite. Platziert und bemessen werden sie im Tab Dots; gebohrt werden sie in einer eigenen Aufspannung, mit dem Griffbrett auf der Kante (T{{tool}}, {{diameter}}).",
+    "problems": "{{count}} Dots brauchen Aufmerksamkeit: siehe Tab Dots."
+  },
+  "sideDotsView": {
+    "label": "Dots in der Bassseite",
+    "head": "{{dots}} Punkte an {{frets}} Bünden · Bassseite, vom Spieler aus, leicht von oben · klicke einen Bund an, um seine Punkte zu bearbeiten",
+    "reset": "Standardmuster",
+    "fret": "Bund {{n}}",
+    "between": "zwischen Bund {{a}} und {{b}}",
+    "betweenNut": "zwischen Sattel und Bund 1",
+    "space": "Bund {{n}}: {{count}} Punkte",
+    "count": "Punkte",
+    "none": "Keine",
+    "spacing": "Abstand",
+    "align": "Ausrichtung",
+    "aligns": {
+      "center": "Mittig",
+      "left": "Links",
+      "right": "Rechts"
+    },
+    "fromFret": "Von Bund {{n}}",
+    "fromNut": "Vom Sattel",
+    "diameter": "Ø",
+    "position": "Lage",
+    "positions": {
+      "center": "Mittig",
+      "bottom": "Von unten",
+      "front": "Von vorne"
+    },
+    "distance": "Abstand",
+    "depth": "Tiefe",
+    "dotDiameter": "Punkt {{n}}: Durchmesser",
+    "dotPosition": "Punkt {{n}}: Lage",
+    "dotDistance": "Punkt {{n}}: Abstand",
+    "dotDepth": "Punkt {{n}}: Tiefe",
+    "dotError": "Punkt {{n}}: {{message}}"
   }
 }

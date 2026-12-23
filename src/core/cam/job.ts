@@ -108,7 +108,7 @@ export function capFeeds(
   return { sections: out, notes };
 }
 
-export function enabledOps(strategy: CamStrategy, side: 'back' | 'front' | 'jig') {
+export function enabledOps(strategy: CamStrategy, side: 'back' | 'front' | 'jig' | 'side') {
   const setup = strategy.setups.find((s) => s.side === side);
   if (!setup) throw new Error(`cam-strategy.json has no ${side} setup`);
   return { setup, ops: setup.operations.filter((o) => o.enabled) };

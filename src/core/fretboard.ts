@@ -19,6 +19,7 @@ import { strings, type StringLine } from './geometry/strings';
 import { slots, type Slot } from './geometry/slots';
 import { crownThicknessAt, maxCrownThickness } from './geometry/surface';
 import type { Point2 } from './geometry/types';
+import { placedSideDots, type PlacedSideDot } from './sideDots';
 
 /** Derived values at a few reference stations, for display. */
 export interface Station {
@@ -54,6 +55,8 @@ export interface FretboardGeometry {
   strings: StringLine[];
   stations: { nut: Station; twelfth: Station; end: Station };
   maxCrownThickness: number;
+  /** The side dots in the bass edge (iteration 24); none while they are switched off. */
+  sideDots: PlacedSideDot[];
 }
 
 export type FretboardResult =
@@ -102,6 +105,7 @@ export function computeFretboard(input: FretboardParams): FretboardResult {
         end: station(p, boardEnd(p)),
       },
       maxCrownThickness: maxCrownThickness(p),
+      sideDots: placedSideDots(p),
     },
   };
 }

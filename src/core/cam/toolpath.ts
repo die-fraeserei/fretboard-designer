@@ -42,7 +42,9 @@ export type CamIssueCode =
   | 'pinOutsideBoard'
   | 'pinHoleTooDeep'
   | 'toolWiderThanPin'
-  | 'pinOutsideJig';
+  | 'pinOutsideJig'
+  | 'noSideDots'
+  | 'invalidSideDots';
 
 export interface CamIssue {
   code: CamIssueCode;

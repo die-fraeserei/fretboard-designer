@@ -74,6 +74,8 @@ export const camFileSchema = z
     materials: z.array(materialSchema).min(1),
     /** The glue-up drilling jig (iteration 23): plywood thickness. */
     jig: z.object({ thickness: positive }),
+    /** The side dots (iteration 24): the helical bore of dots wider than the tool. */
+    sideDots: z.object({ helix: z.object({ stepdown: positive, feed: positive }) }),
     stock: z.object({
       /** The blank extends this far beyond the board's bounding box on every side. */
       sideOffset: nonNegative,
@@ -125,6 +127,8 @@ export interface CamConfig {
   pins: PinSettings;
   /** The glue-up drilling jig (iteration 23). */
   jig: CamFile['jig'];
+  /** The side dots (iteration 24). */
+  sideDots: CamFile['sideDots'];
 }
 
 export const CAM_FILE: CamFile = camFileSchema.parse(raw);
@@ -150,6 +154,7 @@ export function buildCamConfig(
     wcs: CAM_FILE.wcs,
     machine: CAM_FILE.machine,
     jig: CAM_FILE.jig,
+    sideDots: CAM_FILE.sideDots,
     fixture,
     stock: {
       blankThickness: choice.blankThickness,

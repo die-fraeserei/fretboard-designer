@@ -2,6 +2,7 @@ import { boardToMachine, CAM_CONFIG, type CamConfig } from '../../config/cam';
 import { boardPins } from '../pins';
 import { jigOutline, jigToMachine } from '../cam/jig';
 import type { FretboardGeometry } from '../fretboard';
+import type { PlacedSideDot } from '../sideDots';
 import { slotCorners, slotY } from '../geometry/slots';
 import { formatLength, fromMm, type LengthUnit } from '../units';
 import { DxfWriter, type DxfPoint } from './dxfWriter';
@@ -18,6 +19,7 @@ export const DXF_LAYERS = {
   labels: 'LABELS',
   dimensions: 'DIMENSIONS',
   pins: 'PINS',
+  sideDots: 'SIDE_DOTS',
 } as const;
 
 /**
@@ -63,6 +65,8 @@ const LABEL_HEIGHT_MM = 2.5;
  *   text; the distance of each fret to the nut (treble side) and the fret spacing (bass side); on a
  *   fanned board both values on both sides, along each edge (iteration 22)
  * - PINS: the index pin holes of the job (iteration 19; none without pins)
+ * - SIDE_DOTS: the side dot holes in the bass edge, seen from above: a rectangle of diameter ×
+ *   depth per dot (iteration 24; none without side dots)
  * The reference layers are filled only for the elements switched on in `refs`.
  */
 export function fretboardToDxf(
@@ -83,7 +87,8 @@ export function fretboardToDxf(
     .addLayer(L.strings, 8)
     .addLayer(L.labels, 2)
     .addLayer(L.dimensions, 3)
-    .addLayer(L.pins, 4);
+    .addLayer(L.pins, 4)
+    .addLayer(L.sideDots, 140);
 
   w.polyline(L.outline, g.outline.map(c), true);
 
@@ -120,6 +125,7 @@ export function fretboardToDxf(
   for (const pin of pins.positions) {
     w.circle(L.pins, c(pin), fromMm(diameter / 2, unit));
   }
+  for (const d of g.sideDots) w.polyline(L.sideDots, sideDotRect(d).map(c), true);
   return w.toString();
 }
 
@@ -202,6 +208,19 @@ function fretDimensions(
 }
 
 /** Layers of the fixture drilling drawing (iteration 19). */
+/**
+ * A side dot seen from above (iteration 24): the rectangle of its hole, from the bass edge inward
+ * (perpendicular to the edge) by its depth, its diameter wide along the edge.
+ */
+export function sideDotRect(d: PlacedSideDot): DxfPoint[] {
+  const r = d.diameter / 2;
+  const at = (along: number, deep: number) => ({
+    x: d.x + along * d.along.x + deep * d.inward.x,
+    y: d.y + along * d.along.y + deep * d.inward.y,
+  });
+  return [at(-r, 0), at(r, 0), at(r, d.depth), at(-r, d.depth)];
+}
+
 export const FIXTURE_DXF_LAYERS = {
   fixture: 'FIXTURE',
   holes: 'PIN_HOLES',

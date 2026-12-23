@@ -9,6 +9,7 @@ import { meshToBinaryStl } from '../core/export/stl';
 import { buildFretboardMesh } from '../core/mesh/fretboardMesh';
 import { buildBacksideProgram, buildFrontsideProgram, type CamResult } from '../core/cam/job';
 import { buildJigProgram } from '../core/cam/jig';
+import { buildSideDotProgram } from '../core/cam/sideDots';
 import { hammerFiles } from '../core/cam/post/hammer';
 import { postMasso } from '../core/cam/post/masso';
 import type { CamIssue } from '../core/cam/toolpath';
@@ -111,16 +112,26 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
     );
     done();
   };
-  const exportGcode = (builder: typeof buildBacksideProgram, side: 'back' | 'front' | 'jig') => {
+  // Side dots (iteration 24): their own setup, independent of the job (fixture, blank, pins).
+  const withSideDots = geometry.sideDots.length > 0;
+  const exportGcode = (
+    builder: typeof buildBacksideProgram,
+    side: 'back' | 'front' | 'jig' | 'side',
+  ) => {
     const built: CamResult =
-      job.issues.length > 0
+      job.issues.length > 0 && side !== 'side'
         ? { ok: false, issues: job.issues }
         : builder(params, geometry, { config: job.config });
     if (!built.ok) {
       setCamIssues(built.issues);
       return;
     }
-    const suffix = { back: 'backside', front: 'frontside', jig: 'drilling-jig' }[side];
+    const suffix = {
+      back: 'backside',
+      front: 'frontside',
+      jig: 'drilling-jig',
+      side: 'side-dots',
+    }[side];
     if (machine === 'hammer') {
       const files = hammerFiles(built.program, side, exportUnit);
       downloadFile(
@@ -222,6 +233,10 @@ export function ExportMenu({ result, unit }: ExportMenuProps) {
                   thickness: formatLength(job.config.jig.thickness, exportUnit),
                 }),
                 () => exportGcode(buildJigProgram, 'jig'),
+              )}
+            {withSideDots &&
+              item(t('export.sideDotGcode'), gcodeExt, t('export.sideDotGcodeHint'), () =>
+                exportGcode(buildSideDotProgram, 'side'),
               )}
           </div>
           <div role="group" aria-labelledby="export-design">

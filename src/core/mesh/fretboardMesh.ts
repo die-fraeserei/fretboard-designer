@@ -4,6 +4,7 @@ import { endLine, halfWidthAt, startLine } from '../geometry/outline';
 import { nutSlot } from '../geometry/nut';
 import { slotHalfSpanY, slots as computeSlots } from '../geometry/slots';
 import { surfaceZ } from '../geometry/surface';
+import { bassEdge, placedSideDots } from '../sideDots';
 import type { TriangleMesh } from './types';
 
 export interface MeshOptions {
@@ -72,6 +73,11 @@ type Row = CrossLine;
  * the hole's circle; the hole has a wall and a floor. Holes that would leave the board, overlap
  * another patch or reach a slot are clipped: a hole closer to a slot bottom is made shallower, one
  * outside the board or overlapping is left out (validation reports these, §8.12).
+ *
+ * Side dots (iteration 24) are holes in the bass side wall, perpendicular to the edge: each gets
+ * a patch of the wall between two extra rows, an annulus around the hole, a wall and a floor. A dot
+ * whose patch would reach a slot, leave the edge or overlap another one is left out (validation
+ * reports these, §6.13).
  */
 export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}): TriangleMesh {
   const widthSegments = options.widthSegments ?? 24;
@@ -128,6 +134,29 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     return depth > HOLE_SLOT_CLEARANCE ? [{ ...h, depth, e }] : [];
   });
 
+  // --- Side dots in the bass wall (iteration 24) ------------------------------------------------------
+  const edge = bassEdge(p);
+  const inward: Vec3 = [edge.dir.y, -edge.dir.x, 0];
+  const edgeAt = (s: number) => ({
+    x: edge.origin.x + s * edge.dir.x,
+    y: edge.origin.y + s * edge.dir.y,
+  });
+  const sideHoles = placedSideDots(p).flatMap((d) => {
+    const r = d.diameter / 2;
+    const e = r + HOLE_MARGIN;
+    if (d.z - r < HOLE_SLOT_CLEARANCE || d.z + r > p.thickness - HOLE_SLOT_CLEARANCE) return [];
+    const a = edgeAt(d.s - e);
+    const b = edgeAt(d.s + e);
+    if (a.y <= lineY(start, a.x) || b.y >= lineY(end, b.x)) return [];
+    // No cavity at the bass edge within the patch.
+    const hit = cavities.some((c) => {
+      const y0 = cavityY(c, 'y0', a.x);
+      const y1 = cavityY(c, 'y1', a.x);
+      return !c.blind && y1 > a.y - 1e-9 && y0 < b.y + 1e-9;
+    });
+    return hit || !(d.depth > 0) ? [] : [{ ...d, r, a, b }];
+  });
+
   // --- Rows ---------------------------------------------------------------------------------------
   // An open nut slot starts at the head end: its start is no extra break.
   const breaks: Row[] = [start, end];
@@ -170,6 +199,10 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     const k = Math.hypot(1, slopeAt(h.y));
     return [addRow(rowThrough(h.x, h.y - h.e * k)), addRow(rowThrough(h.x, h.y + h.e * k))];
   });
+  const sideRows = sideHoles.map((h) => [
+    addRow(rowThrough(h.a.x, h.a.y)),
+    addRow(rowThrough(h.b.x, h.b.y)),
+  ]);
   rows.sort((a, b) => a.y - b.y);
   const rowIndex = (y: number) => rows.findIndex((r) => Math.abs(r.y - y) < ROW_SNAP);
 
@@ -253,11 +286,6 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
       patches.push(patch);
     }
   });
-  const patchOfCell = (i: number, j: number) =>
-    patches.find((q) => i >= q.i0 && i < q.i1 && j >= q.j0 && j < q.j1);
-  const insidePatch = (i: number, j: number) =>
-    patches.some((q) => i > q.i0 && i < q.i1 && j > q.j0 && j < q.j1);
-
   const isSlotCell = (i: number, j: number): Cavity | undefined => {
     if (i < 0 || j < 0 || i >= nu || j >= nv) return undefined;
     const s = slotOfRow[j];
@@ -266,6 +294,23 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     const [lo, hi] = blindU.get(s)!;
     return U[i]! >= lo - 1e-12 && U[i + 1]! <= hi + 1e-12 ? s : undefined;
   };
+  const isSlotCellAt = isSlotCell;
+  // Patches of the bass wall, one per side dot: wall cells j0 ≤ j < j1. Dots next to a slot cell or
+  // overlapping another patch are dropped.
+  const sidePatches: { hole: (typeof sideHoles)[number]; j0: number; j1: number }[] = [];
+  sideHoles.forEach((hole, k) => {
+    const j0 = rowIndex(sideRows[k]![0]!);
+    const j1 = rowIndex(sideRows[k]![1]!);
+    if (j0 < 1 || j1 > nv - 1 || j1 <= j0) return;
+    for (let j = j0 - 1; j <= j1; j++) if (isSlotCellAt(0, j)) return;
+    if (sidePatches.some((q) => j0 < q.j1 && q.j0 < j1)) return;
+    sidePatches.push({ hole, j0, j1 });
+  });
+  const inSidePatch = (j: number) => sidePatches.some((q) => j >= q.j0 && j < q.j1);
+  const patchOfCell = (i: number, j: number) =>
+    patches.find((q) => i >= q.i0 && i < q.i1 && j >= q.j0 && j < q.j1);
+  const insidePatch = (i: number, j: number) =>
+    patches.some((q) => i > q.i0 && i < q.i1 && j > q.j0 && j < q.j1);
 
   // --- Vertices -------------------------------------------------------------------------------------
   const pos: number[] = [];
@@ -458,12 +503,81 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     ladder(chain(g0, slotStrip), chain(g1, slotStrip), outward);
 
   for (let j = 0; j < nv; j++) {
-    sideStrip(gridIndex(0, j), gridIndex(0, j + 1), !!isSlotCell(0, j), [-1, 0, 0]);
+    if (!inSidePatch(j)) {
+      sideStrip(gridIndex(0, j), gridIndex(0, j + 1), !!isSlotCell(0, j), [-1, 0, 0]);
+    }
     sideStrip(gridIndex(nu, j), gridIndex(nu, j + 1), !!isSlotCell(nu - 1, j), [1, 0, 0]);
   }
   for (let i = 0; i < nu; i++) {
     sideStrip(gridIndex(i, 0), gridIndex(i + 1, 0), !!isSlotCell(i, 0), [0, -1, 0]);
     sideStrip(gridIndex(i, nv), gridIndex(i + 1, nv), !!isSlotCell(i, nv - 1), [0, 1, 0]);
+  }
+
+  // Side dots: the wall patch as an annulus around the hole, the hole's wall and its floor.
+  const outwardWall: Vec3 = [-inward[0], -inward[1], 0];
+  /** Position of a vertex in the plane of the bass wall: along the edge and up. */
+  const wallUV = (k: number) => {
+    const [x, y, z] = vtx(k);
+    return [(x - edge.origin.x) * edge.dir.x + (y - edge.origin.y) * edge.dir.y, z] as const;
+  };
+  for (const { hole, j0, j1 } of sidePatches) {
+    // Patch boundary, counter-clockwise in the wall plane (along the edge to the right, up).
+    const boundary: number[] = [];
+    for (let j = j0; j <= j1; j++) boundary.push(D[gridIndex(0, j)]!);
+    for (let j = j1; j >= j0; j--) boundary.push(T[gridIndex(0, j)]!);
+    const mouth: number[] = [];
+    const floor: number[] = [];
+    for (let k = 0; k < HOLE_SEGMENTS; k++) {
+      const a = -Math.PI + (2 * Math.PI * k) / HOLE_SEGMENTS;
+      const q = edgeAt(hole.s + hole.r * Math.cos(a));
+      const z = hole.z + hole.r * Math.sin(a);
+      mouth.push(addVertex([q.x, q.y, z]));
+      floor.push(addVertex([q.x + hole.depth * inward[0], q.y + hole.depth * inward[1], z]));
+    }
+    const c = edgeAt(hole.s);
+    const centre = addVertex([c.x + hole.depth * inward[0], c.y + hole.depth * inward[1], hole.z]);
+    const angle = (k: number) => {
+      const [u, v] = wallUV(k);
+      return Math.atan2(v - hole.z, u - hole.s);
+    };
+    const start = boundary.reduce(
+      (best, k, n) =>
+        Math.abs(angle(k) + Math.PI) < Math.abs(angle(boundary[best]!) + Math.PI) ? n : best,
+      0,
+    );
+    const outer = [...boundary.slice(start), ...boundary.slice(0, start)];
+    const dist = (u: number, v: number) => {
+      const [au, av] = wallUV(u);
+      const [bu, bv] = wallUV(v);
+      return Math.hypot(au - bu, av - bv);
+    };
+    let a = 0;
+    let b = 0;
+    while (a < outer.length || b < mouth.length) {
+      const oa = outer[a % outer.length]!;
+      const mb = mouth[b % mouth.length]!;
+      const advanceA =
+        b === mouth.length ||
+        (a < outer.length &&
+          dist(outer[(a + 1) % outer.length]!, mb) <= dist(oa, mouth[(b + 1) % mouth.length]!));
+      if (advanceA) {
+        tri(oa, outer[(a + 1) % outer.length]!, mb, outwardWall);
+        a++;
+      } else {
+        tri(oa, mb, mouth[(b + 1) % mouth.length]!, outwardWall);
+        b++;
+      }
+    }
+    const first = idx.length;
+    for (let k = 0; k < HOLE_SEGMENTS; k++) {
+      const n = (k + 1) % HOLE_SEGMENTS;
+      const [mx, my, mz] = vtx(mouth[k]!);
+      const [nx, ny, nz] = vtx(mouth[n]!);
+      const towardAxis: Vec3 = [c.x - (mx + nx) / 2, c.y - (my + ny) / 2, hole.z - (mz + nz) / 2];
+      quad(mouth[k]!, mouth[n]!, floor[n]!, floor[k]!, towardAxis);
+      tri(floor[k]!, floor[n]!, centre, outwardWall);
+    }
+    holeIdx.push(...idx.slice(first));
   }
 
   return {

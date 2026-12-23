@@ -10,11 +10,15 @@ import {
   type JobParams,
 } from '../core/jobParams';
 import {
+  MAX_SIDE_DOTS_PER_FRET,
   storedParamsSchema,
   type FretboardParams,
   type ParamKey,
+  type SideDot,
+  type SideDotFret,
   type WidthMode,
 } from '../core/params';
+import { dotHeight, newSideDot, newSideDotFret, standardSideDots } from '../core/sideDots';
 import { spreadsFromWidths, widthsFromSpreads } from '../core/geometry/widths';
 import {
   completeStoredParams,
@@ -77,6 +81,29 @@ export interface DesignState {
   setPinCount: (count: number) => void;
   /** Picks or drops a grid point (iteration 23); at most 8 are picked. */
   toggleGridPin: (point: GridPoint) => void;
+  /** Switches the side dots on or off (iteration 24); on without dots fills the standard pattern. */
+  setSideDots: (on: boolean) => void;
+  /** Replaces the side dots with the standard pattern. */
+  resetSideDots: () => void;
+  /** Sets the number of dots at a fret (0–4): 0 removes the fret, new dots copy the last one. */
+  setSideDotCount: (fret: number, count: number) => void;
+  /** Changes the alignment, offset or spacing of a fret's dots. */
+  setSideDotFret: (fret: number, change: Partial<Omit<SideDotFret, 'fret' | 'dots'>>) => void;
+  /**
+   * Changes one dot. A new position keeps the dot where it is: its distance is taken from its
+   * current height unless the change gives one.
+   */
+  setSideDot: (fret: number, index: number, change: Partial<SideDot>) => void;
+}
+
+/** The params with the side dot entries changed by `f`, sorted by fret. */
+function withSideDotFrets(
+  params: FretboardParams,
+  f: (frets: SideDotFret[]) => SideDotFret[],
+): { params: FretboardParams } {
+  return {
+    params: { ...params, sideDotFrets: f(params.sideDotFrets).sort((a, b) => a.fret - b.fret) },
+  };
 }
 
 export function initialDesign(): Pick<DesignState, 'params' | 'unit' | 'job'> {
@@ -187,6 +214,55 @@ export const useDesignStore = create<DesignState>()(
             },
           };
         }),
+      setSideDots: (on) =>
+        set((s) => ({
+          params: {
+            ...s.params,
+            sideDots: on,
+            sideDotFrets:
+              on && s.params.sideDotFrets.length === 0
+                ? standardSideDots(s.params)
+                : s.params.sideDotFrets,
+          },
+        })),
+      resetSideDots: () =>
+        set((s) => ({ params: { ...s.params, sideDotFrets: standardSideDots(s.params) } })),
+      setSideDotCount: (fret, count) =>
+        set((s) =>
+          withSideDotFrets(s.params, (frets) => {
+            const n = Math.max(0, Math.min(MAX_SIDE_DOTS_PER_FRET, Math.round(count)));
+            const others = frets.filter((f) => f.fret !== fret);
+            if (n === 0) return others;
+            const entry = frets.find((f) => f.fret === fret) ?? newSideDotFret(s.params, fret, 0);
+            const last = entry.dots.at(-1) ?? newSideDot(s.params);
+            const dots = Array.from({ length: n }, (_, i) => entry.dots[i] ?? { ...last });
+            return [...others, { ...entry, dots }];
+          }),
+        ),
+      setSideDotFret: (fret, change) =>
+        set((s) =>
+          withSideDotFrets(s.params, (frets) =>
+            frets.map((f) => (f.fret === fret ? { ...f, ...change } : f)),
+          ),
+        ),
+      setSideDot: (fret, index, change) =>
+        set((s) =>
+          withSideDotFrets(s.params, (frets) =>
+            frets.map((f) => {
+              if (f.fret !== fret) return f;
+              const dots = f.dots.map((d, i) => {
+                if (i !== index) return d;
+                const next = { ...d, ...change };
+                if (change.position && change.distance === undefined) {
+                  const z = dotHeight(s.params, d);
+                  next.distance = change.position === 'front' ? s.params.thickness - z : z;
+                }
+                return next;
+              });
+              return { ...f, dots };
+            }),
+          ),
+        ),
       setMaterial: (material) =>
         set((s) => ({ job: sanitizeJob({ ...s.job, material, ...materialStepdowns(material) }) })),
     }),

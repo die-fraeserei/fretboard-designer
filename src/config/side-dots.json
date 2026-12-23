@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "diameter": 2,
+  "depth": 2.5,
+  "spacing": 4,
+  "offset": 4,
+  "pattern": [
+    {
+      "fret": 3,
+      "dots": 1
+    },
+    {
+      "fret": 5,
+      "dots": 1
+    },
+    {
+      "fret": 7,
+      "dots": 1
+    },
+    {
+      "fret": 9,
+      "dots": 1
+    },
+    {
+      "fret": 12,
+      "dots": 2
+    },
+    {
+      "fret": 15,
+      "dots": 1
+    },
+    {
+      "fret": 17,
+      "dots": 1
+    },
+    {
+      "fret": 19,
+      "dots": 1
+    },
+    {
+      "fret": 21,
+      "dots": 1
+    },
+    {
+      "fret": 24,
+      "dots": 2
+    }
+  ]
+}

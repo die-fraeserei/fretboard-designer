@@ -40,6 +40,8 @@
     "multiscale": true,
     "scaleBass": 673.1,
     "scaleTreble": 647.7,
-    "perpendicularFret": 7
+    "perpendicularFret": 7,
+    "sideDots": false,
+    "sideDotFrets": []
   }
 }

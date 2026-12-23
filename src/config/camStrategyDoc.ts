@@ -23,6 +23,7 @@ const BOTTOM_LABEL: Record<CamOperation['depth']['bottom'], string> = {
   slotDepth: 'slot depth below the surface',
   nutSlotBottom: 'nut slot bottom (flat)',
   jigBottom: 'jig bottom (`jig.thickness` in cam.json)',
+  sideDotDepth: 'depth of each dot below the bass edge',
 };
 
 const STRATEGY_LABEL: Record<CamOperation['strategy'], string> = {

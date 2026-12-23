@@ -41,6 +41,7 @@ export function defaultMultiscaleParams(scaleLength: number): Pick<FretboardPara
  *   with that many strings.
  * - Iteration 16: no zero fret and no nut slot (`DEFAULT_NUT_PARAMS`).
  * - Iteration 22: single scale (`defaultMultiscaleParams`).
+ * - Iteration 24: no side dots (the dots are filled in when they are switched on).
  */
 export function completeParams(
   p: StoredParams,
@@ -73,5 +74,7 @@ export function completeParams(
     scaleBass: p.scaleBass ?? ms.scaleBass,
     scaleTreble: p.scaleTreble ?? ms.scaleTreble,
     perpendicularFret: p.perpendicularFret ?? ms.perpendicularFret,
+    sideDots: p.sideDots ?? false,
+    sideDotFrets: structuredClone(p.sideDotFrets ?? []),
   };
 }
