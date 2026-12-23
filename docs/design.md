@@ -1154,7 +1154,7 @@ on 2026-12-17.
   fixture's pins for fret pairs and free positions (also for loaded designs and links), and the panel disables both.
   Better index pin positions for multiscale boards come later.
 - **No index pins:** the backside program only faces (B1); B2 and B3 are left out, and its notes say so. The frontside
-  program is unchanged, but its setup note says that the board is not registered by pins (iteration 23 refines this
+  program is unchanged, but its setup note says that the board is not registered by pins (iteration 24 refines this
   for vacuum clamping).
 - **Own pins** (pairs, free): the frontside notes list the holes the fixture needs (`CUSTOM INDEX PINS: … at X… Y…`),
   and the export menu offers the fixture hole pattern (§7.1). The backside drills the holes mirrored, so after the
@@ -1188,7 +1188,7 @@ the same path.
 numbered in machining order and bundled in one `.zip` (`core/export/zip.ts`, stored entries): side 1 = backside,
 2 = frontside, e.g. `1-1-fretboard-backside-25mm-face-mill.cnc`, `1-2-fretboard-backside-6mm-flat-end-mill.cnc`,
 `2-1-…-8mm-ball-end-mill.cnc`, `2-2-…-0-6mm-flat-end-mill.cnc`, `2-3-…-6mm-flat-end-mill.cnc` (steel preset). The
-samples have a fourth frontside file for an inlay pocket (T14), which the app does not cut (iteration 25).
+samples have a fourth frontside file for an inlay pocket (T14), which the app does not cut (iteration 26).
 
 **Format** (as in the samples):
 
@@ -1351,22 +1351,24 @@ npm run build && npm run preview
 | 20  | UI polish III: head-end detail, profile names, 12th fret, scrolling, phone profiles, thickness range, 3D orientation, reset view, simulation  | done   |
 | 21  | Hammer HNC post (Eding CNC): one .cnc file per tool in a .zip, machine choice in the Export menu                                              | done   |
 | 22  | Fanned frets (multiscale)                                                                                                                     | done   |
-| 23  | Vacuum clamping without index pins                                                                                                            | next   |
-| 24  | Side dots (separate CAM setup)                                                                                                                | open   |
-| 25  | Dot inlays and complex inlay positioning                                                                                                      | open   |
-| 26  | Fixtures from a file                                                                                                                          | open   |
-| 27  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
-| 28  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
-| 29  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
-| 30  | STEP export                                                                                                                                   | open   |
-| 31  | Binding options: none, blind, standard binding                                                                                                | open   |
+| 23  | Grid-based index pins: 10 × 10 mm fixture grid, "Fixture" tab to pick holes; glue-up drilling jig (DXF, G-code)                               | next   |
+| 24  | Vacuum clamping without index pins                                                                                                            | open   |
+| 25  | Side dots (separate CAM setup)                                                                                                                | open   |
+| 26  | Dot inlays and complex inlay positioning                                                                                                      | open   |
+| 27  | Fixtures from a file                                                                                                                          | open   |
+| 28  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
+| 29  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
+| 30  | Fusion plugin: build the board in Fusion from an exported parameter file                                                                      | open   |
+| 31  | STEP export                                                                                                                                   | open   |
+| 32  | Binding options: none, blind, standard binding                                                                                                | open   |
 
 ### 12.1 Backlog
 
 The author's backlog, refined into iterations 12–21 on 2026-12-11 and into iterations 18–27 on 2026-12-15; iteration
 19 (index pins) was inserted on 2026-12-17, iteration 21 (Hammer HNC post) on 2026-12-22, moving the later iterations
 up by one; on 2026-12-23 fanned frets moved ahead to iteration 22 (vacuum clamping, side dots and inlays became
-23–25). Each entry lists the decisions so far and the questions to settle when its
+23–25); iteration 23 (grid-based index pins) was inserted on 2026-12-23 after fanned frets, moving the later
+iterations up by one. Each entry lists the decisions so far and the questions to settle when its
 iteration starts.
 
 #### Iteration 12: UI polish I
@@ -1641,7 +1643,49 @@ FretFind2D avoids that with kinked frets, which we do not want for slotting.
 - Radius stations stay perpendicular to the centreline: `R_nut` at y = 0, `R_12` where fret 12 crosses the
   centreline; the surface `z(x, y)` (§6.4) is unchanged.
 
-#### Iteration 23: vacuum clamping without index pins
+#### Iteration 23: grid-based index pins
+
+Added by the author on 2026-12-23, after fanned frets (the later iterations moved up by one), from the Backlog list.
+The backside index pins are picked on a grid over the fixture. A fixture plate with pre-drilled grid holes follows
+later. Decided on 2026-12-23:
+
+- **Mode:** a new pin mode **"Grid"**, next to None, Default, Fret pairs and Free positions (§8.12).
+- **Grid:** 10 × 10 mm over the length and width of the fixture, **centred on the fixture** (symmetric about the
+  plate centre in X and Y).
+- **Config** (`cam.json`, under the fixture, validated with zod): `pinGrid` with `pitch` (10), `pinDiameter`,
+  `toolNumber` and `toolDiameter`. The tool must exist in the tool table.
+- **Cutting the holes:** tool Ø = pin Ø: the plain drilling cycle, as today. Tool Ø < pin Ø: a helical bore down to
+  the pin depth. Tool Ø > pin Ø: a config error at startup.
+- **Fixture tab:** a new view tab after Dimensions (Top view, 3D view, Dimensions, Fixture, CAM). It shows the
+  fixture from above, with all grid points and the board outline as the board lies for the frontside. Points under
+  the board, with enough edge wall, can be clicked; the rest are greyed out.
+- **Storage:** the selected points are a job setting, like the other pin settings: stored with the design and in the
+  share link, not in presets. They are kept as grid indices (column, row), so the positions can be reproduced.
+- **Placement:** the points are picked in fixture coordinates. The backside drills them mirrored, as in the free
+  mode, so after the flip they line up with the fixture holes.
+- **Reuse:** the pin validation (`pinOutsideBoard`, `pinsOverlap`, depth, slot warnings), the bottom view, the holes
+  in 3D and STL, and the fixture hole DXF.
+- **Drilling jig for the glue-up:** a jig to drill matching holes in the other side, the neck and the soundboard.
+  Dowels in these holes align the fretboard while it is glued to the neck and the body.
+  - **Outline:** the exact board outline (board widths) from the nut (y = 0) to the board end; nothing before the nut.
+  - **Holes:** the index pin holes at board coordinates. The jig is drawn as seen from above when it lies on the neck
+    like the board, glue face down.
+  - **Modes:** offered for every pin mode that has holes: Default, Fret pairs, Free positions and Grid.
+  - **Exports:** a DXF and a G-code program (`.nc`) for the machine chosen in the Export menu (MASSO, Hammer HNC;
+    §8.13). The program assumes 5 mm plywood; the jig thickness is a config parameter (`jig.thickness` in `cam.json`,
+    default 5) and sets the depth of the holes and of the outline cut. It drills (or helically bores) the holes and
+    cuts the outline through.
+- Open:
+  - the minimum and maximum number of grid pins;
+  - how a grid that does not divide the plate evenly is centred (rows at ±5 or at 0, ±10 mm);
+  - whether clicking a point in the Fixture tab switches the mode to Grid;
+  - whether the grid also shows in the CAM scene;
+  - the helical bore parameters (stepdown per turn, feed);
+  - the jig: workholding and work zero (fixture, spoilboard, tabs), the hole tool and fit (pin Ø or a dowel / drill
+    size), and whether it marks the centreline and the nut line;
+  - mockups for the Fixture tab, at the start of the iteration.
+
+#### Iteration 24: vacuum clamping without index pins
 
 - A variant for pure vacuum clamping: backside facing only, no backside contour and no index pins.
 - The backside part is covered by iteration 19's "No index pins" mode (2026-12-17); what remains here is the
@@ -1649,26 +1693,27 @@ FretFind2D avoids that with kinked frets, which we do not want for slotting.
 - Open: how the board is registered for the frontside without pins; how the outline contour holds the part (tabs,
   onion skin); whether the variant is chosen with the fixture or as a job option.
 
-#### Iteration 24: side dots
+#### Iteration 25: side dots
 
 - Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
 - Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
 
-#### Iteration 25: inlays
+#### Iteration 26: inlays
 
 - **Dot inlays** in the playing surface, including pocket CAM.
 - **Complex inlay positioning.**
 - Open: layout presets (single / double dots, positions), dot diameter and depth, the tool, and the operation order
   relative to the slots.
 
-#### Iteration 26: fixtures from a file
+#### Iteration 27: fixtures from a file
 
 - Several fixtures, each rendered properly in the CAM view, managed from a file.
 - Custom positions for the index pins moved to iteration 19 (2026-12-17).
 - Open: where the fixtures come from (a config file in the repo, or a file the user imports and exports in the UI);
-  the fixture file format; how a fixture's pin holes relate to the pin modes of iteration 19.
+  the fixture file format; how a fixture's pin holes relate to the pin modes of iteration 19 and to the fixture grid
+  of iteration 23 (a plate with pre-drilled grid holes should match that grid).
 
-#### Iteration 27: 12-string and course instruments
+#### Iteration 28: 12-string and course instruments
 
 - Strings per course and a gap within a course (postponed in iteration 15), through the string spacing, the top view,
   the 3D view and the DXF.
@@ -1676,14 +1721,16 @@ FretFind2D avoids that with kinked frets, which we do not want for slotting.
   the gauges per course are set (string sets); whether the gap is measured centre-to-centre or edge-to-edge; how the
   compensated distribution treats a course.
 
-#### Iteration 28: jigs
+#### Iteration 29: jigs
 
 - A slot template for a table-saw slot jig.
 - A drilling jig for bridge pins.
+- The drilling jig for the index pins (glue-up of the board on the neck and the top) moved to iteration 23 on
+  2026-12-23.
 - Open: the jig material and thickness; what the slot template references (nut end, centreline); the bridge pin
   layout (string spacing at the saddle, pin diameter); where the programs appear in the Export menu.
 
-#### Iteration 29: Fusion plugin
+#### Iteration 30: Fusion plugin
 
 - A Fusion add-in that builds the board in Fusion from an exported parameter file (the preset JSON), parametrically:
   user parameters, sketch, bodies, slots. Fusion's `.f3d` format cannot be written directly.
@@ -1692,7 +1739,7 @@ FretFind2D avoids that with kinked frets, which we do not want for slotting.
   the user parameters; how the add-in is distributed and installed; how it follows changes to the preset format
   (versioning in iteration 18).
 
-#### Iteration 30: STEP export
+#### Iteration 31: STEP export
 
 - First an exact B-rep writer of our own (planes and the conical compound-radius surface, slots as cuts). If the
   results are not convincing, fall back to opencascade.js (LGPL-2.1), loaded only after the user ticks an
@@ -1700,7 +1747,7 @@ FretFind2D avoids that with kinked frets, which we do not want for slotting.
   separate, replaceable file shipped with the LGPL text, its copyright notice and a link to its source.
 - Open: the scope (slots, binding, fret lines).
 
-#### Iteration 31: binding options
+#### Iteration 32: binding options
 
 - Scope: introduce a **standard binding** (strips glued to the long edges) next to the existing blind binding. The
   blind binding switch moves out of "Fret slots" into a section of its own, "Binding" (advanced, collapsed by
@@ -1734,7 +1781,7 @@ FretFind2D avoids that with kinked frets, which we do not want for slotting.
 
 ## Backlog
 
-- [ ] grid-based index pin positioning
+- [x] grid-based index pin positioning
 - [ ] when hovering over the index pins in the bottom view, there should be a tooltip with explanation and measures (e.g. depth)
 - [ ] allow for providing fretboard thickness in the middle of the FB for radiused boards
 - [ ] Fix problems with blank sizes and index pins (9mm target)
