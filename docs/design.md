@@ -343,7 +343,8 @@ Material & blank (§8.11) are not part of a preset and stay as they are.
 12-TET: `y_n = L − L / 2^(n/12)`, where `L` is the scale length and n = 1…N.
 
 Each fret is stored as a **line segment** (two endpoints), not only as a Y value. This keeps the door open for fanned /
-multiscale frets later.
+multiscale frets later; the planned model (two scales, one perpendicular fret, straight slanted frets on a symmetric
+outline) is described in §12.1, iteration 22.
 
 ### 6.2 Outline / width
 
@@ -1436,7 +1437,118 @@ inserted before vacuum clamping on 2026-12-22. Decided on 2026-12-22:
 
 - Moved ahead of vacuum clamping, side dots and inlays on 2026-12-23.
 - Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
-- Open: which fret is perpendicular (configurable?); how the outline and the radius behave along slanted frets.
+
+**How the author's Fusion model builds a multiscale board.** Read via the Fusion API on 2026-12-23 from the document
+**"Hals 46mm" (v32)**, component `Fretboard`: sketches `Fretboard_Outline`, `Frets`, `Fret_Slot_Overhang`, planes
+`Nut_Radius_Plane` and `Heel_Radius_Plane`.
+
+| Parameter               | Value     | Meaning                                                                                 |
+| ----------------------- | --------- | --------------------------------------------------------------------------------------- |
+| `Low_Scale`             | 25.5"     | scale of the lowest (bass) string                                                       |
+| `High_Scale`            | 25.5"     | scale of the highest (treble) string; equal to `Low_Scale`, so this board is not fanned |
+| `Vertical_Fret`         | 7         | the fret that is perpendicular to the centreline                                        |
+| `String_Spacing_Nut`    | 0.324875" | centre-to-centre spacing at the nut; the outer spread is it × (`String_Count` − 1)      |
+| `String_Spacing_Bridge` | 0.46"     | the same at the bridge                                                                  |
+| `Edge_Gap`              | 0.1"      | outer string centre to the board edge, one value for both sides                         |
+| `Fret_Count`            | 20        | number of frets                                                                         |
+| `Fret_Tang_Width`       | 0.023"    | slot width                                                                              |
+| `Fret_Slot_Overhang`    | −1/16"    | negative: blind slots that stop this far inside the edge; positive: through slots       |
+| `Nut_Thickness`         | 0.25"     | nut, from the nut line towards the headstock                                            |
+
+- Only the **two outer strings** are modelled. Each is a straight segment whose length is its scale, measured along the
+  string. Their nut ends are `String_Spacing_Nut · 5` apart and their bridge ends `String_Spacing_Bridge · 5`, both
+  measured perpendicular to the centreline and centred on it (midpoint constraints).
+- The points of `Vertical_Fret` on the two strings lie on one line perpendicular to the centreline; this fixes how far
+  the strings are shifted against each other.
+- **Fret n** is the straight line from fret n on the low string to fret n on the high string, each at
+  `L − L / 2^(n/12)` along its string. The nut is the fret-0 line and the board end the line of fret `Fret_Count + 1`
+  minus the tang width, so both slant when the scales differ.
+- The **edges** are offset `Edge_Gap` from the outer strings, perpendicular to them; blind slots stop 1/16" inside the
+  edges (`Fret_Slot_Overhang`).
+- The **radius** is lofted between two planes perpendicular to the centreline, at the head end of the nut and at the
+  board end. Their offsets are fixed numbers (12.92691 in and −6.89791 in), not driven by the parameters, so they have
+  to be moved by hand for other scales.
+- With two different scales the two strings taper over different lengths, so the board becomes slightly asymmetric:
+  for 27"/25.5" with fret 7 perpendicular, the half-widths differ by 0.17 mm 450 mm from the nut, and at R 406 the
+  edge thickness by about 0.02 mm.
+
+**Other designs** (web research, 2026-12-23):
+
+- [FretFind2D](https://github.com/acspike/FretFind2D) (browser tool, widely used by luthiers): the board is a set of 2D
+  line segments. Inputs: one scale, the first and last string's scales, or one scale per string ("experimental"); a
+  "perpendicular distance" ratio from 0 (straight nut) over 0.5 (12th fret) to 1 (straight bridge); the string spread at
+  nut and bridge; equal or proportional (gauge-based) spacing; the overhang (string centre to edge) in four modes
+  (equal, nut and bridge, first and last, all four); equal temperament or Scala tunings. Each fret is computed along
+  each string and kept as one short segment per string, clipped at the midlines between neighbouring strings.
+- [Fretboard calculator on Hackaday](https://hackaday.io/project/204425-fretboard-calculator) (Python, CLI): bass and
+  treble scale, interpolated across the strings linearly or exponentially (a "gamma" that favours bass or treble),
+  a neutral fret, a datum rotation about it, per-gap spacing lists; writes CAD files and slot offsets.
+- [Wikipedia: Multi-scale fingerboard](https://en.wikipedia.org/wiki/Multi-scale_fingerboard): Edgren's patent (1900),
+  Ralph Novak's "Multiple Scale Fretboard" patent (1989, Novax), the name "Multiscale" from Ormsby. Claimed benefits:
+  more even string tension (tighter bass, looser treble), ergonomics, clearer harmonics.
+
+**Pros and cons of the models:**
+
+| Model                 | Pros                                                                                                                                            | Cons                                                                                                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fusion "Hals 46mm"    | few parameters; spreads exact at the real nut and bridge points; scale measured along the string; straight frets                                | slightly asymmetric board (left and right half-widths needed everywhere); one edge gap for both sides; radius planes not parametric; inner strings not modelled |
+| FretFind2D            | most general: any perpendicular position, per-string scales, four overhang modes, other tunings; frets exact for any spacing                    | many inputs; frets kinked into one piece per string, which a straight slot cutter cannot follow; 2D only, no radius, thickness or CAM                           |
+| Hackaday calculator   | scale interpolation per string (linear or exponential); slot offsets for CAM                                                                    | non-linear interpolation gives frets that are not straight; command line only; outline only as a tapered quadrilateral                                          |
+| **Chosen** (this app) | symmetric outline: radius, profiles, mesh and most of CAM stay as they are; existing designs unchanged; straight frets, exact for equal spacing | spread at the slanted nut ends off by up to ~0.1 mm; scale measured along Y, not along the string (≤ 0.06 mm); perpendicular fret only on a whole fret          |
+
+**Fanned frets in general.** Pros: more even tension and a tighter low end on long bass strings without lengthening
+the treble side; the fan follows the angle of the fretting hand at both ends of the neck; often claimed better
+intonation and harmonics. Cons: harder fretwork (each fret is set at an angle), nut and bridge at an angle (individual
+saddles, a slanted nut slot), chords high up the neck feel unusual with a large fan, capos must follow the angle, and
+CNC slots and contours run at an angle.
+
+**Size of the fan** (spreads 41.26 → 58.42 mm as in "Hals 46mm", fret 7 perpendicular unless noted):
+
+| Scales (bass / treble) | Nut: stagger, angle | Board end at the bridge: stagger, angle |
+| ---------------------- | ------------------- | --------------------------------------- |
+| 26.5" / 25.5"          | 8.5 mm, 11.6°       | 17.0 mm, 16.2°                          |
+| 27" / 25.5"            | 12.7 mm, 17.1°      | 25.4 mm, 23.5°                          |
+| 26.5" / 25.5", fret 0  | 0 (straight nut)    | 25.4 mm, 23.5°                          |
+| 26.5" / 25.5", fret 12 | 12.7 mm, 17.1°      | 12.7 mm, 12.3°                          |
+| 37" / 34" (bass)       | 25.3 mm, 31.6°      | 50.9 mm, 41.7°                          |
+
+**Inner strings.** A straight fret through the fret points of the two outer strings is exact 12-TET for every inner
+string when each string divides the nut and the bridge line in the same ratio, i.e. with equal spacing
+(`stringSpacing` = `equal`): fret n of string i is then the same weighted mean of the outer strings' fret points.
+With `compensated` spacing the ratio differs slightly between nut and bridge, so the inner strings deviate a little;
+FretFind2D avoids that with kinked frets, which we do not want for slotting.
+
+**Decisions (2026-12-23):**
+
+1. **Symmetric model.** The outline stays symmetric about the centreline, with today's linear half-width `hw(y)`, and
+   the outer strings stay the edges offset by `e_b` and `e_t` (§6.2, §6.3). Only the Y positions of the nut, the frets
+   and the bridge on each outer string change. Widths and spreads are measured where the nut, fret 12 and the saddle
+   line cross the centreline. Compared with "Hals 46mm" the spread at the slanted nut ends is off by at most ~0.1 mm
+   (27"/25.5": 0.08 mm; 37"/34": 0.11 mm), and in return the surface, profiles, mesh and CAM need no left/right
+   half-widths.
+2. **Perpendicular fret as a whole fret number**, 0 … N (0 = straight nut), default 7, as `Vertical_Fret`.
+3. **Board end parallel to the last fret**, as in the Fusion model; the extra length is measured on the centreline.
+   The head end follows the nut.
+4. **UI:** a "Multiscale" switch; when on, "Scale length" splits into "Scale bass" and "Scale treble", plus
+   "Perpendicular fret". Off is today's board. The new parameters are optional with defaults that keep the board as it
+   is, so the format version stays 1 (§5).
+
+**Proposed geometry** (to confirm when implementing):
+
+- `L_b`, `L_t`: scales of the bass and treble outer string; `f_n = 1 − 2^(−n/12)`; `k`: the perpendicular fret.
+- On each outer string the nut is at `y_0` and fret n at `y_0 + f_n · L`, measured along Y as today (the projection;
+  it differs from the length along the string by ≤ 0.06 mm at the bridge and keeps a board with `L_b = L_t` identical
+  to today's). The perpendicular fret fixes the stagger: `y_0,b + f_k · L_b = y_0,t + f_k · L_t`.
+- **Y = 0 where the nut line crosses the centreline**, so the fixture's nut point and the CAM origin keep their meaning.
+- Fret n is the straight line through the fret points of the two outer strings, extended to the edges (through slots)
+  or stopped by the blind binding. Its fan angle is `atan((y_n,t − y_n,b) / (x_t − x_b))`.
+- Radius stations stay perpendicular to the centreline: `R_nut` at y = 0, `R_12` where fret 12 crosses the
+  centreline; the surface `z(x, y)` (§6.4) is unchanged.
+
+**Open (to settle when the iteration starts):** fret slot CAM along slanted lines (today the passes run along X);
+the end contours at the slanted nut and board end; the fixture length check with the longest corner; index pin pairs
+at slanted frets; slanted slots in the mesh and STL; top-view measures (fret distances per side?); the nut slot and
+zero fret at an angle; a multiscale preset (e.g. 26.5"/25.5", fret 7); limits for the scale difference or fan angle.
 
 #### Iteration 23: vacuum clamping without index pins
 
@@ -1532,6 +1644,7 @@ inserted before vacuum clamping on 2026-12-22. Decided on 2026-12-22:
 ## Backlog
 
 - [ ] when hovering over the index pins in the bottom view, there should be a tooltip with explanation and measures (e.g. depth)
+- [ ] allow for providing fretboard thickness in the middle of the FB for radiused boards
 - [ ] Fix problems with blank sizes and index pins (9mm target)
 - [x] Change orientation of fretboard in 3D View: nut in far right corner (same as CAM view)
 - [x] Add a "reset view" button in CAM view
@@ -1548,3 +1661,4 @@ inserted before vacuum clamping on 2026-12-22. Decided on 2026-12-22:
 - [ ] introduce a pricing model
 - [ ] allow to change between constant edge height and constant crown height
 - [ ] improve CAM strategy for final contour: do "both ways" by going from left side to right side
+- [ ] add a "left-handed" switch for multi-scale

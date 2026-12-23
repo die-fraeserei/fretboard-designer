@@ -32,3 +32,4 @@ prek run --all-files
 
 - https://fretboard-designer.mathesonmd.workers.dev/
 - https://lab.stringpluckery.com/fretboard
+- https://www.projectguitar.com/fretfind2d/
