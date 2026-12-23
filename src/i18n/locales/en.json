@@ -265,7 +265,9 @@
     "maple": "Maple"
   },
   "footer": {
-    "madeBy": "Made with 🤎 by"
+    "madeBy": "Made with 🤎 by",
+    "inspiredBy": "Inspired by",
+    "inspiration": "String Pluckery's Fretboard Designer"
   },
   "presetDialog": {
     "title": "Download as preset",

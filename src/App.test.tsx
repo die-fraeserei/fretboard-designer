@@ -43,6 +43,10 @@ describe('App', () => {
       'https://die-fraeserei.de',
     );
     expect(footer).toHaveTextContent(/Made with 🤎 by die-fraeserei\.de/);
+    expect(
+      within(footer).getByRole('link', { name: "String Pluckery's Fretboard Designer" }),
+    ).toHaveAttribute('href', 'https://lab.stringpluckery.com/');
+    expect(footer).toHaveTextContent("Inspired by String Pluckery's Fretboard Designer");
     expect(footer).toHaveTextContent(`v${__APP_VERSION__}`);
   });
 

@@ -265,7 +265,9 @@
     "maple": "Ahorn"
   },
   "footer": {
-    "madeBy": "Made with 🤎 by"
+    "madeBy": "Made with 🤎 by",
+    "inspiredBy": "Inspiriert vom",
+    "inspiration": "Fretboard Designer von String Pluckery"
   },
   "presetDialog": {
     "title": "Als Vorlage herunterladen",

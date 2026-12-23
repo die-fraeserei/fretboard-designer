@@ -261,8 +261,10 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
   section "Template" / "Vorlage", so it does not suggest that you pick an instrument.
 - **Reset** (variant C): below the preset select, "● Modified from preset" and a link-style "Reset" button (named
   "Reset to preset").
-- **Footer** (variant B): "Made with 🤎 by die-fraeserei.de" on the left; the GitHub link and the app version
-  (`package.json`, injected by Vite as `__APP_VERSION__`) on the right.
+- **Footer** (variant B): "Made with 🤎 by die-fraeserei.de" on the left, followed by "· Inspired by String Pluckery's
+  Fretboard Designer" (DE "Inspiriert vom Fretboard Designer von String Pluckery"), linked to
+  https://lab.stringpluckery.com/ (added 2026-12-23); the GitHub link and the app version (`package.json`, injected by
+  Vite as `__APP_VERSION__`) on the right.
 
 ## 4. Conventions
 
