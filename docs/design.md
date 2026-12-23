@@ -1072,7 +1072,7 @@ on 2026-12-17.
   frets (fret 0 = the nut, y = 0), at ± the distance. Free pins are taken as entered. The diameter stays the
   fixture's (6 mm, tool T1).
 - **No index pins:** the backside program only faces (B1); B2 and B3 are left out, and its notes say so. The frontside
-  program is unchanged, but its setup note says that the board is not registered by pins (iteration 22 refines this
+  program is unchanged, but its setup note says that the board is not registered by pins (iteration 23 refines this
   for vacuum clamping).
 - **Own pins** (pairs, free): the frontside notes list the holes the fixture needs (`CUSTOM INDEX PINS: … at X… Y…`),
   and the export menu offers the fixture hole pattern (§7.1). The backside drills the holes mirrored, so after the
@@ -1106,7 +1106,7 @@ the same path.
 numbered in machining order and bundled in one `.zip` (`core/export/zip.ts`, stored entries): side 1 = backside,
 2 = frontside, e.g. `1-1-fretboard-backside-25mm-face-mill.cnc`, `1-2-fretboard-backside-6mm-flat-end-mill.cnc`,
 `2-1-…-8mm-ball-end-mill.cnc`, `2-2-…-0-6mm-flat-end-mill.cnc`, `2-3-…-6mm-flat-end-mill.cnc` (steel preset). The
-samples have a fourth frontside file for an inlay pocket (T14), which the app does not cut (iteration 24).
+samples have a fourth frontside file for an inlay pocket (T14), which the app does not cut (iteration 25).
 
 **Format** (as in the samples):
 
@@ -1268,10 +1268,10 @@ npm run build && npm run preview
 | 19  | Index pins: none, default, pairs at frets, free positions; pin depth; bottom view and 3D holes                                                | done   |
 | 20  | UI polish III: head-end detail, profile names, 12th fret, scrolling, phone profiles, thickness range, 3D orientation, reset view, simulation  | done   |
 | 21  | Hammer HNC post (Eding CNC): one .cnc file per tool in a .zip, machine choice in the Export menu                                              | done   |
-| 22  | Vacuum clamping without index pins                                                                                                            | next   |
-| 23  | Side dots (separate CAM setup)                                                                                                                | open   |
-| 24  | Dot inlays and complex inlay positioning                                                                                                      | open   |
-| 25  | Fanned frets                                                                                                                                  | open   |
+| 22  | Fanned frets (multiscale)                                                                                                                     | next   |
+| 23  | Vacuum clamping without index pins                                                                                                            | open   |
+| 24  | Side dots (separate CAM setup)                                                                                                                | open   |
+| 25  | Dot inlays and complex inlay positioning                                                                                                      | open   |
 | 26  | Fixtures from a file                                                                                                                          | open   |
 | 27  | 12-string and other course instruments: strings per course, gap within a course                                                               | open   |
 | 28  | Jigs: table-saw slot template, bridge pin drilling jig                                                                                        | open   |
@@ -1283,7 +1283,8 @@ npm run build && npm run preview
 
 The author's backlog, refined into iterations 12–21 on 2026-12-11 and into iterations 18–27 on 2026-12-15; iteration
 19 (index pins) was inserted on 2026-12-17, iteration 21 (Hammer HNC post) on 2026-12-22, moving the later iterations
-up by one. Each entry lists the decisions so far and the questions to settle when its
+up by one; on 2026-12-23 fanned frets moved ahead to iteration 22 (vacuum clamping, side dots and inlays became
+23–25). Each entry lists the decisions so far and the questions to settle when its
 iteration starts.
 
 #### Iteration 12: UI polish I
@@ -1431,7 +1432,13 @@ inserted before vacuum clamping on 2026-12-22. Decided on 2026-12-22:
 - Index pin holes stay plain `G1` plunges (no `G81` drilling cycle); the IR is unchanged.
 - The CAM tab keeps showing the MASSO program.
 
-#### Iteration 22: vacuum clamping without index pins
+#### Iteration 22: fanned frets (multiscale)
+
+- Moved ahead of vacuum clamping, side dots and inlays on 2026-12-23.
+- Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
+- Open: which fret is perpendicular (configurable?); how the outline and the radius behave along slanted frets.
+
+#### Iteration 23: vacuum clamping without index pins
 
 - A variant for pure vacuum clamping: backside facing only, no backside contour and no index pins.
 - The backside part is covered by iteration 19's "No index pins" mode (2026-12-17); what remains here is the
@@ -1439,22 +1446,17 @@ inserted before vacuum clamping on 2026-12-22. Decided on 2026-12-22:
 - Open: how the board is registered for the frontside without pins; how the outline contour holds the part (tabs,
   onion skin); whether the variant is chosen with the fixture or as a job option.
 
-#### Iteration 23: side dots
+#### Iteration 24: side dots
 
 - Machined in a separate CAM setup with the board on its edge, so the edge lies flat in the X/Y plane.
 - Open (refined when we get there): the fixture, the work zero on the edge, drilling vs. helical cutting.
 
-#### Iteration 24: inlays
+#### Iteration 25: inlays
 
 - **Dot inlays** in the playing surface, including pocket CAM.
 - **Complex inlay positioning.**
 - Open: layout presets (single / double dots, positions), dot diameter and depth, the tool, and the operation order
   relative to the slots.
-
-#### Iteration 25: fanned frets
-
-- Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
-- Open: which fret is perpendicular (configurable?); how the outline and the radius behave along slanted frets.
 
 #### Iteration 26: fixtures from a file
 
