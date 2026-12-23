@@ -1,7 +1,7 @@
 import type { CamOperation, CamStrategy, CamTool } from '../../../config/camStrategy';
 import type { CamConfig } from '../../../config/cam';
 import { boardToMachine } from '../../../config/cam';
-import { boardEnd, boardStart } from '../../geometry/outline';
+import { boardSpan } from '../../geometry/outline';
 import { crownRiseAt, radiusAt } from '../../geometry/surface';
 import type { Point2 } from '../../geometry/types';
 import type { FretboardParams } from '../../params';
@@ -23,7 +23,9 @@ import { depthLevels, heights } from './common';
  * thickness. y is clamped to the board.
  */
 export function ballTipZ(p: FretboardParams, x: number, y: number, rb: number): number {
-  const yc = Math.min(Math.max(y, boardStart(p)), boardEnd(p));
+  // The board's Y range: on a fanned board up to its furthest corners (iteration 22).
+  const span = boardSpan(p);
+  const yc = Math.min(Math.max(y, span.min), span.max);
   const R = radiusAt(p, yc);
   if (R === null) throw new Error('ballTipZ needs a radiused board');
   const axis = p.thickness + crownRiseAt(p, yc) - R;

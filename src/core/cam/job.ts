@@ -186,7 +186,7 @@ export function buildBacksideProgram(
     program: {
       programNumber: config.wcs.programNumber,
       workOffset: config.wcs.workOffset,
-      comment: `Fretboard Designer - ${params.instrumentType} ${params.scaleLength}mm - ${setup.name}`,
+      comment: `Fretboard Designer - ${params.instrumentType} ${scaleComment(params)} - ${setup.name}`,
       notes: [
         `FIXTURE: ${config.fixture.name}`,
         'SETUP: blank on the fixture, GLUE FACE UP (playing side down)',
@@ -352,7 +352,7 @@ export function buildFrontsideProgram(
     program: {
       programNumber: config.wcs.programNumber,
       workOffset: config.wcs.workOffset,
-      comment: `Fretboard Designer - ${params.instrumentType} ${params.scaleLength}mm - ${setup.name}`,
+      comment: `Fretboard Designer - ${params.instrumentType} ${scaleComment(params)} - ${setup.name}`,
       notes: [
         `FIXTURE: ${config.fixture.name}`,
         ...frontsidePinNotes(params, geometry, config),
@@ -399,4 +399,9 @@ function frontsidePinNotes(
     );
   }
   return notes;
+}
+
+/** The scale in the program comment: `645mm`, or bass-treble on a multiscale board (iteration 22). */
+function scaleComment(p: FretboardParams): string {
+  return p.multiscale ? `${p.scaleBass}-${p.scaleTreble}mm` : `${p.scaleLength}mm`;
 }

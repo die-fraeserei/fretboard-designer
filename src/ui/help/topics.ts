@@ -2,6 +2,10 @@
 export const HELP_TOPICS = [
   'instrumentType',
   'scaleLength',
+  'multiscale',
+  'scaleBass',
+  'scaleTreble',
+  'perpendicularFret',
   'fretCount',
   'extraLength',
   'widthMode',

@@ -1,6 +1,7 @@
 import { boardToMachine, CAM_CONFIG, type CamConfig } from '../../config/cam';
 import { boardPins } from '../pins';
 import type { FretboardGeometry } from '../fretboard';
+import { slotCorners, slotY } from '../geometry/slots';
 import { formatLength, fromMm, type LengthUnit } from '../units';
 import { DxfWriter, type DxfPoint } from './dxfWriter';
 
@@ -58,7 +59,8 @@ const LABEL_HEIGHT_MM = 2.5;
  * - CENTERLINE, STRINGS: reference lines (all strings, iteration 15)
  * - LABELS: fret numbers next to the bass edge
  * - DIMENSIONS: board length and the widths at the nut, the 12th fret and the board end, as lines and
- *   text; the distance of each fret to the nut (treble side) and the fret spacing (bass side)
+ *   text; the distance of each fret to the nut (treble side) and the fret spacing (bass side); on a
+ *   fanned board both values on both sides, along each edge (iteration 22)
  * - PINS: the index pin holes of the job (iteration 19; none without pins)
  * The reference layers are filled only for the elements switched on in `refs`.
  */
@@ -85,38 +87,15 @@ export function fretboardToDxf(
   w.polyline(L.outline, g.outline.map(c), true);
 
   for (const s of g.slots) {
-    const [y0, y1] = [s.y - s.width / 2, s.y + s.width / 2];
-    w.polyline(
-      L.slots,
-      [
-        { x: s.xMin, y: y0 },
-        { x: s.xMax, y: y0 },
-        { x: s.xMax, y: y1 },
-        { x: s.xMin, y: y1 },
-      ].map(c),
-      true,
-    );
-    w.line(L.slotCenterlines, c({ x: s.xMin, y: s.y }), c({ x: s.xMax, y: s.y }));
-  }
-  if (g.nutSlot) {
-    const [bassHead, trebleHead, trebleEnd, bassEnd] = g.outline;
-    // The outline edges are straight: the nut slot corners lie on them.
-    const at = (a: DxfPoint, b: DxfPoint, y: number) => ({
-      x: a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y),
-      y,
-    });
-    const { yStart, yEnd } = g.nutSlot;
-    w.polyline(
-      L.nutSlot,
-      [
-        at(bassHead!, bassEnd!, yStart),
-        at(trebleHead!, trebleEnd!, yStart),
-        at(trebleHead!, trebleEnd!, yEnd),
-        at(bassHead!, bassEnd!, yEnd),
-      ].map(c),
-      true,
+    // Slanted on a fanned board (iteration 22): a parallelogram along the slot's centre line.
+    w.polyline(L.slots, slotCorners(s).map(c), true);
+    w.line(
+      L.slotCenterlines,
+      c({ x: s.xMin, y: slotY(s, s.xMin) }),
+      c({ x: s.xMax, y: slotY(s, s.xMax) }),
     );
   }
+  if (g.nutSlot) w.polyline(L.nutSlot, g.nutSlot.corners.map(c), true);
   if (g.slots.length === 0) {
     for (const f of g.frets) w.line(L.fretPositions, c(f.line.a), c(f.line.b));
   }
@@ -171,6 +150,8 @@ function dimensions(
 /**
  * Per fret (iteration 18): the distance to the nut beside the treble edge, at the fret, and the
  * spacing to the previous fret beyond the length dimension on the bass side, between the frets.
+ * On a fanned board (iteration 22) both edges get both values, measured along that edge: the spacing
+ * beside the edge, the distance to the nut beyond it.
  */
 function fretDimensions(
   w: DxfWriter,
@@ -182,6 +163,26 @@ function fretDimensions(
   const L = DXF_LAYERS.dimensions;
   const h = fromMm(LABEL_HEIGHT_MM, unit);
   const hwMax = Math.max(g.stations.nut.width, g.stations.end.width) / 2;
+  if (g.fanned) {
+    for (const marks of [g.edgeMarks.bass, g.edgeMarks.treble]) {
+      // Beyond each edge: the spacing beside it, the distance to the nut further out.
+      const bass = marks === g.edgeMarks.bass;
+      const spacingX = bass ? -hwMax - 8 * LABEL_HEIGHT_MM : hwMax + 2 * LABEL_HEIGHT_MM;
+      const fromNutX = bass ? -hwMax - 16 * LABEL_HEIGHT_MM : hwMax + 9 * LABEL_HEIGHT_MM;
+      marks.slice(1).forEach((m, i) => {
+        const prev = marks[i]!;
+        if (refs.measuresSpacing) {
+          const y = (prev.y + m.y) / 2 - LABEL_HEIGHT_MM / 2;
+          w.text(L, c({ x: spacingX, y }), h, formatLength(m.fromPrevious, unit));
+        }
+        if (refs.measuresFromNut) {
+          const y = m.y - LABEL_HEIGHT_MM / 2;
+          w.text(L, c({ x: fromNutX, y }), h, formatLength(m.fromNut, unit));
+        }
+      });
+    }
+    return;
+  }
   g.frets.forEach((f, i) => {
     const prev = i === 0 ? 0 : g.frets[i - 1]!.y;
     if (refs.measuresFromNut) {

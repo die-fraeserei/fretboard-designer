@@ -154,6 +154,11 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
       2026-12-17): "Flat (no radius)" shows the flat board ("flat, no radius") and the radiused one ("radiused" /
       "mit Wölbung"); its text explains on and off.
     - A click on the ⓘ neither focuses the number input nor toggles a switch.
+  - **Scale & frets** (iteration 22, mockup P1; decided 2026-12-23): a "Multiscale" switch always at the top of the
+    section. Off: "Scale length" | "Number of frets"; on: "Scale bass" | "Scale treble", "Perpendicular fret" |
+    "Number of frets" (§6.10). Switching on gives the treble scale the scale length and keeps the bass scale's
+    difference to it (1″ by default); switching off gives the scale length the treble scale, so off and on again
+    restores the values.
   - **Width & strings** (iteration 15): the section starts with a "Width from" select (Fixed widths | String spacing,
     §6.2). Fixed widths shows the widths at the nut and the 12th fret; string spacing shows the spreads at the nut
     and the saddle, the string count, the distribution, the string set and one gauge field per string. The edge
@@ -170,6 +175,8 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
     - a grey note on the mode (None: "the backside is only faced"; Default: the fixture's pins; own pins: "you drill
       the matching holes into the fixture yourself: Export → Fixture pin holes (DXF)");
     - the slot warnings of §8.12 in amber below the note.
+    - On a multiscale board (iteration 22) Fret pairs and Free are disabled and the note says that they are not
+      available with fanned frets yet; switching multiscale on moves those modes to Default (§8.12).
 
     Errors appear at their field (the depth, the pair or the table row); the section then opens.
 
@@ -218,6 +225,18 @@ The layout was chosen from three rendered mockups (variant C, "compact grid").
       fit their segment alternate with a row above; the zero fret's label is emphasised when the zero fret is hovered.
     - **Distance to nut:** upright above the treble edge at each fret. **Fret spacing:** a row below the fret numbers,
       each value between its two frets.
+    - **Fanned board** (iteration 22, mockup M-E1 after variants M-A to M-E2; decided 2026-12-23): both edges get both
+      rows, measured along that edge (along Y) from where the nut meets it. Hairline ticks at the fret ends run through
+      both rows; between them the fret spacing beside the edge and, further out, the distance to the nut (upright).
+      "Distance to nut" and "Fret spacing" switch their rows on both sides. The fret numbers stand at the bass fret
+      ends. A dashed grey line outside the board with a larger "⊥ 7" (14 px, medium weight) marks the perpendicular
+      fret while a fret measure is on. The rows are spaced generously and the reserved space grows (96 px above the
+      board, the board length 106 px below it, 124 px to the bottom border; refined on 2026-12-23). Hovering or
+      focusing "⊥ 7" shows the help card of "Perpendicular fret" with its illustration at once, without the 0.3 s
+      delay of the ⓘ buttons and with the normal pointer (`useHelpCard`, the hook behind the ⓘ buttons; 2026-12-23).
+      Slots are drawn as parallelograms, the hover zones as strips between the slanted half-way lines; the fret card
+      and the Dimensions table show "From nut" and "From previous fret" per edge (treble, bass), and the Dimensions
+      overview lists both scales and the perpendicular fret.
     - The space for every measure is always reserved, so the board does not move when measures are switched.
     - Hovering a fret highlights it and shows its labels dark and bold (and the fret card, iteration 13).
     - The 12th fret's number is bold (iteration 20).
@@ -292,11 +311,17 @@ This convention is fixed and used everywhere: geometry, the 3D view, DXF/STL and
 | Strings / distribution            | 6 / equal              | 6 / equal           | 4 / equal                |
 | String set (gauges, §6.3)         | normal tension (28–43) | Light (12–53)       | 4-string medium (45–105) |
 | Zero fret / nut slot (§6.11)      | off / off              | off / off           | off / off                |
+| Multiscale (§6.10)                | off                    | off                 | off                      |
 
 All values are in mm. Values marked `*` were not given in the requirements; they are proposed defaults. The bass preset
 is a Precision-style 34" board, chosen by the author on 2026-12-10. At about 607 mm it is longer than the current
 fixture allows (494.5 mm from the nut), so its G-code reports `boardExceedsFixture`; fixtures for longer boards are part
 of iteration 11.
+
+**Multiscale preset** (iteration 22, decided 2026-12-23): "Steel-string guitar, multiscale" (`steel-multiscale`, after
+the steel preset): the steel preset with a 26.5″ bass scale (673.1 mm), a 25.5″ treble scale (647.7 mm) and fret 7
+perpendicular. The other presets carry the multiscale parameters switched off, with a treble scale equal to the scale
+length and a bass scale 1″ longer.
 
 Selecting a preset overwrites all geometry parameters with its defaults; after that, each value can be edited freely.
 Material & blank (§8.11) are not part of a preset and stay as they are.
@@ -342,9 +367,9 @@ Material & blank (§8.11) are not part of a preset and stay as they are.
 
 12-TET: `y_n = L − L / 2^(n/12)`, where `L` is the scale length and n = 1…N.
 
-Each fret is stored as a **line segment** (two endpoints), not only as a Y value. This keeps the door open for fanned /
-multiscale frets later; the planned model (two scales, one perpendicular fret, straight slanted frets on a symmetric
-outline) is described in §12.1, iteration 22.
+Each fret is stored as a **line segment** (two endpoints) and as a line `y(x) = y + slope · x` across the board: `y` is
+where it crosses the centreline, `slope` = dy/dx, 0 on a single-scale board. Fanned frets (multiscale) are described
+in §6.10.
 
 ### 6.2 Outline / width
 
@@ -444,6 +469,12 @@ interpolation values in mm. The rules are:
 - Blind binding width must be positive and smaller than the narrowest half width.
 - Slots (fret slots, or fret lines on fretless boards) must not overlap: their width must be smaller than the smallest fret spacing, which is between the last two frets.
 - The extra length after the last fret must be more than half the slot width, so the last slot ends inside the board. A fretless board without lines has no minimum.
+- **Multiscale** (iteration 22, §6.10), only when switched on: both scales positive, the bass scale at least as long as
+  the treble scale (`bassScaleShorter`), the perpendicular fret a whole number from 0 to the fret count
+  (`perpendicularFretRange`), and no fret steeper than `maxFanAngle` (45°, `limits.json`) against the perpendicular
+  (`fanTooSteep`, checked at the nut and the last fret, where the fan is largest). The hidden single scale length is
+  not checked then; the smallest fret spacing is taken on the treble scale, and the narrowest width and the radius at
+  the board's outermost corners.
 - **Zero fret and nut slot** (iteration 16, §6.11), only when switched on:
   - the distance from the zero fret to the nut must be at least `minZeroFretNutDistance` from
     `src/config/limits.json` (2.5 mm), so the wood between them does not break when the fret is hammered in, and
@@ -504,6 +535,42 @@ configurable width and depth at the fret positions.
   - All of this also runs as a property test over random valid parameter sets.
   - With pin holes (iteration 19), every variant stays closed and oriented with `V − E + F = 2`, and the volume drops
     by exactly the volume of the 32-gon prisms.
+
+### 6.10 Fanned frets (multiscale, iteration 22)
+
+Decided on 2026-12-23 after analysing the author's Fusion model and other designs (§12.1, iteration 22). Parameters:
+`multiscale` (switch), `scaleBass`, `scaleTreble` and `perpendicularFret` (0 … N, default 7); optional, so the format
+version stays 1. Off, or with equal scales, the board is exactly today's (all slopes 0). Code: `core/geometry/fan.ts`.
+
+- **Symmetric model:** the outline keeps the linear half width `hw(y)` (§6.2); the outer strings are the edges offset
+  by the edge distances (§6.3). Each outer string has its own scale `L`, measured along Y; with `f(n) = 1 − 2^(−n/12)`
+  fret n lies at `nut + f(n) · L` on it. The perpendicular fret `k` has the same Y on both strings, so the treble
+  nut lies `f(k) · (L_b − L_t)` further along than the bass nut (26.5″/25.5″: 8.45 mm).
+- **Fret n** is the straight line through its points on the two outer strings, extended to the edges (blind slots stop
+  `bindingWidth` inside the edge at their narrower side). Every line across the board is written `y(x) = y + slope · x`
+  (`CrossLine`); fret n is `fretLine(p, n)`, the nut fret 0, the saddle `n = ∞`.
+- **Y = 0** where the nut line crosses the centreline, so the fixture's nut point and the CAM origin keep their meaning.
+  The taper and the compound radius reference the 12th fret where it crosses the centreline (`twelfthFretY`). That
+  point depends on the taper itself, so `scaleLayout` solves both by a short fixed-point iteration (cached for the last
+  parameter values). The radius stations stay perpendicular to the centreline, so `z(x, y)` (§6.4) is unchanged.
+- **Ends:** the head end is parallel to the nut, the body end parallel to the last fret, `extraLength` after it on the
+  centreline (`startLine`, `endLine`). The outline stays a quadrilateral with its corners on the edges.
+  `geometry.start` / `end` / `length` are the board's extreme Y (its outermost corners); `boardStart` / `boardEnd`
+  stay the centreline crossings.
+- **Head end:** the zero fret is the nut line; the nut slot walls are parallel to it. The zero fret to nut distance, the
+  nut slot width and the extension are measured across the nut, so along the centreline they grow by
+  `headStretch = √(1 + slope²)`; the head-end detail of the top view shows them across the nut.
+- **Strings:** the outer strings run from the head end to the body end; the inner strings divide both slanted ends
+  like the centres divide X. Straight frets are exact 12-TET for the inner strings with equal spacing.
+- **Widths in string mode:** the spreads at the nut and the saddle are taken on the centreline (the saddle at twice the
+  12th fret crossing), like the widths.
+- **Measures along the edges** (`edgeFretMarks`, `geometry.edgeMarks`): per edge the nut and fret ends with the
+  distance to the nut and to the previous fret, along Y (the top view, the fret card, the Dimensions table, the DXF).
+- **Slots:** `Slot` has a `slope`; `slotY`, `slotHalfSpanY` (the half width along Y, `width/2 · √(1 + slope²)`) and
+  `slotCorners` (a parallelogram with ends parallel to Y) serve the views, the mesh, the DXF, the pin checks and CAM.
+- **Mesh** (§6.9): the grid rows are lines across the board (slot sides, nut slot walls, the slanted ends; rows between
+  two breaks interpolate crossing and slope, so they never cross). Columns run from the bass edge (u = −1) to the
+  treble edge (u = +1) along each row; on a perpendicular row this is the old `x = u · hw`.
 
 ### 6.11 Zero fret and nut slot (iteration 16)
 
@@ -569,6 +636,9 @@ G-code of a side is `fretboard-<type>-<scale><unit>-<side>-hammer.zip` (iteratio
 | `LABELS`           | fret numbers next to the bass edge                                                                                                                                                                 | 2            |
 | `DIMENSIONS`       | the switched-on measures (iteration 18): board length and the widths at the nut, the 12th fret and the board end; the distance of each fret to the nut (treble side); the fret spacing (bass side) | 3            |
 | `PINS`             | the index pin holes of the selected mode (§8.12; none for "No index pins"), e.g. to drill matching holes in the neck                                                                               | 4            |
+
+On a fanned board (iteration 22) the slots are parallelograms along their slanted centre lines, the nut slot follows
+the nut, and `DIMENSIONS` holds both measures on both edges, along that edge (§6.10).
 
 The `PINS` layer is the pin pattern for the neck: the holes are in the glue face, relative to the nut and centerline,
 seen from the top (iteration 19: the pins of the selected mode).
@@ -949,6 +1019,12 @@ Tests: `core/cam/preview.test.ts` (posted G-code, operation assignment, stats, t
 One program `buildFrontsideProgram` (`core/cam/job.ts`) with all frontside operations in this order (decided by the
 author on 2026-12-10):
 
+**Fanned boards** (iteration 22): the fret slot passes (F2) follow each slot's slanted centre line, with the lateral
+offsets across the slot and the run-out and ramp lengths along it; the nut slot passes (F7) run parallel to the nut,
+their stepover and the wall offsets measured across it; the edge contours (F3–F6) follow the outline's corners as
+before, so the slanted ends need no change; F1b clamps Y to the board's outermost corners. The fixture checks use
+`geometry.start` / `end`, the outermost corners (§6.10).
+
 1. **Surfacing**, chosen by the board (`when` in the strategy):
    - **F1a, flat boards:** the 25 mm face mill faces the front stock to the edge thickness T in equal levels of at most
      0.5 mm (`depth.stepdown`, `even`) with a 15 mm stepover. It reuses the B1 facing pattern (zigzag along Y, plunges
@@ -1072,6 +1148,9 @@ on 2026-12-17.
 - **Positions** (`boardPins`): Default uses the fixture's pins. Each fret pair gives two pins midway between its two
   frets (fret 0 = the nut, y = 0), at ± the distance. Free pins are taken as entered. The diameter stays the
   fixture's (6 mm, tool T1).
+- **Fanned boards** (iteration 22, decided 2026-12-23): only None and Default for now; `effectivePinMode` uses the
+  fixture's pins for fret pairs and free positions (also for loaded designs and links), and the panel disables both.
+  Better index pin positions for multiscale boards come later.
 - **No index pins:** the backside program only faces (B1); B2 and B3 are left out, and its notes say so. The frontside
   program is unchanged, but its setup note says that the board is not registered by pins (iteration 23 refines this
   for vacuum clamping).
@@ -1269,8 +1348,8 @@ npm run build && npm run preview
 | 19  | Index pins: none, default, pairs at frets, free positions; pin depth; bottom view and 3D holes                                                | done   |
 | 20  | UI polish III: head-end detail, profile names, 12th fret, scrolling, phone profiles, thickness range, 3D orientation, reset view, simulation  | done   |
 | 21  | Hammer HNC post (Eding CNC): one .cnc file per tool in a .zip, machine choice in the Export menu                                              | done   |
-| 22  | Fanned frets (multiscale)                                                                                                                     | next   |
-| 23  | Vacuum clamping without index pins                                                                                                            | open   |
+| 22  | Fanned frets (multiscale)                                                                                                                     | done   |
+| 23  | Vacuum clamping without index pins                                                                                                            | next   |
 | 24  | Side dots (separate CAM setup)                                                                                                                | open   |
 | 25  | Dot inlays and complex inlay positioning                                                                                                      | open   |
 | 26  | Fixtures from a file                                                                                                                          | open   |
@@ -1435,8 +1514,23 @@ inserted before vacuum clamping on 2026-12-22. Decided on 2026-12-22:
 
 #### Iteration 22: fanned frets (multiscale)
 
-- Moved ahead of vacuum clamping, side dots and inlays on 2026-12-23.
-- Two scale lengths (bass and treble side) with one perpendicular fret, through geometry, exports and CAM.
+Done; see §6.10, §3.2, §5, §6.6, §7.1, §8 and §8.12. Moved ahead of vacuum clamping, side dots and inlays on
+2026-12-23. Decided on 2026-12-23, in addition to decisions 1–4 below:
+
+- The proposed geometry below is implemented as proposed (scale along Y, straight frets through the outer strings'
+  fret points, Y = 0 on the nut line, perpendicular radius stations).
+- **Limits:** bass scale ≥ treble scale; no fret steeper than 45° (`maxFanAngle` in `limits.json`).
+- **Nut slot and zero fret** parallel to the nut; head-end distances measured across the nut.
+- **Index pins:** only the fixture's pins (or none) on a multiscale board; pin positions for fanned boards come later.
+- **Preset:** "Steel-string guitar, multiscale", 26.5″/25.5″, fret 7, 20 frets, widths as the steel preset.
+- **UI:** the Multiscale switch at the top of "Scale & frets" (mockup P1, of P1 switch / P2 segmented control); the
+  top-view measures M-E1 (both measures on both edges, spacing beside the edge), chosen from M-A (per side), M-B (on the
+  centreline), M-C (per side with extras), M-D1/M-D2 (ticks at the fret ends) and M-E2 (the rows swapped); the
+  perpendicular fret marked with a dashed hairline. The Distance to nut and Fret spacing toggles stay as they are.
+- **CAM:** fret slot passes follow the slanted lines (lateral offsets across the slot, run-out and ramp along it); the
+  nut slot passes run parallel to the nut; the outline contours need no change (they follow the outline's corners);
+  the fixture length check uses the board's outermost corners. File names and program comments carry both scales
+  (`…-673.1-647.7mm…`).
 
 **How the author's Fusion model builds a multiscale board.** Read via the Fusion API on 2026-12-23 from the document
 **"Hals 46mm" (v32)**, component `Fretboard`: sketches `Fretboard_Outline`, `Frets`, `Fret_Slot_Overhang`, planes
@@ -1533,7 +1627,7 @@ FretFind2D avoids that with kinked frets, which we do not want for slotting.
    "Perpendicular fret". Off is today's board. The new parameters are optional with defaults that keep the board as it
    is, so the format version stays 1 (§5).
 
-**Proposed geometry** (to confirm when implementing):
+**Proposed geometry** (implemented, §6.10):
 
 - `L_b`, `L_t`: scales of the bass and treble outer string; `f_n = 1 − 2^(−n/12)`; `k`: the perpendicular fret.
 - On each outer string the nut is at `y_0` and fret n at `y_0 + f_n · L`, measured along Y as today (the projection;
@@ -1544,11 +1638,6 @@ FretFind2D avoids that with kinked frets, which we do not want for slotting.
   or stopped by the blind binding. Its fan angle is `atan((y_n,t − y_n,b) / (x_t − x_b))`.
 - Radius stations stay perpendicular to the centreline: `R_nut` at y = 0, `R_12` where fret 12 crosses the
   centreline; the surface `z(x, y)` (§6.4) is unchanged.
-
-**Open (to settle when the iteration starts):** fret slot CAM along slanted lines (today the passes run along X);
-the end contours at the slanted nut and board end; the fixture length check with the longest corner; index pin pairs
-at slanted frets; slanted slots in the mesh and STL; top-view measures (fret distances per side?); the nut slot and
-zero fret at an angle; a multiscale preset (e.g. 26.5"/25.5", fret 7); limits for the scale difference or fan angle.
 
 #### Iteration 23: vacuum clamping without index pins
 
@@ -1643,6 +1732,7 @@ zero fret at an angle; a multiscale preset (e.g. 26.5"/25.5", fret 7); limits fo
 
 ## Backlog
 
+- [ ] grid-based index pin positioning
 - [ ] when hovering over the index pins in the bottom view, there should be a tooltip with explanation and measures (e.g. depth)
 - [ ] allow for providing fretboard thickness in the middle of the FB for radiused boards
 - [ ] Fix problems with blank sizes and index pins (9mm target)

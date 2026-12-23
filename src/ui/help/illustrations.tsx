@@ -4,6 +4,7 @@ import { boardStringY, fretX, sectionTop } from './geometry';
 import type { HelpTopic } from './topics';
 import {
   Dim,
+  FanBoard,
   FretWire,
   Frame,
   Line,
@@ -668,6 +669,17 @@ const DRAWINGS: Record<HelpTopic, (l: L, t: (key: string) => string) => ReactNod
       </Txt>
     </>
   ),
+  multiscale: (l) => (
+    <>
+      <FanBoard />
+      <Txt x={150} y={140} anchor="middle">
+        {l('fanned')}
+      </Txt>
+    </>
+  ),
+  scaleBass: (l) => <FanBoard hl="bass" label={l('scaleBass')} />,
+  scaleTreble: (l) => <FanBoard hl="treble" label={l('scaleTreble')} />,
+  perpendicularFret: (l) => <FanBoard hl="perpendicular" label={l('perpendicular')} />,
   fretCount: (l) => {
     const x0 = 22;
     const L = 430;

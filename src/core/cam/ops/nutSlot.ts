@@ -2,7 +2,7 @@ import type { CamConfig } from '../../../config/cam';
 import { boardToMachine } from '../../../config/cam';
 import type { CamOperation, CamStrategy, CamTool } from '../../../config/camStrategy';
 import type { NutSlot } from '../../geometry/nut';
-import { halfWidthAt } from '../../geometry/outline';
+import { edgeX } from '../../geometry/fan';
 import { crownThicknessAt } from '../../geometry/surface';
 import type { FretboardParams } from '../../params';
 import type { Move } from '../toolpath';
@@ -14,7 +14,8 @@ import { heights, levelsWithFinish } from './common';
  * (along X) from the head side to the nut's front face, where the last pass leaves the wall. An
  * open slot starts with the tool centre on the head end; with an extension before the slot, the
  * first pass leaves its head-side wall. Passes reach `extension` + tool radius beyond the widest board edge, so plunges and
- * the steps between passes happen outside the stock.
+ * the steps between passes happen outside the stock. On a fanned board (iteration 22) the walls and
+ * passes are parallel to the nut; distances across them (radius, stepover) are kept perpendicular.
  */
 export function nutSlotMoves(
   p: FretboardParams,
@@ -36,18 +37,26 @@ export function nutSlotMoves(
     op.depth.finishingStepdown ?? 0,
     op.depth.even,
   );
-  const hw = Math.max(halfWidthAt(p, slot.yStart), halfWidthAt(p, slot.yEnd));
+  const s = slot.slope;
+  // Distances across the slot become this much longer along Y.
+  const k = Math.hypot(1, s);
+  const hw = Math.max(
+    ...[slot.yStart, slot.yEnd].flatMap((y) =>
+      [-1, 1].map((side) => Math.abs(edgeX(p, { y, slope: s }, side as -1 | 1))),
+    ),
+  );
   const xOut = hw + (op.extension ?? 0) + r;
-  // Tool centres from the head side to one radius before the front face.
-  const yFirst = slot.headWall ? slot.yStart + r : slot.yStart;
-  const yWall = slot.yEnd - r;
-  const stepover = op.stepover ?? r;
+  // Tool centres (centreline crossings of the passes) from the head side to one radius before the front face.
+  const yFirst = slot.headWall ? slot.yStart + r * k : slot.yStart;
+  const yWall = slot.yEnd - r * k;
+  const stepover = (op.stepover ?? r) * k;
   const n = Math.ceil((yWall - yFirst) / stepover - 1e-9);
   const ys =
     n <= 0 ? [yWall] : Array.from({ length: n + 1 }, (_, i) => yFirst + ((yWall - yFirst) * i) / n);
   const cut = op.feeds.cutting ?? 0;
   const plunge = op.feeds.plunge ?? cut;
-  const to = (x: number, y: number, z: number) => boardToMachine({ x, y, z }, 'front', 0, config);
+  const to = (x: number, y: number, z: number) =>
+    boardToMachine({ x, y: y + s * x, z }, 'front', 0, config);
 
   const moves: Move[] = [{ type: 'rapid', z: h.clearance }];
   levels.forEach((z, k) => {

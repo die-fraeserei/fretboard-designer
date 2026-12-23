@@ -36,6 +36,10 @@
     "nutSlot": false,
     "nutSlotWidth": 4.8,
     "nutSlotDepth": 3,
-    "nutSlotExtension": 0
+    "nutSlotExtension": 0,
+    "multiscale": false,
+    "scaleBass": 889.4,
+    "scaleTreble": 864,
+    "perpendicularFret": 7
   }
 }

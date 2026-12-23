@@ -52,6 +52,12 @@ export interface DesignState {
   setGauge: (index: number, gauge: number) => void;
   /** Switches between a flat board and a (single) radius, keeping both ends consistent. */
   setFlat: (flat: boolean) => void;
+  /**
+   * Switches fanned frets on or off (iteration 22). On: the treble scale takes the scale length and
+   * the bass scale keeps its difference to it (1″ if there is none), and index pins at fret pairs or
+   * free positions fall back to the fixture's pins. Off: the scale length takes the treble scale.
+   */
+  setMultiscale: (on: boolean) => void;
   applyPreset: (id: PresetId) => void;
   setUnit: (unit: LengthUnit) => void;
   setJobValue: (key: JobLengthKey, value: number) => void;
@@ -124,6 +130,22 @@ export const useDesignStore = create<DesignState>()(
               radiusAtNut: flat ? null : radius,
               radiusAt12: flat ? null : (s.params.radiusAt12 ?? radius),
             },
+          };
+        }),
+      setMultiscale: (on) =>
+        set((s) => {
+          const p = s.params;
+          if (!on) return { params: { ...p, multiscale: false, scaleLength: p.scaleTreble } };
+          const fan = p.scaleBass > p.scaleTreble ? p.scaleBass - p.scaleTreble : 25.4;
+          const custom = s.job.pinMode === 'pairs' || s.job.pinMode === 'free';
+          return {
+            params: {
+              ...p,
+              multiscale: true,
+              scaleTreble: p.scaleLength,
+              scaleBass: p.scaleLength + fan,
+            },
+            job: custom ? { ...s.job, pinMode: 'default' as const } : s.job,
           };
         }),
       applyPreset: (id) => set({ params: paramsFromPreset(id) }),

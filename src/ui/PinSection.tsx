@@ -6,6 +6,7 @@ import type { FretboardParams } from '../core/params';
 import { camConfigFor } from '../core/jobParams';
 import {
   boardPins,
+  effectivePinMode,
   MAX_PINS,
   PIN_MODES,
   pinSlotWarnings,
@@ -35,6 +36,9 @@ export function PinSection({ unit, board, advanced }: PinSectionProps) {
   const job = useDesignStore((s) => s.job);
   const setPins = useDesignStore((s) => s.setPins);
   const setPinCount = useDesignStore((s) => s.setPinCount);
+  // Fanned frets (iteration 22): only the fixture's pins (or none) for now.
+  const multiscale = useDesignStore((s) => s.params.multiscale);
+  const unavailable = (m: string) => multiscale && (m === 'pairs' || m === 'free');
   const config = camConfigFor(job);
   const issues = board ? validatePins(job, board.params, board.geometry, config) : [];
   const errors = messagesByField(issues, unit, t) as Partial<Record<PinField, string[]>>;
@@ -44,7 +48,7 @@ export function PinSection({ unit, board, advanced }: PinSectionProps) {
       : [];
   if (!advanced && issues.length === 0) return null;
 
-  const mode = job.pinMode;
+  const mode = multiscale ? effectivePinMode(job.pinMode, { fanned: true }) : job.pinMode;
   const count = board ? boardPins(board.geometry, config).positions.length : 0;
   const summary =
     mode === 'none'
@@ -54,7 +58,7 @@ export function PinSection({ unit, board, advanced }: PinSectionProps) {
     mode === 'none'
       ? t('pins.note.none')
       : mode === 'default'
-        ? t('pins.note.default', {
+        ? t(multiscale ? 'pins.note.multiscale' : 'pins.note.default', {
             diameter: formatLength(config.fixture.indexPins.diameter, unit),
           })
         : t('pins.note.custom');
@@ -80,6 +84,7 @@ export function PinSection({ unit, board, advanced }: PinSectionProps) {
             key={m}
             type="button"
             aria-pressed={m === mode}
+            disabled={unavailable(m)}
             data-testid={`pin-mode-${m}`}
             onClick={() => setPins({ pinMode: m })}
           >

@@ -401,3 +401,124 @@ export function FretWire({ x, y, sw, sd }: { x: number; y: number; sw: number; s
     </g>
   );
 }
+
+/** What a fanned board drawing emphasises. */
+export type FanHighlight = 'none' | 'bass' | 'treble' | 'perpendicular';
+
+/**
+ * A fanned board (multiscale, iteration 22) in top view, treble at the top: two scales, the fret
+ * `k` perpendicular, frets as straight lines through the points of the outer strings. With `hl`
+ * = bass or treble, that string's scale is dimensioned from its nut end to its saddle.
+ */
+export function FanBoard({ hl = 'none', label }: { hl?: FanHighlight; label?: string }) {
+  const cy = 66;
+  const Lt = 236;
+  const Lb = 270;
+  const k = 7;
+  const frets = 14;
+  const f = (n: number) => 1 - 2 ** (-n / 12);
+  const xt0 = 30;
+  const xb0 = xt0 - f(k) * (Lb - Lt);
+  const hwAt = (x: number) => 24 + (x - xt0) * 0.06;
+  const e = 5;
+  const tr = (n: number) => ({ x: xt0 + f(n) * Lt, y: cy - hwAt(xt0 + f(n) * Lt) + e });
+  const ba = (n: number) => ({ x: xb0 + f(n) * Lb, y: cy + hwAt(xb0 + f(n) * Lb) - e });
+  // A fret line, extended from string to string out to the edges.
+  const fretEnds = (n: number) => {
+    const t = tr(n);
+    const b = ba(n);
+    const s = (b.x - t.x) / (b.y - t.y);
+    const top = cy - hwAt(t.x);
+    const bottom = cy + hwAt(b.x);
+    return { x1: t.x + s * (top - t.y), y1: top, x2: b.x + s * (bottom - b.y), y2: bottom };
+  };
+  const nut = fretEnds(0);
+  const end = fretEnds(frets + 0.6);
+  const strings = 6;
+  const saddleT = tr(Infinity);
+  const saddleB = ba(Infinity);
+  const nutT = tr(0);
+  const nutB = ba(0);
+  return (
+    <g>
+      <g filter="url(#hi-shadow)">
+        <polygon
+          points={`${nut.x1},${nut.y1} ${end.x1},${end.y1} ${end.x2},${end.y2} ${nut.x2},${nut.y2}`}
+          fill="url(#hi-ebony)"
+          filter="url(#hi-grain)"
+        />
+      </g>
+      {Array.from({ length: frets }, (_, i) => {
+        const n = i + 1;
+        const l = fretEnds(n);
+        const on = hl === 'perpendicular' && n === k;
+        return (
+          <line
+            key={n}
+            {...l}
+            stroke={on ? '#f0a020' : '#cfd3d6'}
+            strokeWidth={on ? 2.6 : 2.2}
+            strokeLinecap="round"
+          />
+        );
+      })}
+      <line {...nut} stroke="url(#hi-bone)" strokeWidth={6} />
+      <line {...nut} stroke="#b9ae96" strokeWidth={0.5} />
+      {Array.from({ length: strings }, (_, i) => {
+        const u = i / (strings - 1);
+        const x1 = nutT.x + u * (nutB.x - nutT.x);
+        const y1 = nutT.y + u * (nutB.y - nutT.y);
+        const x2 = saddleT.x + u * (saddleB.x - saddleT.x);
+        const y2 = saddleT.y + u * (saddleB.y - saddleT.y);
+        const wound = i >= strings / 2;
+        return (
+          <line
+            key={i}
+            x1={x1}
+            y1={y1}
+            x2={x2}
+            y2={y2}
+            stroke={wound ? '#c9ab70' : '#d9dde0'}
+            strokeWidth={0.9 + u * 1.2}
+          />
+        );
+      })}
+      <line
+        x1={saddleT.x}
+        y1={saddleT.y - 4}
+        x2={saddleB.x}
+        y2={saddleB.y + 4}
+        stroke="url(#hi-bone)"
+        strokeWidth={5}
+      />
+      {hl === 'perpendicular' && (
+        <>
+          <Line x1={tr(k).x} y1={cy - 46} x2={tr(k).x} y2={cy + 46} dashed />
+          {label && (
+            <Txt x={tr(k).x + 5} y={cy - 38} hl>
+              {label}
+            </Txt>
+          )}
+        </>
+      )}
+      {(hl === 'treble' || hl === 'bass') &&
+        (() => {
+          const a = hl === 'treble' ? nutT : nutB;
+          const b = hl === 'treble' ? saddleT : saddleB;
+          const y = hl === 'treble' ? 18 : 128;
+          return (
+            <>
+              <Line x1={a.x} y1={a.y} x2={a.x} y2={y} hl />
+              <Line x1={b.x} y1={b.y} x2={b.x} y2={y} hl />
+              <Dim x1={a.x} y1={y} x2={b.x} y2={y} hl />
+              {label && (
+                <Txt x={(a.x + b.x) / 2} y={hl === 'treble' ? y - 4 : y + 12} anchor="middle" hl>
+                  {label}
+                </Txt>
+              )}
+            </>
+          );
+        })()}
+    </g>
+  );
+}

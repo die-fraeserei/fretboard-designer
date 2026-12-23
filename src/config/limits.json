@@ -7,5 +7,6 @@
   "minPinWoodAbove": 1.5,
   "minPinEdgeWall": 1,
   "minPinGap": 1,
-  "minPinSlotWood": 0.5
+  "minPinSlotWood": 0.5,
+  "maxFanAngle": 45
 }

@@ -11,6 +11,8 @@ import raw from './limits.json';
  *   `minPinEdgeWall` the wood between a hole and the board edge or end; `minPinGap` the wood
  *   between two holes; `minPinSlotWood` the wood between a hole and a fret slot above it (less only
  *   gives a warning).
+ * - `maxFanAngle` (iteration 22): the steepest fret of a fanned board, in degrees against the
+ *   perpendicular to the centreline.
  */
 export const limitsSchema = z.object({
   version: z.literal(1),
@@ -22,6 +24,7 @@ export const limitsSchema = z.object({
   minPinEdgeWall: z.number().nonnegative(),
   minPinGap: z.number().nonnegative(),
   minPinSlotWood: z.number().nonnegative(),
+  maxFanAngle: z.number().positive().max(80),
 });
 
 export type Limits = z.infer<typeof limitsSchema>;

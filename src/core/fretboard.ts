@@ -2,7 +2,18 @@ import type { FretboardParams, ValidationIssue } from './params';
 import { validateParams } from './validation';
 import { resolveWidths } from './geometry/widths';
 import { frets, type Fret } from './geometry/frets';
-import { boardEnd, boardStart, outline, widthAt, twelfthFretY } from './geometry/outline';
+import {
+  boardEnd,
+  boardSpan,
+  endLine,
+  nutLine,
+  outline,
+  startLine,
+  widthAt,
+  twelfthFretY,
+} from './geometry/outline';
+import { isFanned, type CrossLine } from './geometry/fan';
+import { edgeFretMarks, type EdgeFretMark } from './geometry/measures';
 import { nutSlot, type NutSlot } from './geometry/nut';
 import { strings, type StringLine } from './geometry/strings';
 import { slots, type Slot } from './geometry/slots';
@@ -17,12 +28,23 @@ export interface Station {
 }
 
 export interface FretboardGeometry {
-  /** Y of the head end (≤ 0; below 0 with a zero fret or a nut slot, iteration 16). */
+  /**
+   * Smallest Y of the board: the head end (≤ 0; below 0 with a zero fret or a nut slot, iteration
+   * 16), or its furthest corner on a fanned board (iteration 22).
+   */
   start: number;
-  /** Y of the body end. */
+  /** Largest Y of the board: the body end, or its furthest corner on a fanned board. */
   end: number;
-  /** Total length, `end − start`. */
+  /** Total length along Y, `end − start`. */
   length: number;
+  /** True if the frets are fanned (multiscale with two different scales, iteration 22). */
+  fanned: boolean;
+  /** The nut line (fret 0, through y = 0), the head end (parallel to it) and the body end (parallel to the last fret). */
+  nutLine: CrossLine;
+  startLine: CrossLine;
+  endLine: CrossLine;
+  /** The fret ends on each edge with their distances along it, led by the nut (iteration 22). */
+  edgeMarks: { bass: EdgeFretMark[]; treble: EdgeFretMark[] };
   outline: Point2[];
   frets: Fret[];
   /** Fret slots or fret lines, led by the zero-fret slot (fret 0) if there is one. */
@@ -51,8 +73,9 @@ export function computeFretboard(input: FretboardParams): FretboardResult {
   const issues = validateParams(input);
   if (issues.length > 0) return { ok: false, params: input, issues };
   const p = resolveWidths(input);
-  const start = boardStart(p);
-  const end = boardEnd(p);
+  const { min: start, max: end } = boardSpan(p);
+  const fretList = frets(p);
+  const nut = nutLine(p);
   return {
     ok: true,
     params: p,
@@ -60,15 +83,23 @@ export function computeFretboard(input: FretboardParams): FretboardResult {
       start,
       end,
       length: end - start,
+      fanned: isFanned(p),
+      nutLine: nut,
+      startLine: startLine(p),
+      endLine: endLine(p),
+      edgeMarks: {
+        bass: edgeFretMarks(p, { frets: fretList, nutLine: nut }, -1),
+        treble: edgeFretMarks(p, { frets: fretList, nutLine: nut }, 1),
+      },
       outline: outline(p),
-      frets: frets(p),
+      frets: fretList,
       slots: slots(p),
       nutSlot: nutSlot(p),
       strings: strings(p),
       stations: {
         nut: station(p, 0),
         twelfth: station(p, twelfthFretY(p)),
-        end: station(p, end),
+        end: station(p, boardEnd(p)),
       },
       maxCrownThickness: maxCrownThickness(p),
     },

@@ -1,4 +1,4 @@
 {
   "version": 1,
-  "presets": ["nylon", "steel", "bass", "martin-d28"]
+  "presets": ["nylon", "steel", "steel-multiscale", "bass", "martin-d28"]
 }

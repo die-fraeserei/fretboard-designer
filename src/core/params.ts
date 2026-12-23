@@ -78,6 +78,18 @@ export interface FretboardParams {
   nutSlotDepth: number;
   /** Board length before the nut slot, towards the head; 0 = the slot is open at the head end. */
   nutSlotExtension: number;
+  /**
+   * Fanned frets (iteration 22): the bass and treble strings have their own scale lengths
+   * (`scaleBass`, `scaleTreble`); `scaleLength` is then unused. The fret `perpendicularFret` is
+   * perpendicular to the centreline (0 = the nut). See docs/design.md §6.10.
+   */
+  multiscale: boolean;
+  /** Scale length of the bass (lowest) string, multiscale only. */
+  scaleBass: number;
+  /** Scale length of the treble (highest) string, multiscale only. */
+  scaleTreble: number;
+  /** The fret perpendicular to the centreline, 0…fretCount; multiscale only. */
+  perpendicularFret: number;
 }
 
 export const WIDTH_MODES = ['width', 'strings'] as const;
@@ -122,6 +134,10 @@ export const fretboardParamsSchema = z.object({
   nutSlotWidth: finite,
   nutSlotDepth: finite,
   nutSlotExtension: finite,
+  multiscale: z.boolean(),
+  scaleBass: finite,
+  scaleTreble: finite,
+  perpendicularFret: z.number().int(),
 }) satisfies z.ZodType<FretboardParams>;
 
 /** The width mode and string parameters (iteration 15): data from before has none of them. */
@@ -147,9 +163,18 @@ export const NUT_KEYS = [
 ] as const;
 export type NutKey = (typeof NUT_KEYS)[number];
 
+/** The multiscale parameters (iteration 22): data from before has none of them. */
+export const MULTISCALE_KEYS = [
+  'multiscale',
+  'scaleBass',
+  'scaleTreble',
+  'perpendicularFret',
+] as const;
+export type MultiscaleKey = (typeof MULTISCALE_KEYS)[number];
+
 /**
  * Schema for stored or shared params: like `fretboardParamsSchema`, but the parameters added later
- * may be missing (designs, links and preset files from before iterations 15 and 16).
+ * may be missing (designs, links and preset files from before iterations 15, 16 and 22).
  * `completeParams` fills them.
  */
 export const storedParamsSchema = fretboardParamsSchema.partial({
@@ -166,6 +191,10 @@ export const storedParamsSchema = fretboardParamsSchema.partial({
   nutSlotWidth: true,
   nutSlotDepth: true,
   nutSlotExtension: true,
+  multiscale: true,
+  scaleBass: true,
+  scaleTreble: true,
+  perpendicularFret: true,
 });
 export type StoredParams = z.infer<typeof storedParamsSchema>;
 
@@ -210,6 +239,9 @@ export const VALIDATION_CODES = [
   'zeroFretTooClose',
   'nutSlotTooNarrow',
   'nutSlotTooShallow',
+  'bassScaleShorter',
+  'perpendicularFretRange',
+  'fanTooSteep',
 ] as const;
 
 export type ValidationCode = (typeof VALIDATION_CODES)[number];

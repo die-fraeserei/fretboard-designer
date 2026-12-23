@@ -14,6 +14,10 @@
   "params": {
     "instrumentType": "Fretboard type",
     "scaleLength": "Scale length",
+    "multiscale": "Multiscale",
+    "scaleBass": "Scale bass",
+    "scaleTreble": "Scale treble",
+    "perpendicularFret": "Perpendicular fret",
     "fretCount": "Number of frets",
     "widthAtNut": "Width at nut",
     "widthAt12": "Width at 12th fret",
@@ -73,7 +77,10 @@
     "pinFretsEqual": "Choose two different frets.",
     "pinOutsideBoard": "The hole must stay at least {{wall}} inside the board.",
     "pinsOverlap": "Holes must be at least {{gap}} apart.",
-    "thicknessRange": "Must be between {{min}} and {{max}}."
+    "thicknessRange": "Must be between {{min}} and {{max}}.",
+    "bassScaleShorter": "The bass scale must be at least as long as the treble scale.",
+    "perpendicularFretRange": "Must be a whole number between {{min}} and {{max}} (the number of frets).",
+    "fanTooSteep": "The frets fan out by {{angle}}°, more than {{max}}°: bring the scales closer together or choose a perpendicular fret nearer the middle."
   },
   "geometry": {
     "length": "Board length",
@@ -132,7 +139,8 @@
     "resetView": "Reset view",
     "canvasLabel": "Interactive 3D view of the fretboard. Drag to rotate, scroll to zoom, right-drag to pan.",
     "fretLabel": "Fret {{n}}",
-    "zeroFretLabel": "Zero fret (0)"
+    "zeroFretLabel": "Zero fret (0)",
+    "perpendicular": "⊥ {{n}}"
   },
   "info": {
     "title": "Dimensions",
@@ -148,7 +156,11 @@
     "radius": "Radius",
     "flat": "flat",
     "slotDepth": "Slot depth",
-    "toNut": "Distance to nut"
+    "toNut": "Distance to nut",
+    "fromNutTreble": "From nut, treble",
+    "fromNutBass": "From nut, bass",
+    "fromPreviousTreble": "From previous fret, treble",
+    "fromPreviousBass": "From previous fret, bass"
   },
   "sections": {
     "title": "Profiles",
@@ -271,6 +283,10 @@
     "text": {
       "instrumentType": "A preset sets every fretboard dimension to typical values for the instrument. After that, each value can be changed freely; material & blank stay as they are.",
       "scaleLength": "Vibrating string length from the nut to the bridge saddle. It sets the position of every fret.",
+      "multiscale": "Fanned frets: the bass and treble strings get scales of their own, so the frets are slanted. The board outline stays the same; the nut, the frets and the board end fan out around the perpendicular fret.",
+      "scaleBass": "Scale length of the lowest string, from the nut to the saddle, measured along the board. At least as long as the treble scale.",
+      "scaleTreble": "Scale length of the highest string, from the nut to the saddle, measured along the board.",
+      "perpendicularFret": "The fret that stands perpendicular to the centreline; the others fan out from it. 0 is the nut. Fret 7 is common: the fan stays moderate at both ends.",
       "fretCount": "Number of frets. Together with the extra length, the last fret sets where the board ends.",
       "extraLength": "Wood beyond the last fret, e.g. up to the sound hole or the neck joint. Must be more than half the slot width.",
       "widthAtNut": "Board width at the nut, from edge to edge. Together with the width at the 12th fret, it sets how the board widens.",
@@ -392,7 +408,11 @@
       "bottomSide": "Glue face (seen from below)",
       "pinDepth": "Depth",
       "fixturePlate": "Fixture",
-      "pin": "Pin"
+      "pin": "Pin",
+      "fanned": "Fanned frets",
+      "scaleBass": "Scale bass",
+      "scaleTreble": "Scale treble",
+      "perpendicular": "perpendicular"
     }
   },
   "strings": {
@@ -451,7 +471,8 @@
     "note": {
       "none": "The backside is only faced: no pin holes and no outer contour. The frontside stays as it is.",
       "default": "The fixture's pins, Ø {{diameter}}.",
-      "custom": "You drill the matching holes into the fixture yourself: Export → Fixture pin holes (DXF)."
+      "custom": "You drill the matching holes into the fixture yourself: Export → Fixture pin holes (DXF).",
+      "multiscale": "The fixture's pins, Ø {{diameter}}. With fanned frets, fret pairs and free positions are not available yet."
     },
     "warning": {
       "thin": "Pin {{pin}} leaves only {{wood}} of wood below fret slot {{fret}}.",

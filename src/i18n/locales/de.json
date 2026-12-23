@@ -14,6 +14,10 @@
   "params": {
     "instrumentType": "Griffbrett-Vorlage",
     "scaleLength": "Mensur",
+    "multiscale": "Multiscale",
+    "scaleBass": "Mensur Bass",
+    "scaleTreble": "Mensur Diskant",
+    "perpendicularFret": "Senkrechter Bund",
     "fretCount": "Anzahl Bünde",
     "widthAtNut": "Breite am Sattel",
     "widthAt12": "Breite am 12. Bund",
@@ -73,7 +77,10 @@
     "pinFretsEqual": "Bitte zwei verschiedene Bünde wählen.",
     "pinOutsideBoard": "Die Bohrung muss mindestens {{wall}} innerhalb des Griffbretts bleiben.",
     "pinsOverlap": "Bohrungen müssen mindestens {{gap}} Abstand haben.",
-    "thicknessRange": "Muss zwischen {{min}} und {{max}} liegen."
+    "thicknessRange": "Muss zwischen {{min}} und {{max}} liegen.",
+    "bassScaleShorter": "Die Bass-Mensur muss mindestens so lang sein wie die Diskant-Mensur.",
+    "perpendicularFretRange": "Muss eine ganze Zahl zwischen {{min}} und {{max}} (Anzahl Bünde) sein.",
+    "fanTooSteep": "Die Bünde fächern um {{angle}}° auf, mehr als {{max}}°: Mensuren näher zusammen oder einen senkrechten Bund näher der Mitte wählen."
   },
   "geometry": {
     "length": "Griffbrettlänge",
@@ -132,7 +139,8 @@
     "resetView": "Ansicht zurücksetzen",
     "canvasLabel": "Interaktive 3D-Ansicht des Griffbretts. Ziehen zum Drehen, Scrollen zum Zoomen, mit rechter Maustaste ziehen zum Verschieben.",
     "fretLabel": "Bund {{n}}",
-    "zeroFretLabel": "Nullbund (0)"
+    "zeroFretLabel": "Nullbund (0)",
+    "perpendicular": "⊥ {{n}}"
   },
   "info": {
     "title": "Maße",
@@ -148,7 +156,11 @@
     "radius": "Radius",
     "flat": "flach",
     "slotDepth": "Schlitztiefe",
-    "toNut": "Abstand zum Sattel"
+    "toNut": "Abstand zum Sattel",
+    "fromNutTreble": "Vom Sattel, Diskant",
+    "fromNutBass": "Vom Sattel, Bass",
+    "fromPreviousTreble": "Vom vorigen Bund, Diskant",
+    "fromPreviousBass": "Vom vorigen Bund, Bass"
   },
   "sections": {
     "title": "Querschnitte",
@@ -271,6 +283,10 @@
     "text": {
       "instrumentType": "Eine Vorlage setzt alle Maße des Griffbretts auf typische Werte für das Instrument. Danach lässt sich jeder Wert frei ändern; Material & Rohling bleiben unverändert.",
       "scaleLength": "Schwingende Saitenlänge vom Sattel bis zum Steg (Stegeinlage). Sie bestimmt die Lage aller Bünde.",
+      "multiscale": "Gefächerte Bünde: Bass- und Diskantsaite haben eigene Mensuren, die Bünde stehen schräg. Der Umriss des Griffbretts bleibt gleich; Sattel, Bünde und Griffbrettende fächern um den senkrechten Bund auf.",
+      "scaleBass": "Mensur der tiefsten Saite, vom Sattel bis zur Stegeinlage, entlang des Griffbretts gemessen. Mindestens so lang wie die Diskant-Mensur.",
+      "scaleTreble": "Mensur der höchsten Saite, vom Sattel bis zur Stegeinlage, entlang des Griffbretts gemessen.",
+      "perpendicularFret": "Der Bund, der rechtwinklig zur Mittellinie steht; die anderen fächern von ihm aus auf. 0 ist der Sattel. Üblich ist Bund 7: Dann bleibt der Fächer an beiden Enden moderat.",
       "fretCount": "Anzahl der Bünde. Der letzte Bund bestimmt zusammen mit dem Überstand, wo das Griffbrett endet.",
       "extraLength": "Holz hinter dem letzten Bund, z. B. bis zum Schallloch oder zum Hals-Korpus-Übergang. Muss mehr als die halbe Schlitzbreite sein.",
       "widthAtNut": "Breite des Griffbretts an der Sattelkante, von Rand zu Rand. Zusammen mit der Breite am 12. Bund bestimmt sie, wie das Griffbrett breiter wird.",
@@ -392,7 +408,11 @@
       "bottomSide": "Leimfläche (von unten)",
       "pinDepth": "Tiefe",
       "fixturePlate": "Vorrichtung",
-      "pin": "Stift"
+      "pin": "Stift",
+      "fanned": "Gefächerte Bünde",
+      "scaleBass": "Mensur Bass",
+      "scaleTreble": "Mensur Diskant",
+      "perpendicular": "senkrecht"
     }
   },
   "strings": {
@@ -451,7 +471,8 @@
     "note": {
       "none": "Die Rückseite wird nur geplant: keine Stiftbohrungen, keine Außenkontur. Die Vorderseite bleibt unverändert.",
       "default": "Die Stifte der Vorrichtung, Ø {{diameter}}.",
-      "custom": "Die passenden Bohrungen in der Vorrichtung bohrst du selbst: Export → Passstift-Bohrbild (DXF)."
+      "custom": "Die passenden Bohrungen in der Vorrichtung bohrst du selbst: Export → Passstift-Bohrbild (DXF).",
+      "multiscale": "Die Stifte der Vorrichtung, Ø {{diameter}}. Bei gefächerten Bünden sind Bundpaare und freie Positionen noch nicht verfügbar."
     },
     "warning": {
       "thin": "Stift {{pin}} lässt unter Bundschlitz {{fret}} nur {{wood}} Holz.",

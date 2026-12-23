@@ -15,7 +15,10 @@ interface DimensionsProps {
 export function Dimensions({ params, geometry: g, unit }: DimensionsProps) {
   const { t } = useTranslation();
   const len = (v: number | null) => (v === null ? '–' : formatLength(v, unit));
-  const measures = useMemo(() => fretMeasures(params, g.frets, g.slots), [params, g]);
+  const measures = useMemo(
+    () => fretMeasures(params, g.frets, g.slots, g.fanned ? g.edgeMarks : null),
+    [params, g],
+  );
 
   return (
     <section className="dimensions" aria-label={t('info.title')}>
@@ -26,6 +29,16 @@ export function Dimensions({ params, geometry: g, unit }: DimensionsProps) {
           <dd data-testid="board-length">{len(g.length)}</dd>
           <dt>{t('geometry.frets')}</dt>
           <dd data-testid="fret-count">{g.frets.length}</dd>
+          {g.fanned && (
+            <>
+              <dt>{t('params.scaleBass')}</dt>
+              <dd data-testid="scale-bass">{len(params.scaleBass)}</dd>
+              <dt>{t('params.scaleTreble')}</dt>
+              <dd data-testid="scale-treble">{len(params.scaleTreble)}</dd>
+              <dt>{t('params.perpendicularFret')}</dt>
+              <dd data-testid="perpendicular-fret">{params.perpendicularFret}</dd>
+            </>
+          )}
           <dt>{t('geometry.maxCrownThickness')}</dt>
           <dd data-testid="max-crown">{len(g.maxCrownThickness)}</dd>
         </dl>
@@ -63,8 +76,20 @@ export function Dimensions({ params, geometry: g, unit }: DimensionsProps) {
               <thead>
                 <tr>
                   <th scope="col">{t('info.fret')}</th>
-                  <th scope="col">{t('info.fromNut')}</th>
-                  <th scope="col">{t('info.fromPrevious')}</th>
+                  {g.fanned ? (
+                    // Fanned frets (iteration 22): the distances along each edge.
+                    <>
+                      <th scope="col">{t('info.fromNutTreble')}</th>
+                      <th scope="col">{t('info.fromNutBass')}</th>
+                      <th scope="col">{t('info.fromPreviousTreble')}</th>
+                      <th scope="col">{t('info.fromPreviousBass')}</th>
+                    </>
+                  ) : (
+                    <>
+                      <th scope="col">{t('info.fromNut')}</th>
+                      <th scope="col">{t('info.fromPrevious')}</th>
+                    </>
+                  )}
                   <th scope="col">{t('geometry.width')}</th>
                   <th scope="col">{t('info.slotLength')}</th>
                   <th scope="col">{t('info.radius')}</th>
@@ -75,8 +100,19 @@ export function Dimensions({ params, geometry: g, unit }: DimensionsProps) {
                 {measures.map((m) => (
                   <tr key={m.number}>
                     <th scope="row">{m.number}</th>
-                    <td>{len(m.fromNut)}</td>
-                    <td>{len(m.fromPrevious)}</td>
+                    {m.sides ? (
+                      <>
+                        <td>{len(m.sides.treble.fromNut)}</td>
+                        <td>{len(m.sides.bass.fromNut)}</td>
+                        <td>{len(m.sides.treble.fromPrevious)}</td>
+                        <td>{len(m.sides.bass.fromPrevious)}</td>
+                      </>
+                    ) : (
+                      <>
+                        <td>{len(m.fromNut)}</td>
+                        <td>{len(m.fromPrevious)}</td>
+                      </>
+                    )}
                     <td>{len(m.width)}</td>
                     <td>{len(m.slotLength)}</td>
                     <td>{m.radius === null ? t('info.flat') : len(m.radius)}</td>

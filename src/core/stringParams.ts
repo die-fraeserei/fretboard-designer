@@ -1,5 +1,5 @@
 import { gaugesFor } from '../config/stringSets';
-import type { FretboardParams, NutKey, StoredParams } from './params';
+import type { FretboardParams, MultiscaleKey, NutKey, StoredParams } from './params';
 import { spreadsFromWidths } from './geometry/widths';
 
 /** The string parameters that come from the preset (the width mode and spreads come from the widths). */
@@ -22,11 +22,25 @@ export const DEFAULT_NUT_PARAMS = {
 } as const satisfies Pick<FretboardParams, NutKey>;
 
 /**
+ * Multiscale parameters for data that has none (iteration 22): off; switched on, the treble string
+ * keeps the scale length and the bass string is one inch longer, with fret 7 perpendicular.
+ */
+export function defaultMultiscaleParams(scaleLength: number): Pick<FretboardParams, MultiscaleKey> {
+  return {
+    multiscale: false,
+    scaleBass: scaleLength + 25.4,
+    scaleTreble: scaleLength,
+    perpendicularFret: 7,
+  };
+}
+
+/**
  * Fills the parameters that older data lacks.
  * - Iteration 15: the width mode is `width`, the spreads follow from the widths, and the strings
  *   come from `defaults`. Gauges that are missing for a given string count come from the first set
  *   with that many strings.
  * - Iteration 16: no zero fret and no nut slot (`DEFAULT_NUT_PARAMS`).
+ * - Iteration 22: single scale (`defaultMultiscaleParams`).
  */
 export function completeParams(
   p: StoredParams,
@@ -38,6 +52,7 @@ export function completeParams(
     (stringCount === defaults.stringCount ? defaults.stringGauges : gaugesFor(stringCount));
   const spreads = spreadsFromWidths(p);
   const nut = DEFAULT_NUT_PARAMS;
+  const ms = defaultMultiscaleParams(p.scaleLength);
   return {
     ...p,
     widthMode: p.widthMode ?? 'width',
@@ -54,5 +69,9 @@ export function completeParams(
     nutSlotWidth: p.nutSlotWidth ?? nut.nutSlotWidth,
     nutSlotDepth: p.nutSlotDepth ?? nut.nutSlotDepth,
     nutSlotExtension: p.nutSlotExtension ?? nut.nutSlotExtension,
+    multiscale: p.multiscale ?? ms.multiscale,
+    scaleBass: p.scaleBass ?? ms.scaleBass,
+    scaleTreble: p.scaleTreble ?? ms.scaleTreble,
+    perpendicularFret: p.perpendicularFret ?? ms.perpendicularFret,
   };
 }

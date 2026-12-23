@@ -2,7 +2,13 @@ import type { TFunction } from 'i18next';
 import { formatLength, type LengthUnit } from '../core/units';
 
 /** Codes whose interpolation values are plain numbers rather than lengths in mm. */
-const UNITLESS_CODES = new Set(['fretCountRange', 'stringCountRange', 'pinFretRange']);
+const UNITLESS_CODES = new Set([
+  'fretCountRange',
+  'stringCountRange',
+  'pinFretRange',
+  'perpendicularFretRange',
+  'fanTooSteep',
+]);
 
 interface Issue<F extends string = string> {
   field: F;

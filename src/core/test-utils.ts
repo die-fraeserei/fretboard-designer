@@ -49,6 +49,11 @@ export const validParamsArb: fc.Arbitrary<FretboardParams> = fc
     nutSlotWidth: fc.double({ min: 2, max: 8, noNaN: true }),
     nutDepthRatio: fc.double({ min: 0.1, max: 0.9, noNaN: true }),
     nutSlotExtension: fc.oneof(fc.constant(0), fc.double({ min: 0.5, max: 10, noNaN: true })),
+    // Fanned frets (iteration 22): the outer strings are ≥ 18 mm apart, so a scale difference of at
+    // most 15 mm keeps every fret below 45°.
+    multiscale: fc.boolean(),
+    fanDelta: fc.double({ min: 0, max: 15, noNaN: true }),
+    perpendicularFret: fc.integer({ min: 0, max: 30 }),
   })
   .map((r): FretboardParams => {
     const widths = { widthAtNut: r.widthAtNut, widthAt12: r.widthAtNut + r.taper };
@@ -91,6 +96,10 @@ export const validParamsArb: fc.Arbitrary<FretboardParams> = fc
       nutSlotWidth: r.nutSlotWidth,
       nutSlotDepth: 0,
       nutSlotExtension: r.nutSlotExtension,
+      multiscale: r.multiscale,
+      scaleBass: r.scaleLength + r.fanDelta,
+      scaleTreble: r.scaleLength,
+      perpendicularFret: Math.min(r.perpendicularFret, r.fretCount),
     };
     // Between the crown rise (the bottom reaches both edges) and the crown thickness.
     const { min, max } = nutSlotDepthRange(p);

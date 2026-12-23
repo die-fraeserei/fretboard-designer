@@ -47,6 +47,7 @@ export function ParameterPanel({
   const { params, unit, job, setParam, setFlat, applyPreset } = useDesignStore();
   const { setJobValue, setFixture, setMaterial } = useDesignStore();
   const { setStringCount, applyStringSet, setGauge, setWidthMode } = useDesignStore();
+  const setMultiscale = useDesignStore((s) => s.setMultiscale);
   const stringSet = matchingStringSet(params.stringGauges);
   const setsForCount = stringSetsFor(params.stringCount);
   const jobErrors = messagesByField(validateJob(job, maxCrownThickness), unit, t);
@@ -170,9 +171,31 @@ export function ParameterPanel({
       <Section
         id="scale"
         title={t('panel.scale')}
-        forceOpen={hasError('scaleLength', 'fretCount', 'extraLength')}
+        forceOpen={hasError(
+          'scaleLength',
+          'scaleBass',
+          'scaleTreble',
+          'perpendicularFret',
+          'fretCount',
+          'extraLength',
+        )}
       >
-        {num('scaleLength')}
+        {/* Fanned frets (iteration 22, mockup P1): the switch stays at the top of the section. */}
+        <CheckboxField
+          label={t('params.multiscale')}
+          checked={params.multiscale}
+          onChange={setMultiscale}
+          help="multiscale"
+        />
+        {params.multiscale ? (
+          <>
+            {num('scaleBass')}
+            {num('scaleTreble')}
+            {num('perpendicularFret', 'count')}
+          </>
+        ) : (
+          num('scaleLength')
+        )}
         {num('fretCount', 'count')}
         {showAdvanced('extraLength') && num('extraLength', 'length', true)}
       </Section>

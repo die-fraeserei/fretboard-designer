@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CAM_CONFIG } from '../../config/cam';
 import { CAM_STRATEGY, toolByNumber } from '../../config/camStrategy';
 import { computeFretboard, type FretboardGeometry } from '../fretboard';
+import { lineY } from '../geometry/fan';
 import { halfWidthAt } from '../geometry/outline';
 import { surfaceZ } from '../geometry/surface';
 import type { FretboardParams } from '../params';
@@ -202,6 +203,16 @@ describe('F1b: radius surfacing', () => {
 });
 
 describe('F3–F6: outline contours', () => {
+  /**
+   * How far a board point lies beyond the head end or the body end (perpendicular to the end, which is
+   * slanted on a fanned board, iteration 22); negative between them.
+   */
+  function beyondEnds(g: FretboardGeometry, b: { x: number; y: number }): number {
+    const before = (lineY(g.startLine, b.x) - b.y) / Math.hypot(1, g.startLine.slope);
+    const after = (b.y - lineY(g.endLine, b.x)) / Math.hypot(1, g.endLine.slope);
+    return Math.max(before, after);
+  }
+
   function contourErrors(p: FretboardParams): string[] {
     const g = geometryOf(p);
     const program = programOf(p);
@@ -239,7 +250,7 @@ describe('F3–F6: outline contours', () => {
         const clear =
           id === 'F3' || id === 'F4'
             ? !containsPoint(s.to, rough) && distanceToBoundary(s.to, rough) >= re - EPS
-            : b.y < g.start - re + EPS || b.y > g.end + re - EPS;
+            : beyondEnds(g, b) >= re - EPS;
         if (!clear) out.push(`${id}: plunge into stock at line ${s.line}`);
       }
       // The last pass at full depth runs exactly one tool radius outside the edge.

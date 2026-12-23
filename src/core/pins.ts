@@ -2,6 +2,7 @@ import { indexPinsOnBoard, type CamConfig } from '../config/cam';
 import { LIMITS } from '../config/limits';
 import type { FretboardGeometry } from './fretboard';
 import { halfWidthAt } from './geometry/outline';
+import { slotHalfSpanY, slotY } from './geometry/slots';
 import { surfaceZ } from './geometry/surface';
 import type { Point2 } from './geometry/types';
 import type { FretboardParams } from './params';
@@ -63,18 +64,27 @@ export function pairY(geometry: Pick<FretboardGeometry, 'frets'>, pair: PinPair)
   return a === null || b === null ? null : (a + b) / 2;
 }
 
+/**
+ * The pin mode used on a board: fanned boards (iteration 22) only offer the fixture's pins for now,
+ * so fret pairs and free positions fall back to them.
+ */
+export function effectivePinMode(mode: PinMode, geometry: { fanned?: boolean }): PinMode {
+  return geometry.fanned && (mode === 'pairs' || mode === 'free') ? 'default' : mode;
+}
+
 /** The pin positions of the job's mode on this board (pairs with unknown frets are left out). */
 export function boardPins(
-  geometry: Pick<FretboardGeometry, 'frets'>,
+  geometry: Pick<FretboardGeometry, 'frets'> & { fanned?: boolean },
   config: CamConfig,
 ): BoardPins {
   const { pins } = config;
+  const mode = effectivePinMode(pins.pinMode, geometry);
   const base = {
-    mode: pins.pinMode,
+    mode,
     diameter: config.fixture.indexPins.diameter,
     depth: pins.pinDepth,
   };
-  switch (pins.pinMode) {
+  switch (mode) {
     case 'none':
       return { ...base, positions: [] };
     case 'default':
@@ -136,19 +146,20 @@ export function validatePins(
   geometry: FretboardGeometry,
   config: CamConfig,
 ): PinIssue[] {
-  if (job.pinMode === 'none') return [];
+  const mode = effectivePinMode(job.pinMode, geometry);
+  if (mode === 'none') return [];
   const issues: PinIssue[] = [];
   const { min, max } = pinDepthRange(params.thickness);
   if (!(job.pinDepth >= min && job.pinDepth <= max)) {
     issues.push({ field: 'pinDepth', code: 'pinDepthRange', values: { min, max } });
   }
-  if (job.pinMode === 'default') return issues;
+  if (mode === 'default') return issues;
 
   const r = config.fixture.indexPins.diameter / 2;
   const wall = LIMITS.minPinEdgeWall;
   // Each pin with the field its problems are shown at.
   const pins: { field: PinField; pin: PinPosition }[] = [];
-  if (job.pinMode === 'pairs') {
+  if (mode === 'pairs') {
     job.pinPairs.forEach((pair, i) => {
       const field: PinField = `pinPair${i}`;
       const fretOk = (n: number) => Number.isInteger(n) && n >= 0 && n <= params.fretCount;
@@ -213,13 +224,14 @@ export function pinSlotWarnings(
   const warnings: PinSlotWarning[] = [];
   pins.positions.forEach((pin, i) => {
     for (const s of geometry.slots) {
-      if (Math.abs(s.y - pin.y) >= r + s.width / 2) continue;
+      // Slanted slots (iteration 22): compare with the slot where it passes the pin.
+      if (Math.abs(slotY(s, pin.x) - pin.y) >= r + slotHalfSpanY(s)) continue;
       // The part of the slot above the hole, across the width.
       const x0 = Math.max(pin.x - r, s.xMin);
       const x1 = Math.min(pin.x + r, s.xMax);
       if (x0 >= x1) continue;
       const xs = [x0, x1, ...(x0 < 0 && x1 > 0 ? [0] : [])];
-      const bottom = Math.min(...xs.map((x) => surfaceZ(params, x, s.y))) - s.depth;
+      const bottom = Math.min(...xs.map((x) => surfaceZ(params, x, slotY(s, x)))) - s.depth;
       const wood = bottom - pins.depth;
       if (wood < LIMITS.minPinSlotWood - 1e-9) warnings.push({ pin: i, fret: s.fret, wood });
     }

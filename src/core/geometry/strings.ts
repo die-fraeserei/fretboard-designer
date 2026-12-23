@@ -1,6 +1,7 @@
 import type { FretboardParams } from '../params';
-import { boardEnd, boardStart, halfWidthAt } from './outline';
-import type { Segment2 } from './types';
+import { lineY, scaleLayout, type CrossLine } from './fan';
+import { endLine, startLine } from './outline';
+import type { Point2, Segment2 } from './types';
 
 export interface OuterStrings {
   bass: Segment2;
@@ -17,24 +18,27 @@ export interface StringLine {
 }
 
 /**
- * The outermost strings over the length of the board. The edge distances are constant, so the strings
- * run parallel to the board edges.
+ * The outermost strings over the length of the board, from the head end to the body end (both
+ * slanted on a fanned board). The edge distances are constant, so the strings run parallel to the
+ * board edges.
  */
 export function outerStrings(p: FretboardParams): OuterStrings {
-  const y0 = boardStart(p);
-  const yEnd = boardEnd(p);
-  const hw0 = halfWidthAt(p, y0);
-  const hwEnd = halfWidthAt(p, yEnd);
+  const start = startLine(p);
+  const end = endLine(p);
   return {
-    bass: {
-      a: { x: -hw0 + p.edgeToBassString, y: y0 },
-      b: { x: -hwEnd + p.edgeToBassString, y: yEnd },
-    },
-    treble: {
-      a: { x: hw0 - p.edgeToTrebleString, y: y0 },
-      b: { x: hwEnd - p.edgeToTrebleString, y: yEnd },
-    },
+    bass: { a: stringPoint(p, start, -1), b: stringPoint(p, end, -1) },
+    treble: { a: stringPoint(p, start, 1), b: stringPoint(p, end, 1) },
   };
+}
+
+/** Where a line across the board meets the outer string on one side (−1 bass, +1 treble). */
+function stringPoint(p: FretboardParams, line: CrossLine, side: -1 | 1): Point2 {
+  const a = p.widthAtNut / 2;
+  const b = (p.widthAt12 - p.widthAtNut) / 2 / scaleLayout(p).twelfthY;
+  const edge = side < 0 ? p.edgeToBassString : p.edgeToTrebleString;
+  // x = side · (hw(y + s·x) − edge), hw linear.
+  const x = (side * (a + b * line.y - edge)) / (1 - side * b * line.slope);
+  return { x, y: lineY(line, x) };
 }
 
 /**
@@ -81,20 +85,24 @@ export function minStringGap(p: FretboardParams): number {
   return min;
 }
 
-/** All strings, from string 1 (treble) to the lowest string (bass). */
+/**
+ * All strings, from string 1 (treble) to the lowest string (bass). The inner strings divide the
+ * head-end and body-end lines like the centres divide X, so on a fanned board they start and end on
+ * the slanted ends.
+ */
 export function strings(p: FretboardParams): StringLine[] {
   const outer = outerStrings(p);
   const bassFirst = [...p.stringGauges].reverse();
+  const lines = { a: startLine(p), b: endLine(p) };
   const at = (end: 'a' | 'b') =>
-    stringCentres(outer.bass[end].x, outer.treble[end].x, bassFirst, p.stringSpacing);
-  const xa = at('a');
-  const xb = at('b');
+    stringCentres(outer.bass[end].x, outer.treble[end].x, bassFirst, p.stringSpacing).map((x) => ({
+      x,
+      y: lineY(lines[end], x),
+    }));
+  const pa = at('a');
+  const pb = at('b');
   const n = bassFirst.length;
   return bassFirst
-    .map((gauge, i) => ({
-      number: n - i,
-      gauge,
-      line: { a: { x: xa[i]!, y: outer.bass.a.y }, b: { x: xb[i]!, y: outer.bass.b.y } },
-    }))
+    .map((gauge, i) => ({ number: n - i, gauge, line: { a: pa[i]!, b: pb[i]! } }))
     .reverse();
 }

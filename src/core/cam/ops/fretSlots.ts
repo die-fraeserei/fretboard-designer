@@ -2,6 +2,7 @@ import type { CamConfig } from '../../../config/cam';
 import { boardToMachine } from '../../../config/cam';
 import type { CamOperation, CamStrategy, CamTool } from '../../../config/camStrategy';
 import type { FretboardParams } from '../../params';
+import { edgeX, lineY } from '../../geometry/fan';
 import { halfWidthAt } from '../../geometry/outline';
 import type { Slot } from '../../geometry/slots';
 import { radiusAt, surfaceZ } from '../../geometry/surface';
@@ -18,6 +19,8 @@ import type { Move } from '../toolpath';
  * - A tool narrower than the slot makes several lateral passes, each cut over the full depth.
  * - Blind slots: the tool stays inside [xMin, xMax]. Through slots: the tool runs out past both
  *   edges by its radius plus `RUN_OUT`.
+ * - Fanned frets (iteration 22): the passes follow the slanted slot line y = y + slope · x; lateral
+ *   offsets are across the slot, run-out and ramp lengths along it.
  */
 export const RUN_OUT = 1;
 const EPS = 1e-9;
@@ -51,9 +54,18 @@ export function lateralOffsets(slotWidth: number, toolDiameter: number): number[
   return Array.from({ length: n }, (_, i) => -free / 2 + (free * i) / (n - 1));
 }
 
-/** Path-length samples along x so the chord error on the radius stays below `tolerance`. */
-function sampleXs(x0: number, x1: number, radius: number | null, tolerance: number): number[] {
-  const len = Math.abs(x1 - x0);
+/**
+ * Samples along x so the chord error on the radius stays below `tolerance`; `stretch` is the path
+ * length per unit of x (> 1 on a slanted slot).
+ */
+function sampleXs(
+  x0: number,
+  x1: number,
+  radius: number | null,
+  tolerance: number,
+  stretch = 1,
+): number[] {
+  const len = Math.abs(x1 - x0) * stretch;
   const maxSeg = radius === null ? len : Math.min(5, Math.sqrt(8 * radius * tolerance));
   const n = Math.max(1, Math.ceil(len / maxSeg - EPS));
   return Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n);
@@ -94,8 +106,9 @@ export function fretSlotMoves(ctx: FretSlotContext): Move[] {
   let current: { x: number; y: number } | null = null;
 
   for (const slot of ctx.slots) {
-    const hw = halfWidthAt(p, slot.y);
-    const reach = slot.blind ? -r : r + RUN_OUT;
+    // Path length per unit of x along the (possibly slanted) slot.
+    const k = Math.hypot(1, slot.slope);
+    const reach = (slot.blind ? -r : r + RUN_OUT) / k;
     const xA = slot.xMin - reach;
     const xB = slot.xMax + reach;
     // Surface at the actual pass position (lateral passes sit slightly off the slot centre).
@@ -103,21 +116,20 @@ export function fretSlotMoves(ctx: FretSlotContext): Move[] {
       const h = halfWidthAt(p, y);
       return surfaceZ(p, Math.max(-h, Math.min(h, x)), y);
     };
-    // Through slots: the board edges are sample points, so the bottom is exact where it exits.
-    const xs = [
-      ...sampleXs(xA, xB, radiusAt(p, slot.y), tolerance),
-      ...(slot.blind ? [] : [-hw, hw]),
-    ]
-      .sort((u, v) => u - v)
-      .filter((x, i, all) => i === 0 || x - all[i - 1]! > 1e-6);
-    const pathLength = xB - xA;
+    const samples = sampleXs(xA, xB, radiusAt(p, slot.y), tolerance, k);
+    const pathLength = (xB - xA) * k;
     const n = levelCount(slot.depth, maxStep, pathLength, angle);
     const step = slot.depth / n;
     const rampLength = step / Math.tan((angle * Math.PI) / 180);
 
     moves.push({ type: 'comment', text: `${slot.kind === 'fret' ? 'Fret' : 'Line'} ${slot.fret}` });
-    for (const dy of lateralOffsets(slot.width, tool.diameter)) {
-      const y = slot.y + dy;
+    for (const offset of lateralOffsets(slot.width, tool.diameter)) {
+      const line = { y: slot.y + offset * k, slope: slot.slope };
+      const yAt = (x: number) => lineY(line, x);
+      // Through slots: the board edges are sample points, so the bottom is exact where it exits.
+      const xs = [...samples, ...(slot.blind ? [] : [edgeX(p, line, -1), edgeX(p, line, 1)])]
+        .sort((u, v) => u - v)
+        .filter((x, i, all) => i === 0 || x - all[i - 1]! > 1e-6);
       // Start at the end nearer to the previous slot to shorten the rapid.
       const startA = current === null || Math.abs(current.x - xA) <= Math.abs(current.x - xB);
       const path: PathPoint[] = [];
@@ -126,13 +138,13 @@ export function fretSlotMoves(ctx: FretSlotContext): Move[] {
         const x0 = xsDir[0]!;
         let prev = 0;
         xsDir.forEach((x, i) => {
-          const sv = Math.abs(x - x0);
+          const sv = Math.abs(x - x0) * k;
           // A move is a ramp move if it starts before the ramp end. Ending the ramp at the next
           // sample instead of exactly at the ramp length only makes it shallower.
           if (i > 0 || !skipFirst) {
             path.push({
               x,
-              y,
+              y: yAt(x),
               depth: depthAt(sv),
               feed: prev < rampLength - EPS ? rampFeed : cutFeed,
             });
@@ -148,7 +160,7 @@ export function fretSlotMoves(ctx: FretSlotContext): Move[] {
       pass((n % 2 === 0) === startA, () => slot.depth, true);
 
       const first = path[0]!;
-      const start = toMachine(first.x, y, surfaceAt(first.x, y));
+      const start = toMachine(first.x, first.y, surfaceAt(first.x, first.y));
       moves.push({ type: 'rapid', z: current === null ? clearanceZ : retractZ });
       moves.push({ type: 'rapid', x: start.x, y: start.y });
       moves.push({ type: 'rapid', z: start.z + feedAbove });
@@ -156,13 +168,13 @@ export function fretSlotMoves(ctx: FretSlotContext): Move[] {
       for (const pt of path.slice(1)) {
         moves.push({
           type: 'feed',
-          ...toMachine(pt.x, y, surfaceAt(pt.x, y) - pt.depth),
+          ...toMachine(pt.x, pt.y, surfaceAt(pt.x, pt.y) - pt.depth),
           feed: pt.feed,
         });
       }
       moves.push({ type: 'rapid', z: retractZ });
       const last = path[path.length - 1]!;
-      current = { x: last.x, y };
+      current = { x: last.x, y: last.y };
     }
   }
   moves.push({ type: 'rapid', z: clearanceZ });

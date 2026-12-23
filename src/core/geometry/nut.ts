@@ -1,5 +1,7 @@
 import type { FretboardParams } from '../params';
-import { hasZeroFret } from './outline';
+import { edgePoint } from './fan';
+import { hasZeroFret, headStretch, nutLine } from './outline';
+import type { Point2 } from './types';
 import { crownRiseAt, crownThicknessAt } from './surface';
 
 /**
@@ -20,22 +22,40 @@ export interface NutSlot {
   bottomZ: number;
   /** True if wood remains before the slot (`nutSlotExtension` > 0): a wall at `yStart`. */
   headWall: boolean;
+  /**
+   * dy/dx of the walls: parallel to the nut (iteration 22), 0 on a single-scale board. `yStart` and
+   * `yEnd` are where the walls cross the centreline.
+   */
+  slope: number;
+  /** The slot across the board: [bass yStart, treble yStart, treble yEnd, bass yEnd], on the edges. */
+  corners: Point2[];
 }
 
-/** Y of the nut's front face. */
+/** Y of the nut's front face where it crosses the centreline (parallel to the nut line, iteration 22). */
 export function nutFaceY(p: FretboardParams): number {
-  return hasZeroFret(p) ? -p.zeroFretNutDistance : 0;
+  return hasZeroFret(p) ? -p.zeroFretNutDistance * headStretch(p) : 0;
 }
 
 export function nutSlot(p: FretboardParams): NutSlot | null {
   if (!p.nutSlot) return null;
   const yEnd = nutFaceY(p);
+  const slope = nutLine(p).slope;
+  const wall = (y: number) => ({ y, slope });
+  // Like boardStart, so an open slot starts exactly at the head end.
+  const yStart = -((hasZeroFret(p) ? p.zeroFretNutDistance : 0) + p.nutSlotWidth) * headStretch(p);
   return {
-    yStart: yEnd - p.nutSlotWidth,
+    yStart,
     yEnd,
     depth: p.nutSlotDepth,
     bottomZ: crownThicknessAt(p, yEnd) - p.nutSlotDepth,
     headWall: p.nutSlotExtension > 0,
+    slope,
+    corners: [
+      edgePoint(p, wall(yStart), -1),
+      edgePoint(p, wall(yStart), 1),
+      edgePoint(p, wall(yEnd), 1),
+      edgePoint(p, wall(yEnd), -1),
+    ],
   };
 }
 

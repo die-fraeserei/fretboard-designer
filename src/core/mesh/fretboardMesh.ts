@@ -1,7 +1,8 @@
 import type { FretboardParams } from '../params';
-import { boardEnd, boardStart, halfWidthAt } from '../geometry/outline';
+import { edgeX, lineY, type CrossLine } from '../geometry/fan';
+import { endLine, halfWidthAt, startLine } from '../geometry/outline';
 import { nutSlot } from '../geometry/nut';
-import { slots as computeSlots } from '../geometry/slots';
+import { slotHalfSpanY, slots as computeSlots } from '../geometry/slots';
 import { surfaceZ } from '../geometry/surface';
 import type { TriangleMesh } from './types';
 
@@ -32,32 +33,39 @@ type Vec3 = [number, number, number];
 
 /**
  * A cavity in the top: a fret slot (bottom at a constant depth below the surface) or the nut slot
- * (flat bottom, iteration 16). It spans the rows from `y0` to `y1`.
+ * (flat bottom, iteration 16). It spans the rows from `y0` to `y1` (centreline crossings of its
+ * sides, which have the given slope: slanted on a fanned board, iteration 22).
  */
 interface Cavity {
   y0: number;
   y1: number;
+  slope: number;
   blind: boolean;
-  /** Blind slots: the slot end, and the half width at the narrower slot edge. */
+  /** Blind slots: the slot ends. */
+  xMin: number;
   xMax: number;
-  hwNarrow: number;
   /** Z of the bottom at a point whose top surface is at `z`. */
   bottom: (z: number) => number;
 }
 
+/** A grid row: a line across the board (perpendicular, or slanted on a fanned board). */
+type Row = CrossLine;
+
 /**
  * Builds a closed (watertight), consistently oriented triangle mesh of the fretboard with fret slot cavities.
  *
- * Structure: a grid of rows (Y) and columns (U, a fraction of the half width, so the board edges are
- * exactly u = ±1). Every grid cell is either solid (top at the surface) or part of a slot (top at
+ * Structure: a grid of rows (lines across the board: perpendicular, or slanted on a fanned board,
+ * iteration 22) and columns (U, from the bass edge u = −1 to the treble edge u = +1 along each row,
+ * so the board edges are exact; on a perpendicular row x = u · hw). Every grid cell is either solid (top at the surface) or part of a slot (top at
  * surface − depth). Each grid point gets up to three vertices: T (top surface), B (slot bottom), D (z = 0).
  * Faces: top and slot-bottom cells, the bottom face, vertical walls between solid and slot cells, and the
  * four side walls, which are triangulated as "ladders" between the vertical vertex chains so that no
  * T-junctions occur.
  *
- * Slot rows coincide exactly with the slot edges. Blind slot ends lie on a column u = xMax / hw_narrow, so
- * they are exact at the slot's narrower edge and at most a few µm further out at the wider edge (the
- * binding is therefore never thinner than `bindingWidth`).
+ * Slot rows coincide exactly with the slot edges. Blind slot ends lie on the columns of the slot ends
+ * at the slot's narrower edge, so they are exact there and at most a few µm further in at the wider
+ * edge (the binding is therefore never thinner than `bindingWidth`). Rows between two breaks
+ * interpolate their crossing and slope, so they never cross.
  *
  * Holes in the glue face (iteration 19) each get a patch of grid cells, bounded by extra rows and
  * columns just outside the hole. The bottom face of a patch is an annulus between its boundary and
@@ -68,39 +76,51 @@ interface Cavity {
 export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}): TriangleMesh {
   const widthSegments = options.widthSegments ?? 24;
   const maxRowSpacing = options.maxRowSpacing ?? 10;
-  const yStart = boardStart(p);
-  const yEnd = boardEnd(p);
-  const cavities: Cavity[] = computeSlots(p).map((s) => ({
-    y0: s.y - s.width / 2,
-    y1: s.y + s.width / 2,
-    blind: s.blind,
-    xMax: s.xMax,
-    hwNarrow: Math.min(halfWidthAt(p, s.y - s.width / 2), halfWidthAt(p, s.y + s.width / 2)),
-    bottom: (z) => z - s.depth,
-  }));
+  const start = startLine(p);
+  const end = endLine(p);
+  const yStart = start.y;
+  const cavities: Cavity[] = computeSlots(p).map((s) => {
+    const half = slotHalfSpanY(s);
+    return {
+      y0: s.y - half,
+      y1: s.y + half,
+      slope: s.slope,
+      blind: s.blind,
+      xMin: s.xMin,
+      xMax: s.xMax,
+      bottom: (z) => z - s.depth,
+    };
+  });
   const nut = nutSlot(p);
   if (nut) {
     cavities.push({
       y0: nut.yStart,
       y1: nut.yEnd,
+      slope: nut.slope,
       blind: false,
+      xMin: 0,
       xMax: 0,
-      hwNarrow: 0,
       bottom: () => nut.bottomZ,
     });
   }
+  // Y of a cavity side at x.
+  const cavityY = (c: Cavity, side: 'y0' | 'y1', x: number) => c[side] + c.slope * x;
 
   // --- Holes in the glue face (iteration 19) ----------------------------------------------------------
   const holes = (options.holes ?? []).flatMap((h) => {
     const e = h.radius + HOLE_MARGIN;
     const hw = Math.min(halfWidthAt(p, h.y - e), halfWidthAt(p, h.y + e));
-    if (h.y - e <= yStart || h.y + e >= yEnd || Math.abs(h.x) + e >= hw) return [];
+    if (h.y - e <= lineY(start, h.x) || h.y + e >= lineY(end, h.x) || Math.abs(h.x) + e >= hw) {
+      return [];
+    }
     // The floor stays below every cavity above the hole.
     let depth = h.depth;
     for (const c of cavities) {
-      if (c.y1 <= h.y - h.radius || c.y0 >= h.y + h.radius) continue;
       for (const x of [h.x - h.radius, h.x + h.radius]) {
-        for (const y of [Math.max(c.y0, h.y - h.radius), Math.min(c.y1, h.y + h.radius)]) {
+        const y0 = cavityY(c, 'y0', x);
+        const y1 = cavityY(c, 'y1', x);
+        if (y1 <= h.y - h.radius || y0 >= h.y + h.radius) continue;
+        for (const y of [Math.max(y0, h.y - h.radius), Math.min(y1, h.y + h.radius)]) {
           depth = Math.min(depth, c.bottom(surfaceZ(p, x, y)) - HOLE_SLOT_CLEARANCE);
         }
       }
@@ -108,47 +128,77 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     return depth > HOLE_SLOT_CLEARANCE ? [{ ...h, depth, e }] : [];
   });
 
-  // --- Rows (Y) -------------------------------------------------------------------------------------
+  // --- Rows ---------------------------------------------------------------------------------------
   // An open nut slot starts at the head end: its start is no extra break.
-  const breaks = [yStart, yEnd];
-  for (const c of cavities) breaks.push(c.y0, c.y1);
-  breaks.sort((a, b) => a - b);
-  breaks.splice(1, breaks[1] === yStart ? 1 : 0);
-  const rows: number[] = [];
+  const breaks: Row[] = [start, end];
+  for (const c of cavities) breaks.push({ y: c.y0, slope: c.slope }, { y: c.y1, slope: c.slope });
+  breaks.sort((a, b) => a.y - b.y);
+  breaks.splice(1, breaks[1]!.y === yStart ? 1 : 0);
+  const rows: Row[] = [];
   for (let k = 0; k < breaks.length - 1; k++) {
     const a = breaks[k]!;
     const b = breaks[k + 1]!;
-    if (b - a <= 0) throw new Error('Slots overlap or touch the board ends');
-    const n = Math.max(1, Math.ceil((b - a) / maxRowSpacing));
-    for (let i = 0; i < n; i++) rows.push(a + ((b - a) * i) / n);
+    if (b.y - a.y <= 0) throw new Error('Slots overlap or touch the board ends');
+    const n = Math.max(1, Math.ceil((b.y - a.y) / maxRowSpacing));
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      rows.push({ y: a.y + (b.y - a.y) * t, slope: a.slope + (b.slope - a.slope) * t });
+    }
   }
-  rows.push(yEnd);
-  // Each hole's patch is bounded by two rows (unless a row is already there).
-  const ROW_SNAP = 1e-6;
-  const addRow = (y: number) => {
-    if (!rows.some((r) => Math.abs(r - y) < ROW_SNAP)) rows.push(y);
+  rows.push(end);
+  /** The slope of a row crossing the centreline at y, interpolated between the breaks. */
+  const slopeAt = (y: number) => {
+    const k = Math.max(0, breaks.findIndex((b, i) => i > 0 && b.y >= y) - 1);
+    const a = breaks[k]!;
+    const b = breaks[k + 1] ?? a;
+    return b.y === a.y ? a.slope : a.slope + ((b.slope - a.slope) * (y - a.y)) / (b.y - a.y);
   };
-  for (const h of holes) {
-    addRow(h.y - h.e);
-    addRow(h.y + h.e);
-  }
-  rows.sort((a, b) => a - b);
-  const rowIndex = (y: number) => rows.findIndex((r) => Math.abs(r - y) < ROW_SNAP);
+  /** The row through the point (x, y), its slope interpolated between the breaks. */
+  const rowThrough = (x: number, y: number): Row => {
+    let yc = y;
+    for (let i = 0; i < 20; i++) yc = y - slopeAt(yc) * x;
+    return { y: yc, slope: slopeAt(yc) };
+  };
+  // Each hole's patch is bounded by two rows (unless a row is already there), one patch margin
+  // away from the hole's centre, measured across the (slanted) row.
+  const ROW_SNAP = 1e-6;
+  const addRow = (row: Row) => {
+    if (!rows.some((r) => Math.abs(r.y - row.y) < ROW_SNAP)) rows.push(row);
+    return row.y;
+  };
+  const holeRows = holes.map((h) => {
+    const k = Math.hypot(1, slopeAt(h.y));
+    return [addRow(rowThrough(h.x, h.y - h.e * k)), addRow(rowThrough(h.x, h.y + h.e * k))];
+  });
+  rows.sort((a, b) => a.y - b.y);
+  const rowIndex = (y: number) => rows.findIndex((r) => Math.abs(r.y - y) < ROW_SNAP);
 
   // Cavity per row cell (cell j lies between rows[j] and rows[j+1]); the nut slot spans several.
   const slotOfRow: (Cavity | undefined)[] = new Array(rows.length - 1);
   for (const c of cavities) {
-    const j0 = rows.indexOf(c.y0);
-    const j1 = rows.indexOf(c.y1);
+    const j0 = rows.findIndex((r) => r.y === c.y0);
+    const j1 = rows.findIndex((r) => r.y === c.y1);
     if (j0 < 0 || j1 <= j0) throw new Error('Slot rows not found');
     for (let j = j0; j < j1; j++) slotOfRow[j] = c;
   }
+
+  // The edge points of each row, and the grid point at column u.
+  const rowEnds = (row: Row) => ({ xb: edgeX(p, row, -1), xt: edgeX(p, row, 1) });
+  const pointAt = (row: Row, ends: { xb: number; xt: number }, u: number) => {
+    const x = row.slope === 0 ? u * ends.xt : ends.xb + ((u + 1) / 2) * (ends.xt - ends.xb);
+    return { x, y: lineY(row, x) };
+  };
+  /** Column of x on a row. */
+  const columnOf = (row: Row, x: number) => {
+    const { xb, xt } = rowEnds(row);
+    return row.slope === 0 ? x / xt : (2 * (x - xb)) / (xt - xb) - 1;
+  };
 
   // --- Columns (U) ----------------------------------------------------------------------------------
   // Columns closer than COLUMN_SNAP (in u, i.e. well below 1 µm) are merged to avoid sliver triangles;
   // a blind slot end then uses the existing column. The board edges u = ±1 always stay exact.
   const COLUMN_SNAP = 1e-5;
-  const blindU = new Map<Cavity, number>();
+  const blindU = new Map<Cavity, readonly [number, number]>();
   const cols: number[] = [];
   const addColumn = (u: number): number => {
     const near = cols.find((c) => Math.abs(c - u) < COLUMN_SNAP);
@@ -159,13 +209,21 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
   for (let i = 0; i <= widthSegments; i++) addColumn(-1 + (2 * i) / widthSegments);
   for (const c of cavities) {
     if (!c.blind) continue;
-    const u = addColumn(c.xMax / c.hwNarrow);
-    addColumn(-u);
-    blindU.set(c, u);
+    // The slot ends on both side rows; the inner one keeps the binding everywhere.
+    const sides = [
+      { y: c.y0, slope: c.slope },
+      { y: c.y1, slope: c.slope },
+    ];
+    const uMax = Math.min(...sides.map((r) => columnOf(r, c.xMax)));
+    const uMin = Math.max(...sides.map((r) => columnOf(r, c.xMin)));
+    // Symmetric slots keep symmetric columns.
+    const hi = addColumn(uMax);
+    const lo = c.slope === 0 ? addColumn(-hi) : addColumn(uMin);
+    blindU.set(c, [lo, hi]);
   }
   const holeU = holes.map((h) => {
-    const hw = halfWidthAt(p, h.y);
-    return [addColumn((h.x - h.e) / hw), addColumn((h.x + h.e) / hw)] as const;
+    const row = rowThrough(h.x, h.y);
+    return [addColumn(columnOf(row, h.x - h.e)), addColumn(columnOf(row, h.x + h.e))] as const;
   });
   const U = cols.sort((a, b) => a - b);
   const nu = U.length - 1;
@@ -185,8 +243,8 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
       hole,
       i0: U.indexOf(holeU[k]![0]),
       i1: U.indexOf(holeU[k]![1]),
-      j0: rowIndex(hole.y - hole.e),
-      j1: rowIndex(hole.y + hole.e),
+      j0: rowIndex(holeRows[k]![0]!),
+      j1: rowIndex(holeRows[k]![1]!),
     };
     const overlaps = patches.some(
       (q) => patch.i0 < q.i1 && q.i0 < patch.i1 && patch.j0 < q.j1 && q.j0 < patch.j1,
@@ -205,8 +263,8 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
     const s = slotOfRow[j];
     if (!s) return undefined;
     if (!s.blind) return s;
-    const u = blindU.get(s)!;
-    return U[i]! >= -u - 1e-12 && U[i + 1]! <= u + 1e-12 ? s : undefined;
+    const [lo, hi] = blindU.get(s)!;
+    return U[i]! >= lo - 1e-12 && U[i + 1]! <= hi + 1e-12 ? s : undefined;
   };
 
   // --- Vertices -------------------------------------------------------------------------------------
@@ -222,10 +280,10 @@ export function buildFretboardMesh(p: FretboardParams, options: MeshOptions = {}
   const D = new Int32Array(nPoints).fill(-1);
 
   for (let j = 0; j <= nv; j++) {
-    const y = rows[j]!;
-    const hw = halfWidthAt(p, y);
+    const row = rows[j]!;
+    const ends = rowEnds(row);
     for (let i = 0; i <= nu; i++) {
-      const x = U[i]! * hw;
+      const { x, y } = pointAt(row, ends, U[i]!);
       const z = surfaceZ(p, x, y);
       const g = gridIndex(i, j);
       let solid = false;

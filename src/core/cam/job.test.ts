@@ -4,6 +4,7 @@ import { CAM_CONFIG } from '../../config/cam';
 import { CAM_STRATEGY, toolByNumber } from '../../config/camStrategy';
 import { computeFretboard, type FretboardGeometry } from '../fretboard';
 import { halfWidthAt } from '../geometry/outline';
+import { slotY, type Slot } from '../geometry/slots';
 import { surfaceZ } from '../geometry/surface';
 import type { FretboardParams } from '../params';
 import { paramsFromPreset } from '../presets';
@@ -47,6 +48,15 @@ function localSurface(p: FretboardParams, x: number, y: number) {
   return surfaceZ(p, Math.max(-hw, Math.min(hw, x)), y);
 }
 
+/**
+ * Whether board point (x, y) lies on the tool centre band of the slot: within (width − tool) / 2 of
+ * its centre line, measured across the slot (slanted on fanned boards, iteration 22).
+ */
+function inSlotBand(slot: Slot, x: number, y: number): boolean {
+  const k = Math.hypot(1, slot.slope);
+  return Math.abs(y - slotY(slot, x)) <= ((slot.width - tool.diameter) / 2) * k + EPS;
+}
+
 /** Checks all invariants of §8.8 for a fret slot program; returns a list of violations. */
 function violations(p: FretboardParams, g: FretboardGeometry, nc: string): string[] {
   const out: string[] = [];
@@ -75,13 +85,15 @@ function violations(p: FretboardParams, g: FretboardGeometry, nc: string): strin
     if (!s.spindleOn || s.tool !== tool.number) out.push(`${at}: cut without spindle/tool`);
     const a = toBoard(s.from);
     const b = toBoard(s.to);
-    const slot = g.slots.find((sl) => Math.abs(b.y - sl.y) <= (sl.width - tool.diameter) / 2 + EPS);
+    const slot = g.slots.find((sl) => inSlotBand(sl, b.x, b.y));
     if (!slot) {
       out.push(`${at}: cut outside every slot (y = ${b.y})`);
       continue;
     }
-    const limit = slot.blind ? slot.xMax - r : slot.xMax + r + RUN_OUT;
-    if (Math.abs(b.x) > limit + EPS) out.push(`${at}: slot runs past its end (x = ${b.x})`);
+    // The passes reach r + RUN_OUT past through ends (stop r short of blind ends), along the slot.
+    const reach = (slot.blind ? -r : r + RUN_OUT) / Math.hypot(1, slot.slope);
+    if (b.x < slot.xMin - reach - EPS || b.x > slot.xMax + reach + EPS)
+      out.push(`${at}: slot runs past its end (x = ${b.x})`);
     const depthTo = localSurface(p, b.x, b.y) - s.to.z;
     if (depthTo > slot.depth + EPS)
       out.push(`${at}: below the slot bottom by ${depthTo - slot.depth}`);
@@ -99,13 +111,14 @@ function violations(p: FretboardParams, g: FretboardGeometry, nc: string): strin
 
   // Coverage: along every slot, the final depth is reached everywhere.
   for (const slot of g.slots) {
-    const half = (slot.width - tool.diameter) / 2 + EPS;
-    const along = cuts.filter(
-      (s: SimSegment) =>
-        Math.abs(toBoard(s.from).y - slot.y) <= half && Math.abs(toBoard(s.to).y - slot.y) <= half,
-    );
-    const x0 = slot.blind ? slot.xMin + r : slot.xMin;
-    const x1 = slot.blind ? slot.xMax - r : slot.xMax;
+    const along = cuts.filter((s: SimSegment) => {
+      const a = toBoard(s.from);
+      const b = toBoard(s.to);
+      return inSlotBand(slot, a.x, a.y) && inSlotBand(slot, b.x, b.y);
+    });
+    const inset = slot.blind ? r / Math.hypot(1, slot.slope) : 0;
+    const x0 = slot.xMin + inset;
+    const x1 = slot.xMax - inset;
     for (let i = 0; i <= 50; i++) {
       const x = x0 + ((x1 - x0) * i) / 50;
       let zMin = Infinity;
@@ -116,7 +129,7 @@ function violations(p: FretboardParams, g: FretboardGeometry, nc: string): strin
         const t = xb === xa ? 0 : (x - xa) / (xb - xa);
         zMin = Math.min(zMin, s.from.z + t * (s.to.z - s.from.z));
       }
-      const bottom = localSurface(p, x, slot.y) - slot.depth;
+      const bottom = localSurface(p, x, slotY(slot, x)) - slot.depth;
       if (zMin > bottom + 0.011) {
         out.push(
           `fret ${slot.fret}: not cut to depth at x = ${x.toFixed(2)} (${zMin} > ${bottom})`,
@@ -205,6 +218,36 @@ describe('frontside program: fret slots (F2)', () => {
       }),
       { numRuns: 25 },
     );
+  });
+
+  it('cuts slightly fanned slots inside their slanted band (regression)', () => {
+    // A counterexample of the property above: a 0.03 mm fan, straight nut (iteration 22).
+    const p: FretboardParams = {
+      ...paramsFromPreset('steel'),
+      scaleLength: 300,
+      fretCount: 1,
+      widthAtNut: 30,
+      widthAt12: 30,
+      edgeToBassString: 0,
+      edgeToTrebleString: 0,
+      radiusAtNut: null,
+      radiusAt12: null,
+      thickness: 3.5,
+      fretSlotWidth: 0.599999999,
+      fretSlotDepth: 0.35,
+      extraLength: 1,
+      stringCount: 4,
+      stringGauges: [1.143, 1.651, 2.032, 2.667],
+      multiscale: true,
+      scaleBass: 300.03063305818966,
+      scaleTreble: 300,
+      perpendicularFret: 0,
+    };
+    const res = computeFretboard(p);
+    if (!res.ok) throw new Error('invalid');
+    const cam = buildFrontsideProgram(p, res.geometry);
+    if (!cam.ok) throw new Error('no program');
+    expect(violations(p, res.geometry, slotGcode(cam.program))).toEqual([]);
   });
 
   it('matches the golden file for the steel preset', async () => {

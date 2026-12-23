@@ -5,7 +5,8 @@ import {
   type FretboardParams,
   type ValidationIssue,
 } from './params';
-import { boardEnd, boardStart, halfWidthAt, hasZeroFret } from './geometry/outline';
+import { endLine, halfWidthAt, hasZeroFret, outline, startLine } from './geometry/outline';
+import { fanAngle, fretLine, scales } from './geometry/fan';
 import { nutSlotDepthRange } from './geometry/nut';
 import { nutSlotToolDiameter } from '../config/camStrategy';
 import { LIMITS } from '../config/limits';
@@ -52,8 +53,11 @@ function validateResolved(p: FretboardParams): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
   for (const field of POSITIVE_FIELDS) {
+    // The single scale length is unused (and hidden) on a multiscale board.
+    if (field === 'scaleLength' && p.multiscale) continue;
     if (!(p[field] > 0)) issues.push({ field, code: 'mustBePositive' });
   }
+  if (p.multiscale) validMultiscale(p, issues);
   for (const field of NON_NEGATIVE_FIELDS) {
     if (!(p[field] >= 0)) issues.push({ field, code: 'mustNotBeNegative' });
   }
@@ -73,10 +77,14 @@ function validateResolved(p: FretboardParams): ValidationIssue[] {
   // Everything below needs a sane basic shape.
   if (issues.length > 0) return issues;
 
+  if (p.multiscale && validFan(p, issues)) return issues;
+
   if (validNut(p, issues)) return issues;
 
-  const yStart = boardStart(p);
-  const yEnd = boardEnd(p);
+  // The board ends are slanted on a fanned board (iteration 22): the extremes are at its corners.
+  const corners = outline(p);
+  const yStart = Math.min(corners[0]!.y, corners[1]!.y);
+  const yEnd = Math.max(corners[2]!.y, corners[3]!.y);
   const minHalfWidth = Math.min(halfWidthAt(p, yStart), halfWidthAt(p, yEnd));
 
   // The taper may be extrapolated to zero or negative width for extreme inputs.
@@ -139,10 +147,10 @@ function validateResolved(p: FretboardParams): ValidationIssue[] {
   const slotWidth = !p.fretless ? p.fretSlotWidth : p.fretLines ? p.fretLineWidth : null;
   if (slotWidth !== null && slotWidth > 0) {
     const n = p.fretCount;
+    // On a fanned board the frets are closest on the treble side (the shorter scale).
+    const L = scales(p).treble;
     const smallestGap =
-      n >= 2
-        ? fretDistance(p.scaleLength, n) - fretDistance(p.scaleLength, n - 1)
-        : 2 * fretDistance(p.scaleLength, 1);
+      n >= 2 ? fretDistance(L, n) - fretDistance(L, n - 1) : 2 * fretDistance(L, 1);
     if (slotWidth >= smallestGap) {
       issues.push({
         field: p.fretless ? 'fretLineWidth' : 'fretSlotWidth',
@@ -191,6 +199,53 @@ function validateResolved(p: FretboardParams): ValidationIssue[] {
   }
 
   return issues;
+}
+
+/** Multiscale scales and perpendicular fret (iteration 22). */
+function validMultiscale(p: FretboardParams, issues: ValidationIssue[]): void {
+  const before = issues.length;
+  for (const field of ['scaleBass', 'scaleTreble'] as const) {
+    if (!(p[field] > 0)) issues.push({ field, code: 'mustBePositive' });
+  }
+  if (issues.length === before && p.scaleBass < p.scaleTreble) {
+    issues.push({ field: 'scaleBass', code: 'bassScaleShorter' });
+  }
+  if (
+    !Number.isInteger(p.perpendicularFret) ||
+    p.perpendicularFret < 0 ||
+    p.perpendicularFret > p.fretCount
+  ) {
+    issues.push({
+      field: 'perpendicularFret',
+      code: 'perpendicularFretRange',
+      values: { min: 0, max: p.fretCount },
+    });
+  }
+}
+
+/**
+ * The fan angle (iteration 22): the steepest line is the nut or the last fret (the slopes change
+ * monotonically along the board). Returns true if the board is too steep to build the rest on.
+ */
+function validFan(p: FretboardParams, issues: ValidationIssue[]): boolean {
+  const max = LIMITS.maxFanAngle;
+  const angle = Math.max(fanAngle(fretLine(p, 0)), fanAngle(fretLine(p, p.fretCount)));
+  if (!(angle <= max)) {
+    issues.push({
+      field: 'scaleBass',
+      code: 'fanTooSteep',
+      values: { angle: Math.round(angle * 10) / 10, max },
+    });
+    return true;
+  }
+  // The ends must not cross the board (only with absurd tapers): both ends must keep their order.
+  const s = startLine(p);
+  const e = endLine(p);
+  if (!(e.y > s.y)) {
+    issues.push({ field: 'scaleBass', code: 'fanTooSteep', values: { angle, max } });
+    return true;
+  }
+  return false;
 }
 
 /**

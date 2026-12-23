@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { paramsFromPreset } from '../presets';
 import { validParamsArb } from '../test-utils';
 import { halfWidthAt } from './outline';
-import { slotBottomZ, slots } from './slots';
+import { slotBottomZ, slotHalfSpanY, slotY, slots } from './slots';
 import { surfaceZ } from './surface';
 
 describe('slots', () => {
@@ -53,17 +53,25 @@ describe('slots', () => {
     fc.assert(
       fc.property(validParamsArb, (p) => {
         for (const s of slots(p)) {
-          const hwMin = Math.min(
-            halfWidthAt(p, s.y - s.width / 2),
-            halfWidthAt(p, s.y + s.width / 2),
-          );
-          if (s.blind) {
-            expect(hwMin - s.xMax).toBeGreaterThanOrEqual(p.bindingWidth - 1e-9);
-            expect(s.xMin + hwMin).toBeGreaterThanOrEqual(p.bindingWidth - 1e-9);
+          const half = slotHalfSpanY(s);
+          for (const x of [s.xMin, s.xMax]) {
+            const y = slotY(s, x);
+            if (s.blind) {
+              // Both sides of the slot keep the binding width to the edge (along X).
+              for (const dy of [-half, half]) {
+                expect(halfWidthAt(p, y + dy) - Math.abs(x)).toBeGreaterThanOrEqual(
+                  p.bindingWidth - 1e-9,
+                );
+              }
+            } else {
+              // Through slots end on the edge (iteration 22: also when slanted).
+              expect(Math.abs(x)).toBeCloseTo(halfWidthAt(p, y), 9);
+            }
+            expect(slotBottomZ(p, s, x)).toBeGreaterThan(0);
           }
-          expect(s.xMax).toBeLessThanOrEqual(halfWidthAt(p, s.y) + 1e-9);
-          expect(s.xMin).toBeCloseTo(-s.xMax, 12);
-          expect(slotBottomZ(p, s, s.xMax)).toBeGreaterThan(0);
+          expect(s.xMin).toBeLessThan(0);
+          expect(s.xMax).toBeGreaterThan(0);
+          if (s.slope === 0) expect(s.xMin).toBeCloseTo(-s.xMax, 9);
         }
       }),
     );

@@ -16,12 +16,24 @@ import {
 import { validateParams } from './validation';
 import { fretboardParamsSchema } from './params';
 
-const BUILT_IN = ['nylon', 'steel', 'bass'];
+const BUILT_IN = ['nylon', 'steel', 'steel-multiscale', 'bass'];
 
 describe('presets', () => {
   it('provides nylon and steel-string guitar and bass presets', () => {
     // Own presets may be listed after the built-in ones.
-    expect(presetIds.slice(0, 3)).toEqual(BUILT_IN);
+    expect(presetIds.slice(0, BUILT_IN.length)).toEqual(BUILT_IN);
+  });
+
+  it('multiscale preset: 26.5″ bass, 25.5″ treble, fret 7 perpendicular (iteration 22)', () => {
+    expect(paramsFromPreset('steel-multiscale')).toMatchObject({
+      multiscale: true,
+      scaleBass: 673.1,
+      scaleTreble: 647.7,
+      perpendicularFret: 7,
+      fretCount: 20,
+      widthAtNut: 44,
+      widthAt12: 54,
+    });
   });
 
   it('nylon preset matches the specification', () => {
