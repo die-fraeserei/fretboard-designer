@@ -1754,3 +1754,12 @@ FretFind2D avoids that with kinked frets, which we do not want for slotting.
 - [ ] allow to change between constant edge height and constant crown height
 - [ ] improve CAM strategy for final contour: do "both ways" by going from left side to right side
 - [ ] add a "left-handed" switch for multi-scale
+- [ ] fix
+
+  ```
+  [WebServer] [plugin builtin:vite-reporter]
+  [WebServer] (!) Some chunks are larger than 1100 kB after minification. Consider:
+  [WebServer] - Using dynamic import() to code-split the application
+  [WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+  [WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+  ```
